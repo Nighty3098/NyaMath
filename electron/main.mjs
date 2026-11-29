@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, Menu, protocol, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
+import { checkForUpdate, downloadUpdate, launchUpdate } from './updater.mjs';
 
 const APP_SCHEME = 'app';
 const APP_HOST = 'bundle';
@@ -206,6 +207,18 @@ app.whenReady().then(() => {
     }
 
     setMacApplicationMenu(menus);
+  });
+
+  const isMainWindow = (event) => !!mainWindow && event.sender === mainWindow.webContents;
+
+  ipcMain.handle('updater:check', () => checkForUpdate());
+  ipcMain.handle('updater:download', (event) => {
+    if (!isMainWindow(event)) throw new Error('Forbidden');
+    return downloadUpdate();
+  });
+  ipcMain.handle('updater:launch', (event, filePath) => {
+    if (!isMainWindow(event)) throw new Error('Forbidden');
+    return launchUpdate(filePath);
   });
 
   ipcMain.handle('window-controls:get-state', (event) => {

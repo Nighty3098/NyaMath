@@ -1,7 +1,7 @@
 {
   "name": "nyamath",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Engineering worksheet for formulas, plots, and simulations",
   "author": "NyaMath contributors",
   "type": "module",
@@ -35,6 +35,7 @@
     "files": [
       "dist/**/*",
       "electron/main.mjs",
+      "electron/updater.mjs",
       "electron/preload.cjs",
       "electron/icons/**/*",
       "package.json"

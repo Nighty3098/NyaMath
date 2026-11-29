@@ -20,11 +20,25 @@ interface NativeMenuTemplate {
   menus: NativeMenu[];
 }
 
+interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  releaseUrl: string;
+  notes: string;
+  asset: { name: string; size: number | null } | null;
+}
+
 interface Window {
   nyaElectron?: {
     platform: NodeJS.Platform;
     setNativeMenu: (template: NativeMenuTemplate) => void;
     onNativeMenuAction: (callback: (id: string) => void) => () => void;
+    updater: {
+      check: () => Promise<UpdateInfo | null>;
+      download: () => Promise<string>;
+      launch: (filePath: string) => Promise<void>;
+      onDownloadProgress: (callback: (percent: number) => void) => () => void;
+    };
     windowControls: {
       getMaximized: () => Promise<boolean>;
       minimize: () => void;

@@ -4,6 +4,7 @@ import Canvas from './components/Canvas';
 import ProblemsPanel from './components/ProblemsPanel';
 import StatusBar from './components/StatusBar';
 import WelcomeModal from './components/WelcomeModal';
+import UpdateModal from './components/UpdateModal';
 import UnifiedPalette from './components/UnifiedPalette';
 import DetachedTabWindow from './components/DetachedTabWindow';
 import VariableNavigator from './components/VariableNavigator';
@@ -52,6 +53,7 @@ export default function App() {
   const loadDocument = useCanvasStore((s) => s.loadDocument);
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [welcomeForced, setWelcomeForced] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -85,6 +87,24 @@ export default function App() {
   // Секреты Telegram живут только в env серверной функции.
   useEffect(() => {
     trackVisitOnce();
+  }, []);
+
+  // Проверка обновления при запуске desktop-приложения (только в Electron).
+  useEffect(() => {
+    const updater = window.nyaElectron?.updater;
+    if (!updater) return;
+    let cancelled = false;
+    void updater
+      .check()
+      .then((info) => {
+        if (!cancelled && info) setUpdateInfo(info);
+      })
+      .catch(() => {
+        // сеть недоступна — работаем без уведомления
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Смена темы без «смазывания»: глушим транзишены на один кадр
@@ -360,8 +380,10 @@ export default function App() {
     setWelcomeForced(false);
     setWelcomeDismissed(true);
   };
+  const closeUpdate = useCallback(() => setUpdateInfo(null), []);
   const showWelcome =
-    welcomeForced || (!welcomeDismissed && !shareIncoming && Object.keys(blocks).length === 0);
+    !updateInfo &&
+    (welcomeForced || (!welcomeDismissed && !shareIncoming && Object.keys(blocks).length === 0));
 
   return (
     <div className="nya-app h-screen w-screen flex flex-col overflow-hidden">
@@ -423,6 +445,7 @@ export default function App() {
       {showWelcome && (
         <WelcomeModal onClose={closeWelcome} onOpenFile={() => fileRef.current?.click()} />
       )}
+      {updateInfo && <UpdateModal info={updateInfo} onClose={closeUpdate} />}
     </div>
   );
 }

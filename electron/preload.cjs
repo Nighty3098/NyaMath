@@ -8,6 +8,16 @@ contextBridge.exposeInMainWorld('nyaElectron', {
     ipcRenderer.on('native-menu:action', listener);
     return () => ipcRenderer.removeListener('native-menu:action', listener);
   },
+  updater: {
+    check: () => ipcRenderer.invoke('updater:check'),
+    download: () => ipcRenderer.invoke('updater:download'),
+    launch: (filePath) => ipcRenderer.invoke('updater:launch', filePath),
+    onDownloadProgress: (callback) => {
+      const listener = (_event, percent) => callback(percent);
+      ipcRenderer.on('updater:download-progress', listener);
+      return () => ipcRenderer.removeListener('updater:download-progress', listener);
+    },
+  },
   windowControls: {
     getMaximized: () => ipcRenderer.invoke('window-controls:get-state'),
     minimize: () => ipcRenderer.send('window-controls:minimize'),
