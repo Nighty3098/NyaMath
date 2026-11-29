@@ -25,7 +25,6 @@ import {
   readTemplateFromUrl,
 } from './lib/share';
 import { t } from './i18n';
-import { trackVisitOnce } from './lib/analytics';
 
 const DROP_EXTS = new Set([
   '.json',
@@ -84,12 +83,6 @@ export default function App() {
   const leftDetached = detachedVisible.filter((id) => sideOf(id) === 'left');
   const rightDetached = detachedVisible.filter((id) => sideOf(id) === 'right');
   const floatDetached = detachedVisible.filter((id) => sideOf(id) === 'float');
-
-  // Визит: один beacon на сессию в /api/hit (без секретов в клиенте).
-  // Секреты Telegram живут только в env серверной функции.
-  useEffect(() => {
-    trackVisitOnce();
-  }, []);
 
   // Проверка обновления при запуске desktop-приложения (только в Electron).
   useEffect(() => {

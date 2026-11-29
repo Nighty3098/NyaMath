@@ -11,12 +11,16 @@ import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/600.css';
 import './index.css';
 import { initDb } from './lib/db-browser';
+import { trackVisit } from './lib/analytics';
 import { registerSW } from './pwa';
 
 /** Справочники (NyaMath.db) — до любых импортов движка: модули больше
  *  ничего не выполняют на импорте, но первый createBaseScope уже требует БД. */
 async function boot(): Promise<void> {
   const root = document.getElementById('root')!;
+  // Аналитика — до инициализации БД и вне App: приходит даже если
+  // NyaMath.db не загрузился и приложение не было смонтировано.
+  trackVisit();
   try {
     await initDb();
   } catch (e) {

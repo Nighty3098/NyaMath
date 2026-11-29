@@ -11,11 +11,9 @@
 
 export const config = { runtime: 'edge' };
 
-// Best-effort антиспам: один IP — одно сообщение в TG раз в 30 минут.
-// (память живёт только пока тёплый инстанс, для MVP этого достаточно;
-//  персистентный лимит — отдельным шагом через KV/БД при желании).
-const THROTTLE_MS = 30 * 60 * 1000;
-const lastHitByIp = new Map<string, number>();
+// Каждый POST считается визитом: сервер не дедуплицирует запросы —
+// уведомление в Telegram уходит при каждом заходе, включая повторного
+// посетителя с того же IP. Клиент шлёт один POST на загрузку страницы.
 
 function readEnv(name: string): string {
   const proc = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
@@ -59,11 +57,6 @@ function geo(h: Headers, name: string): string {
   } catch {
     return raw;
   }
-}
-
-function prune(now: number): void {
-  if (lastHitByIp.size < 500) return;
-  for (const [k, t] of lastHitByIp) if (now - t > THROTTLE_MS) lastHitByIp.delete(k);
 }
 
 interface VisitBody {
@@ -134,13 +127,6 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   const h = req.headers;
-  const ip = clientIpFromHeaders(h);
-  const now = Date.now();
-  prune(now);
-  const last = lastHitByIp.get(ip) ?? 0;
-  if (now - last < THROTTLE_MS) return ok(); // тихо: ответ неотличим от успешной отправки
-  lastHitByIp.set(ip, now);
-
   const token = readEnv('TELEGRAM_BOT_TOKEN');
   const chatId = readEnv('TELEGRAM_CHAT_ID');
   if (!token || !chatId) return ok(); // env не задан (напр. локально) — клиенту всё равно ok

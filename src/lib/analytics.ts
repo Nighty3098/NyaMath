@@ -1,11 +1,11 @@
-// Лёгкий учёт визитов: один POST /api/hit на вкладку-сессию.
+// Лёгкий учёт визитов: один POST /api/hit на каждую загрузку страницы,
+// включая повторные заходы в той же вкладке.
 //
 // СЕКРЕТОВ ЗДЕСЬ НЕТ И БЫТЬ НЕ ДОЛЖНО: токен Telegram-бота и chat_id
 // живут только в env серверной функции /api/hit (см. api/hit.ts).
 // В клиентском бандле есть лишь строка '/api/hit' — по ней нельзя
 // узнать ни токен, ни получателя сообщений.
 
-const SENT_KEY = 'nya_visit_sent';
 const SEEN_KEY = 'nya_seen';
 const SID_KEY = 'nya_sid';
 const ENDPOINT = '/api/hit';
@@ -103,10 +103,10 @@ function newSid(): string {
 }
 
 /**
- * Отправить один хит за сессию вкладки. Молча игнорирует localhost,
- * file://, DNT=1 и повторные вызовы. Не тормозит старт: шлёт после load.
+ * Отправить хит при каждом заходе на страницу. Молча игнорирует localhost,
+ * file:// и DNT=1. Не тормозит старт: шлёт после load.
  */
-export function trackVisitOnce(): void {
+export function trackVisit(): void {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     const { hostname, href } = window.location;
@@ -121,8 +121,6 @@ export function trackVisitOnce(): void {
       return; // dev/локальные файлы — не спамим в Telegram
     }
     if (window.navigator?.doNotTrack === '1') return; // уважаем DNT
-    if (sessionStorage.getItem(SENT_KEY)) return;
-    sessionStorage.setItem(SENT_KEY, '1');
 
     let sid = sessionStorage.getItem(SID_KEY);
     if (!sid) {
