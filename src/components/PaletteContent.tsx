@@ -30,7 +30,7 @@ import {
   IVector,
 } from './Icon';
 
-export type PaletteVariant = 'functions' | 'formulas' | 'constants';
+export type PaletteVariant = 'functions' | 'formulas' | 'constants' | 'combined';
 
 const PACKS: PackId[] = [
   'matrices',
@@ -97,16 +97,34 @@ interface PalItem {
  * Без оконного хрома (перетаскивание/вкладки/закрытие — снаружи),
  * поэтому переиспользуется и в старом FunctionPalette, и в едином окне.
  */
+interface PalSection {
+  id: string;
+  label: string;
+  icon: () => React.JSX.Element;
+}
+
 export default function PaletteContent({
   variant,
   autoFocus = false,
+  includeFunctions = true,
+  includeFormulas = true,
 }: {
   variant: PaletteVariant;
   autoFocus?: boolean;
+  /** combined: показывает только невынесенные источники */
+  includeFunctions?: boolean;
+  includeFormulas?: boolean;
 }) {
-  const formulas = variant === 'formulas';
+  const combined = variant === 'combined';
+  const formulas = variant === 'formulas' || combined;
   const consts = variant === 'constants';
-  const searchId = formulas ? 'formula-search' : consts ? 'const-search' : 'fx-search';
+  const searchId = combined
+    ? 'fx-formula-search'
+    : formulas
+      ? 'formula-search'
+      : consts
+        ? 'const-search'
+        : 'fx-search';
   const addBlock = useCanvasStore((s) => s.addBlock);
   const addBlocks = useCanvasStore((s) => s.addBlocks);
   const addPlotBlock = useCanvasStore((s) => s.addPlotBlock);
@@ -117,54 +135,88 @@ export default function PaletteContent({
   const lang = useCanvasStore((s) => s.lang);
   const [q, setQ] = useState('');
 
-  const sections = formulas
-    ? listFormulaSections().map((sec) => ({ id: sec.id, label: lx(sec.label) }))
-    : consts
-      ? listConstSections().map((sec) => ({ id: sec.id, label: lx(sec.label) }))
-      : PACKS.map((pack) => ({ id: pack, label: packName(pack) }));
+  const fnSections: PalSection[] = PACKS.map((pack) => ({
+    id: `fn:${pack}`,
+    label: packName(pack),
+    icon: PACK_ICONS[pack],
+  }));
+  const fmSections: PalSection[] = listFormulaSections().map((sec) => ({
+    id: `fm:${sec.id}`,
+    label: lx(sec.label),
+    icon: IFormula,
+  }));
+  const sections: PalSection[] = combined
+    ? [...(includeFunctions ? fnSections : []), ...(includeFormulas ? fmSections : [])]
+    : formulas
+      ? fmSections
+      : consts
+        ? listConstSections().map((sec) => ({
+            id: `const:${sec.id}`,
+            label: lx(sec.label),
+            icon: IConst,
+          }))
+        : fnSections;
 
   const items = useMemo<PalItem[]>(() => {
-    const sectionLabel = (id: string): string =>
-      formulas
-        ? lx(listFormulaSections().find((sec) => sec.id === id)?.label ?? { ru: id, en: id })
+    const sectionLabel = (id: string): string => {
+      if (id.startsWith('fn:')) return packName(id.slice(3) as PackId);
+      if (id.startsWith('fm:'))
+        return lx(
+          listFormulaSections().find((sec) => sec.id === id.slice(3))?.label ?? {
+            ru: id,
+            en: id,
+          },
+        );
+      if (id.startsWith('const:'))
+        return lx(
+          listConstSections().find((sec) => sec.id === id.slice(6))?.label ?? {
+            ru: id,
+            en: id,
+          },
+        );
+      return id;
+    };
+    const fnItems = (): PalItem[] =>
+      listSnippets().map((s, i) => ({
+        key: `fn:${s.pack}-${i}`,
+        section: `fn:${s.pack}`,
+        label: s.label[lang],
+        hint: s.hint[lang],
+        code: s.code,
+        doc: s.doc,
+        kind: s.kind,
+        snippet: s,
+        plot2d: s.plot2d,
+      }));
+    const fmItems = (): PalItem[] =>
+      listFormulas().map((f) => ({
+        key: `fm:${f.id}`,
+        section: `fm:${f.section}`,
+        label: f.label[lang],
+        hint: f.hint[lang],
+        code: f.code,
+        sources: f.sources,
+        vars: f.vars,
+        plot2d: f.plot2d,
+        plot3d: f.plot3d,
+        sim: f.sim,
+        kind: 'math' as const,
+      }));
+    const all: PalItem[] = combined
+      ? [...(includeFunctions ? fnItems() : []), ...(includeFormulas ? fmItems() : [])]
+      : formulas
+        ? fmItems()
         : consts
-          ? lx(listConstSections().find((sec) => sec.id === id)?.label ?? { ru: id, en: id })
-          : packName(id as PackId);
-    const all: PalItem[] = formulas
-      ? listFormulas().map((f) => ({
-          key: f.id,
-          section: f.section,
-          label: f.label[lang],
-          hint: f.hint[lang],
-          code: f.code,
-          sources: f.sources,
-          vars: f.vars,
-          plot2d: f.plot2d,
-          plot3d: f.plot3d,
-          sim: f.sim,
-          kind: 'math' as const,
-        }))
-      : consts
-        ? listConstEntries().map((k) => ({
-            key: k.id,
-            section: k.section,
-            label: k.label[lang],
-            hint: k.hint[lang],
-            code: k.code,
-            sources: k.sources,
-            kind: 'math' as const,
-          }))
-        : listSnippets().map((s, i) => ({
-            key: `${s.pack}-${i}`,
-            section: s.pack,
-            label: s.label[lang],
-            hint: s.hint[lang],
-            code: s.code,
-            doc: s.doc,
-            kind: s.kind,
-            snippet: s,
-            plot2d: s.plot2d,
-          }));
+          ? listConstEntries().map((k) => ({
+              key: `const:${k.id}`,
+              section: `const:${k.section}`,
+              label: k.label[lang],
+              hint: k.hint[lang],
+              code: k.code,
+              sources: k.sources,
+              kind: 'math' as const,
+            }))
+          : fnItems();
     const needle = q.trim().toLowerCase();
     if (!needle) return all;
     return all.filter(
@@ -180,7 +232,7 @@ export default function PaletteContent({
             v.name.toLowerCase().includes(needle) || v.label[lang].toLowerCase().includes(needle),
         ),
     );
-  }, [q, lang, formulas, consts]);
+  }, [q, lang, formulas, consts, combined, includeFunctions, includeFormulas]);
 
   const place = () => {
     // вставка — в точку прицела, прицел каскадом уходит вниз
@@ -250,18 +302,26 @@ export default function PaletteContent({
       <div className="flex items-center gap-2 px-3 py-2">
         <label htmlFor={searchId} className="sr-only">
           {t(
-            formulas
-              ? 'formulaPal.searchLabel'
-              : consts
-                ? 'constPal.searchLabel'
-                : 'pal.searchLabel',
+            combined
+              ? 'pal.searchLabelCombined'
+              : formulas
+                ? 'formulaPal.searchLabel'
+                : consts
+                  ? 'constPal.searchLabel'
+                  : 'pal.searchLabel',
           )}
         </label>
         <input
           id={searchId}
           className="nya-input flex-1 min-w-0 min-h-[34px] px-2.5 py-1 text-[13px]"
           placeholder={t(
-            formulas ? 'formulaPal.searchPh' : consts ? 'constPal.searchPh' : 'pal.searchPh',
+            combined
+              ? 'pal.searchPhCombined'
+              : formulas
+                ? 'formulaPal.searchPh'
+                : consts
+                  ? 'constPal.searchPh'
+                  : 'pal.searchPh',
           )}
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -276,7 +336,7 @@ export default function PaletteContent({
         {sections.map((sec) => {
           const rows = items.filter((s) => s.section === sec.id);
           if (!rows.length) return null;
-          const SecIcon = formulas ? IFormula : consts ? IConst : PACK_ICONS[sec.id as PackId];
+          const SecIcon = sec.icon;
           return (
             <div key={sec.id} className="mt-1.5">
               <div className="pal-pack flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--faint)] px-2 py-1.5 rounded-lg">
@@ -408,7 +468,15 @@ export default function PaletteContent({
         })}
         {items.length === 0 && (
           <div className="text-[13px] text-[var(--chrome-soft)] p-3">
-            {t(formulas ? 'formulaPal.empty' : consts ? 'constPal.empty' : 'pal.empty')}
+            {t(
+              combined
+                ? 'pal.emptyCombined'
+                : formulas
+                  ? 'formulaPal.empty'
+                  : consts
+                    ? 'constPal.empty'
+                    : 'pal.empty',
+            )}
           </div>
         )}
       </div>

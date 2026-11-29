@@ -6,7 +6,7 @@ import {
   type PaletteTab,
 } from '../store/canvasStore';
 import { t } from '../i18n';
-import { IConst, IField, IFx, IFormula, IResize, ISignal, IX } from './Icon';
+import { IConst, IField, IFx, IResize, ISignal, IX } from './Icon';
 import { hideGhostFixed, moveGhostFixed, showGhostFixed } from './dragGhost';
 import PaletteContent from './PaletteContent';
 import ElementsContent from './ElementsContent';
@@ -128,50 +128,51 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
   useGlobalEscape(closeAll, mode === 'float' && visible);
   const varCount = useMemo(() => collectScopeVars(blocks).length, [blocks]);
 
-  const tabs: TabDef[] = useMemo(
-    () => [
-      {
-        id: 'functions',
-        enabled: paletteOpen,
-        icon: IFx,
-        label: t('palTab.functions'),
-        title: t('menu.palette'),
-      },
-      {
-        id: 'formulas',
-        enabled: formulaPaletteOpen,
-        icon: IFormula,
-        label: t('palTab.formulas'),
-        title: t('menu.formulaPalette'),
-      },
-      {
-        id: 'constants',
-        enabled: constPaletteOpen,
-        icon: IConst,
-        label: t('palTab.constants'),
-        title: t('menu.constPalette'),
-      },
-      {
-        id: 'elements',
-        enabled: elemPaletteOpen,
-        icon: IField,
-        label: t('palTab.elements'),
-        title: t('menu.elemPalette'),
-      },
-      {
-        id: 'variables',
-        enabled: scopeMonOpen,
-        icon: ISignal,
-        label: t('palTab.variables'),
-        title: t('menu.scopeMon'),
-      },
-    ],
-    [paletteOpen, formulaPaletteOpen, constPaletteOpen, elemPaletteOpen, scopeMonOpen],
-  );
+  // Функции и формулы — одна вкладка: id 'functions' сохраняем для стора,
+  // но показываем объединённый список с общим поиском.
+  const fxInPanel = paletteOpen && !detached.includes('functions');
+  const fmInPanel = formulaPaletteOpen && !detached.includes('formulas');
 
-  const shown = tabs.filter((x) => !detached.includes(x.id));
+  const tabs: TabDef[] = [
+    {
+      id: 'functions',
+      enabled: fxInPanel || fmInPanel,
+      icon: IFx,
+      label: t('palTab.combined'),
+      title: t('palTab.combined'),
+    },
+    {
+      id: 'constants',
+      enabled: constPaletteOpen,
+      icon: IConst,
+      label: t('palTab.constants'),
+      title: t('menu.constPalette'),
+    },
+    {
+      id: 'elements',
+      enabled: elemPaletteOpen,
+      icon: IField,
+      label: t('palTab.elements'),
+      title: t('menu.elemPalette'),
+    },
+    {
+      id: 'variables',
+      enabled: scopeMonOpen,
+      icon: ISignal,
+      label: t('palTab.variables'),
+      title: t('menu.scopeMon'),
+    },
+  ];
+
+  // united tab живёт до тех пор, пока не вынесены обе её половины
+  const shown = tabs.filter((x) =>
+    x.id === 'functions'
+      ? !(detached.includes('functions') && detached.includes('formulas'))
+      : !detached.includes(x.id),
+  );
+  const activeId = tab === 'formulas' ? 'functions' : tab;
   const active: TabDef =
-    shown.find((x) => x.id === tab && x.enabled) ?? shown.find((x) => x.enabled) ?? shown[0];
+    shown.find((x) => x.id === activeId && x.enabled) ?? shown.find((x) => x.enabled) ?? shown[0];
 
   // Перетаскивание единого окна: оригинал стоит, едет лёгкая тень,
   // финал коммитится разом на отпускании.
@@ -254,12 +255,11 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
   if (!visible) return null;
 
   const selectTab = (id: PaletteTab) => {
-    if (id === 'functions' && !paletteOpen) {
-      setPaletteOpen(true);
-      return;
-    }
-    if (id === 'formulas' && !formulaPaletteOpen) {
-      setFormulaPaletteOpen(true);
+    if (id === 'functions') {
+      // общая вкладка открывает обе палитры (состояние в сторе остаётся раздельным)
+      if (!paletteOpen) setPaletteOpen(true);
+      if (!formulaPaletteOpen) setFormulaPaletteOpen(true);
+      setTab('functions');
       return;
     }
     if (id === 'constants' && !constPaletteOpen) {
@@ -338,13 +338,16 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
       }
       // наружу — вынести в отдельное окно в точке дропа
       const st = useCanvasStore.getState();
-      if (g.tab === 'functions' && !st.paletteOpen) st.setPaletteOpen(true);
-      else if (g.tab === 'formulas' && !st.formulaPaletteOpen) st.setFormulaPaletteOpen(true);
-      else if (g.tab === 'constants' && !st.constPaletteOpen) st.setConstPaletteOpen(true);
-      else if (g.tab === 'elements' && !st.elemPaletteOpen) st.toggleElemPalette();
-      else if (g.tab === 'variables' && !st.scopeMonOpen) st.toggleScopeMon();
-      saveDetachedPos(g.tab, ev.clientX - 60, ev.clientY - 20);
-      st.detachTab(g.tab);
+      // общая вкладка выносит ту половину, которая реально открыта
+      const tearTab: PaletteTab =
+        g.tab === 'functions' && !st.paletteOpen && st.formulaPaletteOpen ? 'formulas' : g.tab;
+      if (tearTab === 'functions' && !st.paletteOpen) st.setPaletteOpen(true);
+      else if (tearTab === 'formulas' && !st.formulaPaletteOpen) st.setFormulaPaletteOpen(true);
+      else if (tearTab === 'constants' && !st.constPaletteOpen) st.setConstPaletteOpen(true);
+      else if (tearTab === 'elements' && !st.elemPaletteOpen) st.toggleElemPalette();
+      else if (tearTab === 'variables' && !st.scopeMonOpen) st.toggleScopeMon();
+      saveDetachedPos(tearTab, ev.clientX - 60, ev.clientY - 20);
+      st.detachTab(tearTab);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -380,9 +383,7 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
 
   const content =
     active.id === 'functions' ? (
-      <PaletteContent variant="functions" />
-    ) : active.id === 'formulas' ? (
-      <PaletteContent variant="formulas" />
+      <PaletteContent variant="combined" includeFunctions={fxInPanel} includeFormulas={fmInPanel} />
     ) : active.id === 'constants' ? (
       <PaletteContent variant="constants" />
     ) : active.id === 'elements' ? (

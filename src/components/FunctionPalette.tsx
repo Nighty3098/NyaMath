@@ -3,10 +3,11 @@ import { savePaletteUi, useCanvasStore, type PaletteMode } from '../store/canvas
 import { t } from '../i18n';
 import { IConst, IFx, IFormula, IResize, IX } from './Icon';
 import { hideGhostFixed, moveGhostFixed, showGhostFixed } from './dragGhost';
-import PaletteContent, { type PaletteVariant } from './PaletteContent';
+import PaletteContent, { type PaletteVariant as ContentVariant } from './PaletteContent';
 import { useGlobalEscape } from './useDialogFocus';
 
-export type { PaletteVariant };
+/** Раздельные окна не знают об объединённой вкладке панели. */
+export type PaletteVariant = Exclude<ContentVariant, 'combined'>;
 
 const POS_KEY = 'nyamath-palette-pos';
 const POS_KEY_LEGACY = 'wengineering-palette-pos';
