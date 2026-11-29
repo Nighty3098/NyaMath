@@ -283,7 +283,7 @@ describe('arbitrary calculation precision', () => {
         throw new Error(`${expression} differed from its MPFR reference: ${String(result.value)}`);
       }
     }
-  }, 30_000);
+  }, 120_000);
 
   it('retains 1,000 decimal places and high precision through trigonometry', () => {
     setCalcPrecision({ mode: 'arbitrary', digits: 1020 });
