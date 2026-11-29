@@ -55,13 +55,26 @@ describe('themes: text contrast (WCAG AA 4.5)', () => {
       };
       const sheet = get('--sheet');
       const inputBg = get('--input-bg');
-      for (const fg of ['--ink', '--ink-soft', '--faint', '--accent-ink', '--danger', '--ok']) {
+      for (const fg of [
+        '--ink',
+        '--ink-soft',
+        '--faint',
+        '--accent-ink',
+        '--danger',
+        '--warn',
+        '--ok',
+      ]) {
         expect(ratio(get(fg), sheet), `${t.id} ${fg}/sheet`).toBeGreaterThanOrEqual(TEXT_AA);
       }
       // текст внутри инпутов лежит на input-bg, а не на sheet
-      for (const fg of ['--ink', '--ink-soft', '--faint']) {
+      for (const fg of ['--ink', '--ink-soft', '--faint', '--warn']) {
         expect(ratio(get(fg), inputBg), `${t.id} ${fg}/input-bg`).toBeGreaterThanOrEqual(TEXT_AA);
       }
+      // подписи на акцентных кнопках (FAB, бейджи) — не белый «на глазок»
+      expect(
+        ratio(get('--on-accent'), get('--accent-line')),
+        `${t.id} --on-accent/accent-line`,
+      ).toBeGreaterThanOrEqual(TEXT_AA);
       const chrome = get('--chrome');
       for (const fg of ['--chrome-ink', '--chrome-soft']) {
         expect(ratio(get(fg), chrome), `${t.id} ${fg}/chrome`).toBeGreaterThanOrEqual(TEXT_AA);

@@ -4,6 +4,7 @@ import { parseUnitScale } from '../engine/unitScale';
 import type { EvalFunction } from 'mathjs';
 import { useDocScope } from './useDocScope';
 import { useCanvasStore } from '../store/canvasStore';
+import { notify } from '../store/uiStore';
 import { plotPalettes } from '../theme';
 import { t } from '../i18n';
 import type { MathBlockData } from '../engine/dependencies';
@@ -557,7 +558,26 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
     } catch (e) {
       return fail(e instanceof Error ? e.message : String(e));
     }
-  }, [fnText, xmin, xmax, proj, trace, errText, logx, base, pw, ph, padT, pal, X, xAt, isArrow, isField, fieldYmin, fieldYmax]);
+  }, [
+    fnText,
+    xmin,
+    xmax,
+    proj,
+    trace,
+    errText,
+    logx,
+    base,
+    pw,
+    ph,
+    padT,
+    pal,
+    X,
+    xAt,
+    isArrow,
+    isField,
+    fieldYmin,
+    fieldYmax,
+  ]);
 
   const Y = (y: number) => ph - PAD_B - ((y - ymin) / (ymax - ymin)) * (ph - padT - PAD_B);
 
@@ -652,18 +672,18 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
   /** PNG снимок отрендеренного SVG (×2) */
   const doExportPng = () => {
     if (!svgRef.current) {
-      alert(t('p2.noData'));
+      notify(t('p2.noData'), 'warn');
       return;
     }
     void exportSvgElementToPng(svgRef.current, `${baseName}.png`).catch(() =>
-      alert(t('p2.noData')),
+      notify(t('p2.noData'), 'warn'),
     );
   };
 
   /** CSV: x + по колонке y на серию (дырки — пустые ячейки) */
   const doExportCsv = () => {
     if (!table.length) {
-      alert(t('p2.noData'));
+      notify(t('p2.noData'), 'warn');
       return;
     }
     const headers = ['x', ...table.map((s) => `y(${s.expr})`)];
@@ -677,13 +697,13 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
   /** SVG для статьи: standalone-вектор без артефактов (вставка в LaTeX/Word). */
   const doExportSvg = () => {
     if (!svgRef.current) {
-      alert(t('p2.noData'));
+      notify(t('p2.noData'), 'warn');
       return;
     }
     try {
       exportSvgElementToFile(svgRef.current, `${baseName}.svg`);
     } catch {
-      alert(t('p2.noData'));
+      notify(t('p2.noData'), 'warn');
     }
   };
   const zeroY = proj === 'xy' && ymin < 0 && ymax > 0 ? Y(0) : null;
@@ -1382,7 +1402,13 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
                     </text>
                   </g>
                 ))}
-                <path d={y2.d} fill="none" stroke={y2.color} strokeWidth={2} strokeDasharray="6 3" />
+                <path
+                  d={y2.d}
+                  fill="none"
+                  stroke={y2.color}
+                  strokeWidth={2}
+                  strokeDasharray="6 3"
+                />
               </g>
             )}
             {series.map((s, i) =>

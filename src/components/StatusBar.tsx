@@ -6,7 +6,7 @@ import { t } from '../i18n';
 
 const DOT: Record<StatusTone, string> = {
   ok: 'var(--ok)',
-  warn: 'var(--warn, #b45309)',
+  warn: 'var(--warn)',
   err: 'var(--danger)',
   busy: 'var(--accent-line)',
 };
@@ -44,7 +44,9 @@ export default function StatusBar({ onOpenNavigator }: { onOpenNavigator?: () =>
 
   return (
     <footer
-      className="shrink-0 flex items-center gap-3 px-3 min-h-[28px] text-[11px] bg-[var(--chrome)] border-t border-[var(--chrome-line)] text-[var(--chrome-soft)] print:hidden"
+      className="shrink-0 flex items-center gap-3 px-3 min-h-[30px] text-[12px] bg-[var(--chrome)] border-t border-[var(--chrome-line)] text-[var(--chrome-soft)] print:hidden"
+      role="status"
+      aria-live="polite"
       aria-label={t('sb.calcOk')}
     >
       {errCount > 0 && onOpenNavigator ? (

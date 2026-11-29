@@ -5,10 +5,12 @@ import ProblemsPanel from './components/ProblemsPanel';
 import StatusBar from './components/StatusBar';
 import WelcomeModal from './components/WelcomeModal';
 import UpdateModal from './components/UpdateModal';
+import UiOverlays from './components/UiOverlays';
 import UnifiedPalette from './components/UnifiedPalette';
 import DetachedTabWindow from './components/DetachedTabWindow';
 import VariableNavigator from './components/VariableNavigator';
 import { useCanvasStore, type PaletteTab } from './store/canvasStore';
+import { ask, notify } from './store/uiStore';
 import { saveDocument } from './lib/saveDocument';
 import { installPrintCleanup } from './lib/print';
 import { parseCpd, parseSmXml, type ImportResult } from './lib/importDoc';
@@ -208,52 +210,54 @@ export default function App() {
     const incomingLang = readLangFromUrl();
     if (incomingLang) useCanvasStore.getState().setLang(incomingLang);
     const incomingPrecision = readCalcPrecisionFromUrl();
-    const tpl = readTemplateFromUrl();
-    if (tpl) {
-      const st = useCanvasStore.getState();
-      if (Object.keys(st.blocks).length > 0) {
-        if (!confirm(t('share.overwrite'))) {
-          clearShareParamFromUrl();
-          setShareIncoming(false);
-          return;
-        }
-      }
-      if (tpl === 'ex20') st.loadTestScenario();
-      else st.loadAdvancedDemo();
-      if (incomingPrecision) st.setCalcPrecision(incomingPrecision);
-      clearShareParamFromUrl();
-      setShareIncoming(false);
-      alert(t('share.loaded', { n: Object.keys(useCanvasStore.getState().blocks).length }));
-      return;
-    }
-    const param = readShareParamFromUrl();
-    if (!param) {
-      setShareIncoming(false);
-      return;
-    }
     let cancelled = false;
     void (async () => {
+      const tpl = readTemplateFromUrl();
+      if (tpl) {
+        const st = useCanvasStore.getState();
+        if (Object.keys(st.blocks).length > 0 && !(await ask(t('share.overwrite')))) {
+          if (!cancelled) {
+            clearShareParamFromUrl();
+            setShareIncoming(false);
+          }
+          return;
+        }
+        if (cancelled) return;
+        if (tpl === 'ex20') st.loadTestScenario();
+        else st.loadAdvancedDemo();
+        if (incomingPrecision) st.setCalcPrecision(incomingPrecision);
+        clearShareParamFromUrl();
+        setShareIncoming(false);
+        notify(t('share.loaded', { n: Object.keys(useCanvasStore.getState().blocks).length }));
+        return;
+      }
+      const param = readShareParamFromUrl();
+      if (!param) {
+        if (!cancelled) setShareIncoming(false);
+        return;
+      }
       try {
         const data = await decodeShareParam(param);
         if (cancelled) return;
         const cur = useCanvasStore.getState().blocks;
-        if (Object.keys(cur).length > 0) {
-          if (!confirm(t('share.loaded', { n: data.length }))) {
+        if (Object.keys(cur).length > 0 && !(await ask(t('share.loaded', { n: data.length })))) {
+          if (!cancelled) {
             clearShareParamFromUrl();
             setShareIncoming(false);
-            return;
           }
+          return;
         }
+        if (cancelled) return;
         const doc = incomingPrecision ? { blocks: data, calcPrecision: incomingPrecision } : data;
         const r = useCanvasStore.getState().loadDocument(doc);
         clearShareParamFromUrl();
         setShareIncoming(false);
-        alert(r.ok ? t('share.loaded', { n: data.length }) : r.message);
+        notify(r.ok ? t('share.loaded', { n: data.length }) : r.message);
       } catch {
         if (!cancelled) {
           clearShareParamFromUrl();
           setShareIncoming(false);
-          alert(t('share.badLink'));
+          notify(t('share.badLink'));
         }
       }
     })();
@@ -270,9 +274,9 @@ export default function App() {
         try {
           const data = JSON.parse(String(reader.result));
           const r = loadDocument(data);
-          alert(r.message);
+          notify(r.message);
         } catch {
-          alert(t('app.badJson'));
+          notify(t('app.badJson'));
         }
       };
       reader.readAsText(f);
@@ -290,11 +294,11 @@ export default function App() {
         return;
       }
       if (!DROP_EXTS.has(ext)) {
-        alert(t('import.unsupported', { ext: ext || '—' }));
+        notify(t('import.unsupported', { ext: ext || '—' }));
         return;
       }
       if (f.size > MAX_IMPORT_BYTES) {
-        alert(t('import.failed', { name: f.name, error: 'file too large (>16 MB)' }));
+        notify(t('import.failed', { name: f.name, error: 'file too large (>16 MB)' }));
         return;
       }
       try {
@@ -302,7 +306,9 @@ export default function App() {
           const text = await f.text();
           const rows = parseTable(text);
           const ok = useCanvasStore.getState().importCsvMatrix(text);
-          alert(ok ? t('csv.imported', { n: rows.length, m: rows[0]?.length ?? 0 }) : t('csv.failed'));
+          notify(
+            ok ? t('csv.imported', { n: rows.length, m: rows[0]?.length ?? 0 }) : t('csv.failed'),
+          );
           return;
         }
         const bytes = new Uint8Array(await f.arrayBuffer());
@@ -314,17 +320,17 @@ export default function App() {
           parsed = ext === '.sm' ? parseSmXml(text) : parseCpd(text);
         }
         if (!parsed.blocks.length) {
-          alert(t('import.empty', { notes: notesText(parsed.notes) }));
+          notify(t('import.empty', { notes: notesText(parsed.notes) }));
           return;
         }
         if (parsed.blocks.length > 500) {
-          alert(t('import.tooMany', { n: parsed.blocks.length }));
+          notify(t('import.tooMany', { n: parsed.blocks.length }));
           return;
         }
         const n = useCanvasStore.getState().appendImportedBlocks(parsed.blocks);
-        alert(t('import.ok', { n, notes: notesText(parsed.notes) }));
+        notify(t('import.ok', { n, notes: notesText(parsed.notes) }));
       } catch (e) {
-        alert(
+        notify(
           t('import.failed', { name: f.name, error: e instanceof Error ? e.message : String(e) }),
         );
       }
@@ -446,6 +452,7 @@ export default function App() {
         <WelcomeModal onClose={closeWelcome} onOpenFile={() => fileRef.current?.click()} />
       )}
       {updateInfo && <UpdateModal info={updateInfo} onClose={closeUpdate} />}
+      <UiOverlays />
     </div>
   );
 }

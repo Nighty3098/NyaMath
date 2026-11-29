@@ -24,6 +24,7 @@ import {
 import { collectScopeVars } from '../lib/scopeVars';
 import { TraceLine } from './TraceLine';
 import MiniPlot from './MiniPlot';
+import { useGlobalEscape } from './useDialogFocus';
 
 /** Высота редактора под контент: rows знает только `\n`, а длинные формулы
  *  переносятся — без подстройки появляется внутренний скроллбар.
@@ -100,9 +101,19 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   /** Clickable Math (по-Maple): контекстное меню действий с блоком */
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const ctxFirstRef = useRef<HTMLButtonElement>(null);
+  const ctxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (ctx) ctxFirstRef.current?.focus();
+    if (!ctx) return;
+    const menu = ctxRef.current;
+    if (!menu) return;
+    // Меню не должно уезжать за край окна — особенно у блоков справа/внизу.
+    const rect = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(ctx.x, window.innerWidth - rect.width - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(ctx.y, window.innerHeight - rect.height - 8))}px`;
+    ctxFirstRef.current?.focus();
   }, [ctx]);
+
+  useGlobalEscape(() => setCtx(null), !!ctx);
 
   const { onGripDown, onGripMove, onGripUp } = useRegionDrag(block.id, scale, editing);
   const { onResizeDown, onResizeMove, onResizeUp } = useRegionResize(block.id, scale, regionRef);
@@ -492,6 +503,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               <div className="relative">
                 <textarea
                   ref={taRef}
+                  id={`assist-${block.id}`}
                   rows={1}
                   className="math-input nya-editor select-text"
                   value={draft}
@@ -634,9 +646,16 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                   onSelect={(e) => setCurPos(e.currentTarget.selectionStart ?? draft.length)}
                   placeholder="f := 10*10^9"
                   aria-label={t('m.groupHint')}
+                  aria-controls={assist?.items.length ? `assist-${block.id}-list` : undefined}
+                  aria-activedescendant={
+                    assist?.items.length
+                      ? `assist-${block.id}-list-opt-${assist.active}`
+                      : undefined
+                  }
                 />
                 {editing && assist && assist.items.length > 0 && (
                   <AssistantPopup
+                    id={`assist-${block.id}-list`}
                     items={assist.items}
                     total={assist.total}
                     active={assist.active}
@@ -820,6 +839,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
           <>
             <div
               className="fixed inset-0 z-50 print:hidden"
+              aria-hidden="true"
               onContextMenu={(e) => {
                 e.preventDefault();
                 setCtx(null);
@@ -828,6 +848,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               onPointerDown={(e) => e.stopPropagation()}
             />
             <div
+              ref={ctxRef}
               role="menu"
               aria-label={t('m.actions')}
               className="fixed z-50 min-w-[220px] rounded-xl border border-[var(--line)] bg-[var(--sheet)] p-1 shadow-xl print:hidden"
@@ -838,6 +859,29 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                 if (e.key === 'Escape') {
                   e.stopPropagation();
                   setCtx(null);
+                  return;
+                }
+                if (
+                  e.key === 'ArrowDown' ||
+                  e.key === 'ArrowUp' ||
+                  e.key === 'Home' ||
+                  e.key === 'End'
+                ) {
+                  const items = Array.from(
+                    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]'),
+                  );
+                  if (!items.length) return;
+                  e.preventDefault();
+                  const at = items.indexOf(document.activeElement as HTMLButtonElement);
+                  const next =
+                    e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                        ? items.length - 1
+                        : e.key === 'ArrowDown'
+                          ? (at + 1) % items.length
+                          : (at - 1 + items.length) % items.length;
+                  items[next].focus();
                 }
                 e.stopPropagation();
               }}
@@ -888,8 +932,10 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                   toggleBlockDisabled(block.id);
                 }}
               />
+              <div className="menu-sep" role="separator" />
               <CtxItem
                 label={t('m.visLabel', { v: t('m.visShow') })}
+                checked={(block.visibility ?? 'show') === 'show'}
                 onRun={() => {
                   setCtx(null);
                   setBlockVisibility(block.id, 'show');
@@ -897,6 +943,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               />
               <CtxItem
                 label={t('m.visLabel', { v: t('m.visHide') })}
+                checked={block.visibility === 'hide'}
                 onRun={() => {
                   setCtx(null);
                   setBlockVisibility(block.id, 'hide');
@@ -904,6 +951,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               />
               <CtxItem
                 label={t('m.visLabel', { v: t('m.visInput') })}
+                checked={block.visibility === 'input'}
                 onRun={() => {
                   setCtx(null);
                   setBlockVisibility(block.id, 'input');
@@ -911,11 +959,13 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               />
               <CtxItem
                 label={t('m.visLabel', { v: t('m.visResult') })}
+                checked={block.visibility === 'result'}
                 onRun={() => {
                   setCtx(null);
                   setBlockVisibility(block.id, 'result');
                 }}
               />
+              <div className="menu-sep" role="separator" />
               <CtxItem
                 label={t('m.ctxInsertBelow')}
                 onRun={() => {
@@ -943,23 +993,33 @@ function CtxItem({
   label,
   onRun,
   danger,
+  checked,
   firstRef,
 }: {
   label: string;
   onRun: () => void;
   danger?: boolean;
+  checked?: boolean;
   firstRef?: React.Ref<HTMLButtonElement>;
 }) {
   return (
     <button
       ref={firstRef}
       type="button"
-      role="menuitem"
+      role={checked == null ? 'menuitem' : 'menuitemradio'}
+      aria-checked={checked}
       className={`w-full text-left px-3 min-h-[34px] py-1.5 rounded-lg text-[13px] cursor-pointer hover:bg-[var(--accent-line)]/15 ${
         danger ? 'text-[var(--danger)]' : 'text-[var(--ink)]'
       }`}
       onClick={onRun}
     >
+      <span className="inline-flex w-4 shrink-0 justify-center" aria-hidden="true">
+        {checked ? (
+          <span className="text-[var(--accent)]">
+            <ICheck />
+          </span>
+        ) : null}
+      </span>
       {label}
     </button>
   );

@@ -13,6 +13,7 @@ import ElementsContent from './ElementsContent';
 import VariablesContent from './VariablesContent';
 import { saveDetachedPos } from '../lib/detachedPos';
 import { collectScopeVars } from '../lib/scopeVars';
+import { useGlobalEscape } from './useDialogFocus';
 
 const POS_KEY = 'nyamath-unified-palette-pos';
 /** Зона прилипания к краям экрана, px */
@@ -116,6 +117,15 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
     (constPaletteOpen && !detached.includes('constants')) ||
     (elemPaletteOpen && !detached.includes('elements')) ||
     (scopeMonOpen && !detached.includes('variables'));
+  const closeAll = () => {
+    const st = useCanvasStore.getState();
+    if (st.paletteOpen) st.setPaletteOpen(false);
+    if (st.formulaPaletteOpen) st.setFormulaPaletteOpen(false);
+    if (st.constPaletteOpen) st.setConstPaletteOpen(false);
+    if (st.elemPaletteOpen) st.toggleElemPalette();
+    if (st.scopeMonOpen) st.toggleScopeMon();
+  };
+  useGlobalEscape(closeAll, mode === 'float' && visible);
   const varCount = useMemo(() => collectScopeVars(blocks).length, [blocks]);
 
   const tabs: TabDef[] = useMemo(
@@ -349,14 +359,6 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
     selectTab(id);
   };
 
-  const closeAll = () => {
-    if (paletteOpen) setPaletteOpen(false);
-    if (formulaPaletteOpen) setFormulaPaletteOpen(false);
-    if (constPaletteOpen) setConstPaletteOpen(false);
-    if (elemPaletteOpen) toggleElemPalette();
-    if (scopeMonOpen) toggleScopeMon();
-  };
-
   const startDrag = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('input,button')) return;
     e.preventDefault();
@@ -532,8 +534,12 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
           role="separator"
           aria-orientation="horizontal"
           aria-label={t('pal.resize')}
+          aria-valuenow={Math.round(palW)}
+          aria-valuemin={240}
+          aria-valuemax={1200}
+          tabIndex={0}
           title={t('pal.resize')}
-          className="absolute -right-2 -bottom-2 p-1.5 cursor-nwse-resize text-[var(--faint)] hover:text-[var(--accent-line)] select-none touch-none"
+          className="absolute -right-2 -bottom-2 p-1.5 cursor-nwse-resize text-[var(--faint)] hover:text-[var(--accent-line)] select-none touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-line)]"
           onPointerDown={(e) => {
             e.stopPropagation();
             resizeRef.current = {
@@ -555,6 +561,22 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
           }}
           onPointerCancel={() => {
             resizeRef.current = null;
+          }}
+          onKeyDown={(e) => {
+            const step = e.shiftKey ? 40 : 16;
+            let w = palW;
+            let h = palH;
+            if (e.key === 'ArrowLeft') w -= step;
+            else if (e.key === 'ArrowRight') w += step;
+            else if (e.key === 'ArrowUp') h -= step;
+            else if (e.key === 'ArrowDown') h += step;
+            else return;
+            e.preventDefault();
+            e.stopPropagation();
+            const nw = Math.max(240, w);
+            const nh = Math.max(200, h);
+            setPaletteSize(nw, nh);
+            saveUnifiedUi();
           }}
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}

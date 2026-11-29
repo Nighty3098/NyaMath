@@ -30,8 +30,8 @@ export default function ProblemsPanel({ onClose }: { onClose: () => void }) {
       className="shrink-0 max-h-[28vh] flex flex-col bg-[var(--chrome)] border-t border-[var(--chrome-line)] print:hidden"
       aria-label={t('menu.problems')}
     >
-      <div className="shrink-0 flex items-center gap-2 px-3 min-h-[32px]">
-        <span className="text-[11px] uppercase tracking-wider text-[var(--faint)]">
+      <div className="shrink-0 flex items-center gap-2 px-3 min-h-[34px]">
+        <span className="text-[12px] uppercase tracking-wider text-[var(--faint)]">
           {t('menu.problems')} · {errs.length}
         </span>
         <button
@@ -46,7 +46,7 @@ export default function ProblemsPanel({ onClose }: { onClose: () => void }) {
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto pb-1">
         {errs.length === 0 ? (
-          <div className="px-3 py-2 text-[12px] text-[var(--faint)]">{t('prob.empty')}</div>
+          <div className="px-3 py-2 text-[13px] text-[var(--faint)]">{t('prob.empty')}</div>
         ) : (
           errs.map((b) => (
             <button
@@ -62,10 +62,10 @@ export default function ProblemsPanel({ onClose }: { onClose: () => void }) {
               >
                 <IWarn />
               </span>
-              <span className="font-mono text-[12px] text-[var(--chrome-ink)] truncate shrink-0 max-w-[40%]">
+              <span className="font-mono text-[13px] text-[var(--chrome-ink)] truncate shrink-0 max-w-[40%]">
                 {snippetOf(b.rawInput)}
               </span>
-              <span className="text-[12px] text-[var(--danger)] truncate flex-1">{b.error}</span>
+              <span className="text-[13px] text-[var(--danger)] truncate flex-1">{b.error}</span>
             </button>
           ))
         )}

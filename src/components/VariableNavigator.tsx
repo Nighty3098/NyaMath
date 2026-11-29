@@ -21,6 +21,7 @@ import {
   IX,
   IZap,
 } from './Icon';
+import { useDialogFocus } from './useDialogFocus';
 
 interface NavBlock {
   id: string;
@@ -211,6 +212,9 @@ export default function VariableNavigator({ onClose }: Props) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocus(cardRef, onClose, true, 'input');
 
   // команды — fuzzy по подписи + синонимам (DESIGN.md: direct-match — провал)
   const cmds = useMemo<RankedCmd[]>(() => filterCommands(q, lang), [q, lang]);
@@ -250,18 +254,12 @@ export default function VariableNavigator({ onClose }: Props) {
 
   const scrollToSel = useCallback((i: number) => {
     const el = listRef.current;
-    if (!el) return;
-    const row = el.children[i] as HTMLElement | undefined;
-    row?.scrollIntoView({ block: 'nearest' });
+    if (!el || i < 0) return;
+    el.querySelector<HTMLElement>(`[data-nav-row="${i}"]`)?.scrollIntoView({ block: 'nearest' });
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-        return;
-      }
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSel((v) => (v + 1) % Math.max(1, rows.length));
@@ -302,13 +300,15 @@ export default function VariableNavigator({ onClose }: Props) {
     <div
       className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4"
       role="dialog"
+      aria-modal="true"
       aria-label={t('nv.title')}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
-      <div className="absolute inset-0 bg-black/30" />
-      <div className="relative w-[640px] max-w-full max-h-[70vh] flex flex-col rounded-xl bg-[var(--sheet)] border border-[var(--line)] overflow-hidden shadow-2xl">
+      <div className="absolute inset-0 bg-black/30" onClick={onClose} aria-hidden="true" />
+      <div
+        ref={cardRef}
+        tabIndex={-1}
+        className="relative w-[640px] max-w-full max-h-[70vh] flex flex-col rounded-xl bg-[var(--sheet)] border border-[var(--line)] overflow-hidden shadow-2xl outline-none"
+      >
         {/* шапка: поиск + количество */}
         <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--line)]">
           <span className="text-[var(--faint)] inline-flex" aria-hidden="true">
@@ -325,6 +325,8 @@ export default function VariableNavigator({ onClose }: Props) {
             placeholder={t('nv.search')}
             spellCheck={false}
             aria-label={t('nv.search')}
+            aria-controls="nv-rows"
+            aria-activedescendant={safeSel >= 0 ? `nv-row-${safeSel}` : undefined}
           />
           <span className="text-[11px] text-[var(--faint)] whitespace-nowrap">{rows.length}</span>
         </div>
@@ -337,6 +339,9 @@ export default function VariableNavigator({ onClose }: Props) {
             {/* список: команды + переменные */}
             <div
               ref={listRef}
+              id="nv-rows"
+              role="listbox"
+              aria-label={t('nv.variables')}
               className="w-[240px] border-r border-[var(--line)] overflow-y-auto py-1"
             >
               {rows.length === 0 ? (
@@ -354,8 +359,12 @@ export default function VariableNavigator({ onClose }: Props) {
                     return (
                       <button
                         key={c.spec.id}
+                        id={`nv-row-${i}`}
+                        data-nav-row={i}
                         type="button"
-                        className={`w-full text-left px-3 py-1.5 flex items-center gap-2 cursor-pointer ${
+                        role="option"
+                        aria-selected={active}
+                        className={`group w-full text-left px-3 py-1.5 flex items-center gap-2 cursor-pointer ${
                           active ? 'bg-[var(--accent-line)]/15' : 'hover:bg-[var(--accent-line)]/10'
                         }`}
                         onClick={() => {
@@ -393,7 +402,11 @@ export default function VariableNavigator({ onClose }: Props) {
                     return (
                       <button
                         key={e.name}
+                        id={`nv-row-${i}`}
+                        data-nav-row={i}
                         type="button"
+                        role="option"
+                        aria-selected={active}
                         className={`w-full text-left px-3 py-1.5 flex items-center gap-2 cursor-pointer ${
                           active ? 'bg-[var(--accent-line)]/15' : 'hover:bg-[var(--accent-line)]/10'
                         }`}

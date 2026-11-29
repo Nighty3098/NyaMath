@@ -3,6 +3,7 @@ import type { AssistItem, AssistKind } from '../lib/assistant';
 import { t } from '../i18n';
 
 interface Props {
+  id: string;
   items: AssistItem[];
   total: number;
   active: number;
@@ -13,7 +14,7 @@ interface Props {
 const KIND_DOT: Record<AssistKind, string> = {
   var: 'var(--accent-line)',
   fn: 'var(--ok)',
-  unit: 'var(--warn, #d97706)',
+  unit: 'var(--warn)',
   const: 'var(--faint)',
 };
 
@@ -34,7 +35,7 @@ function kindLabel(kind: AssistKind): string {
  * Выпадашка Dynamic Assistant под редактором: имя + значение/сигнатура,
  * активная строка с доком, фут-подсказка про клавиши.
  */
-function AssistantPopup({ items, total, active, onPick, onHover }: Props) {
+function AssistantPopup({ id, items, total, active, onPick, onHover }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const current = items[active] ?? null;
 
@@ -47,9 +48,10 @@ function AssistantPopup({ items, total, active, onPick, onHover }: Props) {
 
   return (
     <div
+      id={id}
       className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--input-bg)] shadow-lg"
       role="listbox"
-      aria-label="Dynamic Assistant"
+      aria-label={t('da.aria')}
       onMouseDown={(e) => e.preventDefault()}
       onClick={(e) => e.stopPropagation()}
     >
@@ -57,6 +59,7 @@ function AssistantPopup({ items, total, active, onPick, onHover }: Props) {
         {items.map((it, i) => (
           <div
             key={`${it.kind}:${it.name}`}
+            id={`${id}-opt-${i}`}
             role="option"
             aria-selected={i === active}
             data-active={i === active}

@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { IConst, IFx, IFormula, IResize, IX } from './Icon';
 import { hideGhostFixed, moveGhostFixed, showGhostFixed } from './dragGhost';
 import PaletteContent, { type PaletteVariant } from './PaletteContent';
+import { useGlobalEscape } from './useDialogFocus';
 
 export type { PaletteVariant };
 
@@ -94,6 +95,8 @@ export default function FunctionPalette({ variant = 'functions' }: { variant?: P
   const docked = mode !== 'float';
 
   const close = () => setPaletteOpen(false);
+
+  useGlobalEscape(close, !docked);
 
   // Единый цикл перетаскивания на window: оригинал стоит, едет лёгкая тень
   // (как у блоков), финал коммитится разом на отпускании.
@@ -269,8 +272,12 @@ export default function FunctionPalette({ variant = 'functions' }: { variant?: P
           role="separator"
           aria-orientation="horizontal"
           aria-label={t('pal.resize')}
+          aria-valuenow={Math.round(palW)}
+          aria-valuemin={240}
+          aria-valuemax={1200}
+          tabIndex={0}
           title={t('pal.resize')}
-          className="absolute -right-2 -bottom-2 p-1.5 cursor-nwse-resize text-[var(--faint)] hover:text-[var(--accent-line)] select-none touch-none"
+          className="absolute -right-2 -bottom-2 p-1.5 cursor-nwse-resize text-[var(--faint)] hover:text-[var(--accent-line)] select-none touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-line)]"
           onPointerDown={(e) => {
             e.stopPropagation();
             resizeRef.current = { x: e.clientX, y: e.clientY, w: palW, h: palH };
@@ -287,6 +294,22 @@ export default function FunctionPalette({ variant = 'functions' }: { variant?: P
           }}
           onPointerCancel={() => {
             resizeRef.current = null;
+          }}
+          onKeyDown={(e) => {
+            const step = e.shiftKey ? 40 : 16;
+            let w = palW;
+            let h = palH;
+            if (e.key === 'ArrowLeft') w -= step;
+            else if (e.key === 'ArrowRight') w += step;
+            else if (e.key === 'ArrowUp') h -= step;
+            else if (e.key === 'ArrowDown') h += step;
+            else return;
+            e.preventDefault();
+            e.stopPropagation();
+            const nw = Math.max(240, w);
+            const nh = Math.max(200, h);
+            setPaletteSize(nw, nh);
+            savePaletteUi(variant);
           }}
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}

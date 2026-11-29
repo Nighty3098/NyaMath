@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { ICalc, IX } from './Icon';
 import { t } from '../i18n';
+import { useGlobalEscape } from './useDialogFocus';
 
 /** Клавиша: что видит пользователь → что вставляется в формулу. */
 const KEYS: { label: string; text: string; hint: string }[] = [
@@ -34,7 +35,9 @@ const KEYS: { label: string; text: string; hint: string }[] = [
  */
 export default function MathKeyboard() {
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   useCanvasStore((s) => s.lang);
+  useGlobalEscape(close, open);
 
   const press = (text: string) => {
     const st = useCanvasStore.getState();
@@ -47,6 +50,7 @@ export default function MathKeyboard() {
     <div className="absolute left-3 bottom-3 flex flex-col items-start gap-1.5 print:hidden">
       {open && (
         <div
+          id="nya-math-keyboard"
           role="toolbar"
           aria-label={t('kb.title')}
           className="grid grid-cols-6 gap-1 rounded-xl bg-[var(--chrome)]/95 border border-[var(--chrome-line)] p-1.5 shadow-xl"
@@ -55,8 +59,8 @@ export default function MathKeyboard() {
             <button
               key={k.label}
               type="button"
-              title={`${k.label} → ${k.hint}`}
-              aria-label={k.hint}
+              title={`${k.label} → ${k.text}`}
+              aria-label={`${k.label} → ${k.text}`}
               className="min-w-10 min-h-10 px-2 rounded-lg text-[15px] math-input text-[var(--chrome-ink)] hover:bg-[var(--accent-line)]/20 hover:text-[var(--ink)] active:scale-95 cursor-pointer"
               onPointerDown={(e) => {
                 e.preventDefault();
@@ -75,6 +79,7 @@ export default function MathKeyboard() {
         title={open ? t('kb.close') : t('kb.open')}
         aria-label={open ? t('kb.close') : t('kb.open')}
         aria-expanded={open}
+        aria-controls="nya-math-keyboard"
       >
         {open ? <IX /> : <ICalc />}
       </button>

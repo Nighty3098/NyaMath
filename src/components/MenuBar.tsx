@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCanvasStore } from '../store/canvasStore';
+import { ask, notify, openShare } from '../store/uiStore';
 import { saveDocument } from '../lib/saveDocument';
 import { printDocument } from '../lib/print';
 import { downloadLatexReport, downloadMarkdown } from '../lib/report';
@@ -65,6 +66,7 @@ import {
   IDemo,
   IScale,
 } from './Icon';
+import { useDialogFocus } from './useDialogFocus';
 
 interface MenuBarProps {
   onOpenFile: () => void;
@@ -253,13 +255,38 @@ export default function MenuBar({
   const [mOpen, setMOpen] = useState(false);
   const [liveDialogOpen, setLiveDialogOpen] = useState(false);
   const closeLiveDialog = useCallback(() => setLiveDialogOpen(false), []);
+  const closeSheet = useCallback(() => {
+    setMOpen(false);
+    setSubOpen(null);
+  }, []);
   const barRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const subMenuRef = useRef<HTMLDivElement>(null);
   const subMenuTriggerRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useDialogFocus(sheetRef, closeSheet, mOpen);
+
   useEffect(() => {
     if (!open) return;
+
+    const activeRoot = () =>
+      subOpen
+        ? subMenuRef.current
+        : (barRef.current?.querySelector<HTMLElement>('.nya-menu-root[role="menu"]') ?? null);
+    const menuItems = (root: HTMLElement | null) =>
+      root
+        ? Array.from(root.querySelectorAll<HTMLElement>('button[role^="menuitem"]:not([disabled])'))
+        : [];
+
+    // При открытии меню (и подменю) фокус сразу попадает внутрь, чтобы
+    // стрелки и Enter работали без мыши.
+    const frame = requestAnimationFrame(() => {
+      const root = activeRoot();
+      const first = menuItems(root)[0];
+      if (first && !root?.contains(document.activeElement)) first.focus();
+    });
+
     const onDown = (e: PointerEvent) => {
       if (
         !barRef.current?.contains(e.target as Node) &&
@@ -273,11 +300,42 @@ export default function MenuBar({
       if (e.key === 'Escape') {
         setOpen(null);
         setSubOpen(null);
+        return;
+      }
+      const root = activeRoot();
+      const items = menuItems(root);
+      const current = document.activeElement as HTMLElement | null;
+      const pos = current ? items.indexOf(current) : -1;
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+        if (!items.length) return;
+        e.preventDefault();
+        const next =
+          e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? items.length - 1
+              : e.key === 'ArrowDown'
+                ? (pos + 1) % items.length
+                : (pos - 1 + items.length) % items.length;
+        items[next].focus();
+        return;
+      }
+      if (e.key === 'ArrowRight' && current?.getAttribute('aria-haspopup') === 'menu') {
+        e.preventDefault();
+        current.click();
+        return;
+      }
+      if (e.key === 'ArrowLeft' && subOpen) {
+        e.preventDefault();
+        setSubOpen(null);
+        subMenuTriggerRef.current?.focus();
       }
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
       if (closeTimer.current) {
@@ -285,7 +343,7 @@ export default function MenuBar({
         closeTimer.current = null;
       }
     };
-  }, [open]);
+  }, [open, subOpen]);
 
   useLayoutEffect(() => {
     if (!subOpen) return;
@@ -320,6 +378,13 @@ export default function MenuBar({
     fn();
   };
 
+  /** Асинхронные пункты меню (подтверждения, шеринг) тоже закрывают меню. */
+  const runAsync = (fn: () => Promise<void>) => () => {
+    setOpen(null);
+    setSubOpen(null);
+    void fn();
+  };
+
   // Листья шита закрывают и его тоже (десктопное run про шит не знает)
   const runM = (fn: () => void) => () => {
     setMOpen(false);
@@ -350,7 +415,7 @@ export default function MenuBar({
         const n = rows.length;
         const m = rows[0]?.length ?? 0;
         const ok = useCanvasStore.getState().importCsvMatrix(text);
-        alert(ok ? t('csv.imported', { n, m }) : t('csv.failed'));
+        notify(ok ? t('csv.imported', { n, m }) : t('csv.failed'), ok ? 'ok' : 'error');
       });
     };
     inp.click();
@@ -373,8 +438,8 @@ export default function MenuBar({
           const ok = restoreSnapshot(s.at);
           if (ok) {
             const n = Object.keys(useCanvasStore.getState().blocks).length;
-            alert(t('snap.restored', { n }));
-          } else alert(t('snap.failed'));
+            notify(t('snap.restored', { n }), 'ok');
+          } else notify(t('snap.failed'), 'error');
         }),
       });
     }
@@ -385,17 +450,18 @@ export default function MenuBar({
     const state = useCanvasStore.getState();
     const cur = state.blocks;
     if (!Object.keys(cur).length) {
-      alert(t('share.empty'));
+      notify(t('share.empty'), 'warn');
       return;
     }
     try {
       const r = await shareDocument(cur, state.lang, state.calcPrecision);
       const warn =
         r.urlLength > SHARE_WARN_CHARS ? t('share.longWarn', { chars: r.urlLength }) : '';
-      if (r.copied) alert(t('share.copied', { n: r.count, chars: r.urlLength }) + warn);
-      else prompt(t('share.copyManual', { n: r.count, chars: r.urlLength, url: '' }), r.url);
+      if (r.copied) notify(t('share.copied', { n: r.count, chars: r.urlLength }) + warn, 'ok');
+      else
+        openShare(t('share.copyManual', { n: r.count, chars: r.urlLength, url: '' }) + warn, r.url);
     } catch {
-      alert(t('share.failed'));
+      notify(t('share.failed'), 'error');
     }
   };
 
@@ -507,8 +573,8 @@ export default function MenuBar({
           icon: <IX />,
           label: t('menu.clear'),
           danger: true,
-          action: run(() => {
-            if (confirm(t('confirm.clear'))) clear();
+          action: runAsync(async () => {
+            if (await ask(t('confirm.clear'))) clear();
           }),
         },
       ],
@@ -969,8 +1035,9 @@ export default function MenuBar({
     <button
       key={it.id}
       type="button"
-      role="menuitemcheckbox"
+      role={it.checked != null ? 'menuitemcheckbox' : 'menuitem'}
       aria-checked={it.checked ?? undefined}
+      aria-keyshortcuts={it.hint ?? undefined}
       disabled={it.disabled}
       onClick={onPick}
       className={`menu-item ${tall ? 'min-h-[44px]' : ''}`}
@@ -1134,16 +1201,14 @@ export default function MenuBar({
 
   const mobileSheet = mOpen && (
     <div
-      className="fixed inset-0 z-[70] lg:hidden"
+      ref={sheetRef}
+      className="fixed inset-0 z-[70] lg:hidden outline-none"
       role="dialog"
       aria-modal="true"
       aria-label={t('menu.main')}
+      tabIndex={-1}
     >
-      <div
-        className="absolute inset-0 bg-black/40"
-        aria-hidden="true"
-        onClick={() => setMOpen(false)}
-      />
+      <div className="absolute inset-0 bg-black/40" aria-hidden="true" onClick={closeSheet} />
       <div
         className="absolute left-2 right-2 rounded-2xl border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] shadow-2xl flex flex-col"
         style={{ bottom: 'calc(8px + env(safe-area-inset-bottom))', maxHeight: '75dvh' }}
@@ -1153,7 +1218,7 @@ export default function MenuBar({
           <button
             type="button"
             className="nya-tbtn w-10 h-10"
-            onClick={() => setMOpen(false)}
+            onClick={closeSheet}
             aria-label={t('ui.close')}
           >
             <IX />
@@ -1170,18 +1235,6 @@ export default function MenuBar({
       </div>
     </div>
   );
-
-  useEffect(() => {
-    if (!mOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMOpen(false);
-        setSubOpen(null);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [mOpen]);
 
   return (
     <div
@@ -1282,7 +1335,7 @@ export default function MenuBar({
             <span
               aria-hidden="true"
               className="absolute right-1 top-1 inline-block w-1.5 h-1.5 rounded-full"
-              style={{ background: 'var(--warn, #b45309)' }}
+              style={{ background: 'var(--warn)' }}
             />
           )}
         </button>
@@ -1300,7 +1353,7 @@ export default function MenuBar({
               <span
                 aria-hidden="true"
                 className="absolute -right-1 -top-1 inline-block min-w-4 rounded-full px-1 text-center text-[10px] leading-4"
-                style={{ background: 'var(--warn, #b45309)', color: '#fff' }}
+                style={{ background: 'var(--warn)', color: 'var(--chrome)' }}
               >
                 {staleIds.length > 99 ? '99+' : staleIds.length}
               </span>

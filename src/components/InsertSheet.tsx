@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { t } from '../i18n';
 import {
@@ -13,6 +13,7 @@ import {
   ISim,
   IX,
 } from './Icon';
+import { useDialogFocus } from './useDialogFocus';
 
 /**
  * Мобильная вставка блоков: FAB «+» + нижний шит.
@@ -22,17 +23,12 @@ import {
  */
 export default function InsertSheet({ center }: { center: () => { x: number; y: number } }) {
   const [open, setOpen] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
   // подписка ради перерендера при смене языка
   useCanvasStore((s) => s.lang);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  useDialogFocus(sheetRef, close, open);
 
   const entries: {
     icon: () => React.JSX.Element;
@@ -69,7 +65,7 @@ export default function InsertSheet({ center }: { center: () => { x: number; y: 
     <>
       <button
         type="button"
-        className="absolute right-3 z-30 md:hidden flex items-center justify-center w-12 h-12 rounded-full bg-[var(--accent-line)] text-white shadow-xl active:scale-95"
+        className="absolute right-3 z-30 md:hidden flex items-center justify-center w-12 h-12 rounded-full bg-[var(--accent-line)] text-[var(--on-accent)] shadow-xl active:scale-95"
         style={{ bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
         onClick={() => setOpen(true)}
         aria-label={t('menu.insert')}
@@ -80,16 +76,14 @@ export default function InsertSheet({ center }: { center: () => { x: number; y: 
       </button>
       {open && (
         <div
-          className="fixed inset-0 z-[60]"
+          ref={sheetRef}
+          className="fixed inset-0 z-[60] outline-none"
           role="dialog"
           aria-modal="true"
           aria-label={t('menu.insert')}
+          tabIndex={-1}
         >
-          <div
-            className="absolute inset-0 bg-black/40"
-            aria-hidden="true"
-            onClick={() => setOpen(false)}
-          />
+          <div className="absolute inset-0 bg-black/40" aria-hidden="true" onClick={close} />
           <div
             className="absolute left-2 right-2 rounded-2xl border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] shadow-2xl"
             style={{ bottom: 'calc(8px + env(safe-area-inset-bottom))' }}
@@ -99,7 +93,7 @@ export default function InsertSheet({ center }: { center: () => { x: number; y: 
               <button
                 type="button"
                 className="nya-tbtn w-10 h-10"
-                onClick={() => setOpen(false)}
+                onClick={close}
                 aria-label={t('ui.close')}
               >
                 <IX />
@@ -115,7 +109,7 @@ export default function InsertSheet({ center }: { center: () => { x: number; y: 
                   <button
                     key={e.label}
                     type="button"
-                    className="flex items-center gap-2.5 min-h-[52px] px-3 rounded-xl text-left text-[14px] active:bg-[var(--accent-soft)]"
+                    className="flex items-center gap-2.5 min-h-[52px] px-3 rounded-xl text-left text-[14px] hover:bg-[var(--accent-soft)]/50 active:bg-[var(--accent-soft)] cursor-pointer"
                     onClick={() => insert(e.add)}
                   >
                     <span className="text-[var(--accent-line)] shrink-0" aria-hidden="true">

@@ -183,6 +183,7 @@ const ru = {
   'live.defaultBtn': 'Адрес по умолчанию',
   'live.connect': 'Подключиться',
   'live.connecting': 'Проверка…',
+  'live.connected': 'Подключено',
   'live.cancel': 'Отмена',
 
   'share.copied':
@@ -242,6 +243,7 @@ const ru = {
   'update.latest': 'Новая версия',
   'update.file': 'Файл',
   'update.details': 'О релизе на GitHub',
+  'update.notes': 'Что нового',
   'update.download': 'Скачать и установить',
   'update.wait': 'Загрузка…',
   'update.downloading': 'Загрузка обновления',
@@ -349,6 +351,10 @@ const ru = {
   'ui.resizeW': 'Потянуть — ширина блока',
   'ui.editHint': 'Клик — редактировать • Shift+клик — в выделение',
   'ui.close': 'Закрыть',
+  'ui.ok': 'ОК',
+  'ui.cancel': 'Отмена',
+  'ui.copy': 'Копировать',
+  'ui.copied': 'Скопировано',
 
   'job.cancel': 'Отменить пересчёт',
   'job.timeout': 'Пересчёт превысил {s} c — воркер перезапущен, показаны прошлые результаты',
@@ -410,6 +416,7 @@ const ru = {
   'da.unit': 'Единица',
   'da.const': 'Константа',
   'da.hint': 'Tab/Enter — вставить • ↑↓ — выбор • Esc — закрыть • F12 — всё',
+  'da.aria': 'Подсказки формул',
 
   'p2.fnLabel': 'Функции графика, несколько — через точку с запятой',
   'p2.options': 'Опции',
@@ -775,6 +782,7 @@ const en: Record<StrKey, string> = {
   'live.defaultBtn': 'Default address',
   'live.connect': 'Connect',
   'live.connecting': 'Checking…',
+  'live.connected': 'Connected',
   'live.cancel': 'Cancel',
 
   'share.copied':
@@ -833,6 +841,7 @@ const en: Record<StrKey, string> = {
   'update.latest': 'New version',
   'update.file': 'File',
   'update.details': 'Release on GitHub',
+  'update.notes': 'Release notes',
   'update.download': 'Download & install',
   'update.wait': 'Downloading…',
   'update.downloading': 'Downloading update',
@@ -940,6 +949,10 @@ const en: Record<StrKey, string> = {
   'ui.resizeW': 'Drag — block width',
   'ui.editHint': 'Click — edit • Shift+click — add to selection',
   'ui.close': 'Close',
+  'ui.ok': 'OK',
+  'ui.cancel': 'Cancel',
+  'ui.copy': 'Copy',
+  'ui.copied': 'Copied',
 
   'job.cancel': 'Cancel recalculation',
   'job.timeout': 'Recalculation exceeded {s}s — worker restarted, showing previous results',
@@ -1001,6 +1014,7 @@ const en: Record<StrKey, string> = {
   'da.unit': 'Unit',
   'da.const': 'Constant',
   'da.hint': 'Tab/Enter — insert • ↑↓ — navigate • Esc — close • F12 — all',
+  'da.aria': 'Formula suggestions',
 
   'p2.fnLabel': 'Plot functions, several — separated by semicolon',
   'p2.options': 'Options',

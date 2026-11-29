@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { t } from '../i18n';
-import { IFormula, IPlot, IPlot3d, IProgram, ISim, IZap, IDemo, IOpen, IBlank } from './Icon';
+import { IFormula, IPlot, IPlot3d, IProgram, ISim, IZap, IDemo, IOpen, IBlank, IX } from './Icon';
+import { useDialogFocus } from './useDialogFocus';
 
 interface WelcomeModalProps {
   onClose: () => void;
@@ -27,6 +28,7 @@ export default function WelcomeModal({ onClose, onOpenFile }: WelcomeModalProps)
 
   const [closing, setClosing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const close = () => {
     if (closing) return;
@@ -34,20 +36,14 @@ export default function WelcomeModal({ onClose, onOpenFile }: WelcomeModalProps)
     timer.current = setTimeout(onClose, 150);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        close();
-      }
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('keydown', onKey, true);
+  useDialogFocus(cardRef, close);
+
+  useEffect(
+    () => () => {
       if (timer.current) clearTimeout(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    },
+    [],
+  );
 
   const start = (fn: () => void) => () => {
     fn();
@@ -105,16 +101,27 @@ export default function WelcomeModal({ onClose, onOpenFile }: WelcomeModalProps)
         aria-hidden="true"
       />
       <div
+        ref={cardRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('w.aria')}
-        className={`welcome-card relative w-[840px] max-w-full max-h-[92dvh] overflow-y-auto rounded-[18px] border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] px-7 py-6 ${closing ? 'welcome-exit' : ''}`}
+        tabIndex={-1}
+        className={`welcome-card relative w-[840px] max-w-full max-h-[92dvh] overflow-y-auto rounded-[18px] border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] px-7 py-6 shadow-2xl outline-none ${closing ? 'welcome-exit' : ''}`}
       >
+        <button
+          type="button"
+          onClick={close}
+          aria-label={t('ui.close')}
+          title={t('ui.close')}
+          className="nya-tbtn absolute right-3 top-3 z-10 w-8 h-8"
+        >
+          <IX />
+        </button>
         <div className="grid grid-cols-1 items-center gap-x-8 gap-y-4 md:grid-cols-[auto_1fr]">
           <div className="welcome-chunk welcome-d0 flex flex-col items-center justify-center">
             <img src="/favicon.svg" alt="NyaMath" className="h-[312px] w-[312px] max-w-full" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 md:pr-10">
             <div className="welcome-chunk welcome-d0">
               <span className="font-semibold tracking-tight text-[19px]">NyaMath</span>
             </div>

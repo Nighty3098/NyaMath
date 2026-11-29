@@ -3,6 +3,7 @@ import { useDocScope } from './useDocScope';
 import { useDebouncedValue } from './useDebouncedValue';
 import { samplePlot3d } from '../engine/plot3dSample';
 import { useCanvasStore } from '../store/canvasStore';
+import { notify } from '../store/uiStore';
 import { plotPalettes } from '../theme';
 import type { MathBlockData } from '../engine/dependencies';
 import { useRegionDrag, useRegionResize } from './useRegionDrag';
@@ -242,11 +243,13 @@ function ContourBlockView({ block, scale }: { block: MathBlockData; scale: numbe
   /** PNG снимок отрендеренного SVG (×2) */
   const doExportPng = () => {
     if (!svgRef.current || data.err) {
-      alert(t('p3.noData'));
+      notify(t('p3.noData'), 'warn');
       return;
     }
     const name = safeFilename(title || fnText, 'contour');
-    void exportSvgElementToPng(svgRef.current, `${name}.png`).catch(() => alert(t('p3.noData')));
+    void exportSvgElementToPng(svgRef.current, `${name}.png`).catch(() =>
+      notify(t('p3.noData'), 'warn'),
+    );
   };
 
   return (

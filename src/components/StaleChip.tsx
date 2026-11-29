@@ -13,7 +13,7 @@ function StaleChip({ id }: { id: string }) {
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1 text-[11px] leading-5 text-[var(--warn,#b45309)] hover:underline cursor-pointer"
+      className="inline-flex items-center gap-1 text-[12px] leading-5 text-[var(--warn)] hover:underline cursor-pointer"
       title={t('m.staleTitle')}
       aria-label={t('m.stale')}
       onClick={(e) => {

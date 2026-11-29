@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { t } from '../i18n';
-import { ISave, IUndock, IZap } from './Icon';
+import { ISave, IUndock, IZap, IX } from './Icon';
+import { useDialogFocus } from './useDialogFocus';
 
 interface UpdateModalProps {
   info: UpdateInfo;
@@ -27,6 +28,7 @@ export default function UpdateModal({ info, onClose }: UpdateModalProps) {
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
   const busyRef = useRef(false);
 
@@ -37,19 +39,14 @@ export default function UpdateModal({ info, onClose }: UpdateModalProps) {
     timer.current = setTimeout(onClose, 150);
   }, [onClose]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      close();
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('keydown', onKey, true);
+  useDialogFocus(cardRef, close);
+
+  useEffect(
+    () => () => {
       if (timer.current) clearTimeout(timer.current);
-    };
-  }, [close]);
+    },
+    [],
+  );
 
   const download = async () => {
     if (busyRef.current) return;
@@ -92,12 +89,24 @@ export default function UpdateModal({ info, onClose }: UpdateModalProps) {
         aria-hidden="true"
       />
       <div
+        ref={cardRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('update.aria')}
-        className={`welcome-card relative w-[560px] max-w-full max-h-[92dvh] overflow-y-auto rounded-[18px] border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] px-7 py-6 ${closing ? 'welcome-exit' : ''}`}
+        tabIndex={-1}
+        className={`welcome-card relative w-[560px] max-w-full max-h-[92dvh] overflow-y-auto rounded-[18px] border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] px-7 py-6 shadow-2xl outline-none ${closing ? 'welcome-exit' : ''}`}
       >
-        <div className="welcome-chunk welcome-d0 flex items-start gap-3">
+        <button
+          type="button"
+          onClick={close}
+          disabled={busy}
+          aria-label={t('ui.close')}
+          title={t('ui.close')}
+          className="nya-tbtn absolute right-3 top-3 z-10 w-8 h-8"
+        >
+          <IX />
+        </button>
+        <div className="welcome-chunk welcome-d0 flex items-start gap-3 pr-8">
           <span className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden="true">
             <IZap />
           </span>
@@ -130,9 +139,14 @@ export default function UpdateModal({ info, onClose }: UpdateModalProps) {
             </div>
           )}
           {info.notes && (
-            <p className="max-h-24 overflow-hidden text-[11px] leading-4 text-[var(--chrome-soft)] mt-3">
-              {info.notes}
-            </p>
+            <details className="mt-3 group/notes">
+              <summary className="cursor-pointer text-[11px] font-medium text-[var(--accent)] hover:underline">
+                {t('update.notes')}
+              </summary>
+              <p className="max-h-32 overflow-y-auto whitespace-pre-line text-[11px] leading-4 text-[var(--chrome-soft)] mt-1.5 pr-1">
+                {info.notes}
+              </p>
+            </details>
           )}
         </div>
 
@@ -142,7 +156,14 @@ export default function UpdateModal({ info, onClose }: UpdateModalProps) {
               <span>{launching ? t('update.launching') : t('update.downloading')}</span>
               {!launching && <span>{progress}%</span>}
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--chrome-line)]">
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-label={launching ? t('update.launching') : t('update.downloading')}
+              className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--chrome-line)]"
+            >
               <div
                 className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-150 ease-out"
                 style={{ width: `${progress}%` }}

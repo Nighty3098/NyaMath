@@ -1,6 +1,7 @@
 import type { MathBlockData } from '../engine/dependencies';
 import { serializeDocFile } from './docFile';
 import { t } from '../i18n';
+import { notify } from '../store/uiStore';
 import type { CalculationPrecision } from '../engine/precision';
 
 /**
@@ -43,7 +44,7 @@ export async function saveDocument(
         !localStorage.getItem('weng-save-hint-shown')
       ) {
         localStorage.setItem('nya-save-hint-shown', '1');
-        alert(t('save.hint'));
+        notify(t('save.hint'));
       }
     } catch {
       /* localStorage недоступен — просто скачиваем */

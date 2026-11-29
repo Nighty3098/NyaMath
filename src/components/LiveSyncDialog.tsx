@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { t } from '../i18n';
 import { connectLive, setLiveUrl, testLiveConnection } from '../lib/liveSync';
-import { ISignal } from './Icon';
+import { ISignal, IX } from './Icon';
+import { useDialogFocus } from './useDialogFocus';
 
 interface LiveSyncDialogProps {
   currentUrl: string;
@@ -25,66 +26,88 @@ export default function LiveSyncDialog({ currentUrl, onClose }: LiveSyncDialogPr
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busyRef = useRef(false);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
+  const close = useCallback(() => {
+    if (busyRef.current) return;
+    if (timer.current) clearTimeout(timer.current);
+    onClose();
   }, [onClose]);
 
+  useDialogFocus(formRef, close, true, 'input');
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
   const connect = async () => {
-    if (busy) return;
+    if (busyRef.current) return;
     const clean = url.trim() || DEFAULT_URL;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setInfo(null);
-    const res = await testLiveConnection(clean);
-    if (!res.ok) {
-      setError(t('live.checkFail', { url: clean, error: res.error ?? '?' }));
+    try {
+      const res = await testLiveConnection(clean);
+      if (!res.ok) {
+        setError(t('live.checkFail', { url: clean, error: res.error ?? '?' }));
+        return;
+      }
+      setLiveUrl(clean);
+      connectLive();
+      setInfo(res.info ?? t('live.connected'));
+      // Даём сообщению об успехе полсекунды на экране, вместо мгновенного закрытия.
+      timer.current = setTimeout(onClose, 700);
+    } finally {
+      busyRef.current = false;
       setBusy(false);
-      return;
     }
-    setLiveUrl(clean);
-    connectLive();
-    setInfo(res.info ?? null);
-    setBusy(false);
-    onClose();
   };
 
   const ghostBtn =
     'inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg border border-[var(--chrome-line)] text-[13px] text-[var(--chrome-soft)] hover:text-[var(--chrome-ink)] cursor-pointer transition-colors duration-150 ease-out active:scale-[0.97] disabled:opacity-50 disabled:cursor-default';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
-      <div
-        className="welcome-backdrop absolute inset-0 bg-black/45"
-        onClick={onClose}
-        aria-hidden
-      />
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="presentation">
+      <div className="welcome-backdrop absolute inset-0 bg-black/45" onClick={close} aria-hidden />
       <form
+        ref={formRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('live.dialogTitle')}
+        aria-describedby="live-dialog-sub"
+        tabIndex={-1}
         onSubmit={(e) => {
           e.preventDefault();
           void connect();
         }}
-        className="welcome-card relative w-[520px] max-w-full rounded-[18px] border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] px-7 py-6"
+        className="welcome-card relative w-[520px] max-w-full max-h-[92dvh] overflow-y-auto rounded-[18px] border border-[var(--chrome-line)] bg-[var(--chrome)] text-[var(--chrome-ink)] px-7 py-6 shadow-2xl outline-none"
       >
-        <div className="welcome-chunk welcome-d0 flex items-start gap-3">
+        <button
+          type="button"
+          onClick={close}
+          disabled={busy}
+          aria-label={t('ui.close')}
+          title={t('ui.close')}
+          className="nya-tbtn absolute right-3 top-3 z-10 w-8 h-8"
+        >
+          <IX />
+        </button>
+        <div className="welcome-chunk welcome-d0 flex items-start gap-3 pr-8">
           <span className="mt-0.5 shrink-0 text-[var(--accent)]" aria-hidden>
             <ISignal />
           </span>
           <div className="min-w-0">
             <div className="font-semibold tracking-tight text-[19px]">{t('live.dialogTitle')}</div>
-            <p className="text-[13px] leading-5 text-[var(--chrome-soft)] mt-1.5">
+            <p
+              id="live-dialog-sub"
+              className="text-[13px] leading-5 text-[var(--chrome-soft)] mt-1.5"
+            >
               {t('live.dialogSub')}
             </p>
           </div>
@@ -98,6 +121,7 @@ export default function LiveSyncDialog({ currentUrl, onClose }: LiveSyncDialogPr
             ref={inputRef}
             type="url"
             spellCheck={false}
+            autoComplete="url"
             className="nya-input w-full px-2.5 py-1.5 text-[13px]"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
