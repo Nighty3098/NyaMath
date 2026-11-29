@@ -117,28 +117,33 @@ NYAMATH_DOC=/path/to/doc.json node dist/index.js
 
 ### Connect to opencode
 
-In `opencode.json` / `opencode.jsonc`:
+In the project `opencode.jsonc`:
 
-```json
+```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "nyamath": {
-      "type": "local",
-      "command": ["node", "<repo>/mcp/dist/index.js"],
-      "environment": {
-        "NYAMATH_DOC": "<repo>/nyamath-doc.json"
-      },
-      "enabled": true
+    "servers": {
+      "nyamath": {
+        "type": "local",
+        "command": ["node", "mcp/start.mjs"],
+        "cwd": ".",
+        "environment": {
+          "NYAMATH_DOC": "nyamath-doc.json",
+          "NYAMATH_PORT": "3777"
+        },
+        "protocol": "legacy"
+      }
     }
   }
 }
 ```
 
-After that, `use nyamath` is available in prompts and the tools are
-visible to the agent next to the built-in ones. The file the agent edits can
-be opened in the app (same JSON format; the app picks up positions, sizes,
-formulas and programs).
+`mcp/start.mjs` builds the server before starting it. `NYAMATH_PORT` enables
+the live bus, so the app can connect with _View → Live sync_. After that the
+`nyamath_*` tools are visible to the agent next to the built-in ones. The file
+the agent edits can be opened in the app (same JSON format; the app picks up
+positions, sizes, formulas and programs).
 
 ### Claude Desktop
 

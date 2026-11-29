@@ -8,6 +8,7 @@
         "cwd": ".",
         "environment": {
           "NYAMATH_DOC": "nyamath-doc.json",
+          "NYAMATH_PORT": "3777",
         },
         "protocol": "legacy",
       },
