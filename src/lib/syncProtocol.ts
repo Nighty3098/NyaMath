@@ -21,6 +21,18 @@ export interface SyncSnapshot {
   deleted?: MetaMap;
 }
 
+/** Легковесное событие потоковой печати MCP-агента (не меняет rev). */
+export interface StreamPayload {
+  op: 'append' | 'replace' | 'focus';
+  id: string;
+  /** Фрагмент текста для append/replace. Для focus не нужен. */
+  text?: string;
+  /** Монотонный номер фрагмента внутри одной сессии печати. */
+  seq?: number;
+  /** true — последний фрагмент; сервер всё равно пришлёт snapshot после пересчёта. */
+  final?: boolean;
+}
+
 /** Тело POST /push. */
 export interface PushBody {
   blocks: WireBlock[];
@@ -79,7 +91,9 @@ export async function pullSnapshot(url: string, timeoutMs = 10000): Promise<Sync
   try {
     data = await fetchJson(`${url}/snapshot`, undefined, timeoutMs);
   } catch (e) {
-    throw new Error(`sync-сервис недоступен (${url}): ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(
+      `sync-сервис недоступен (${url}): ${e instanceof Error ? e.message : String(e)}`,
+    );
   }
   if (!data || typeof data !== 'object' || !Array.isArray((data as { blocks?: unknown }).blocks)) {
     throw new Error('Некорректный snapshot');
@@ -125,7 +139,9 @@ export async function pushSnapshot(
     }
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') throw new Error('timeout');
-    throw new Error(`sync-сервис недоступен (${url}): ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(
+      `sync-сервис недоступен (${url}): ${e instanceof Error ? e.message : String(e)}`,
+    );
   }
   let data: unknown = null;
   try {
@@ -137,7 +153,9 @@ export async function pushSnapshot(
     const err = (data as { error?: unknown })?.error;
     const rev = (data as { rev?: unknown })?.rev;
     throw new Error(
-      typeof err === 'string' ? err : `CONFLICT: сервер новее (rev=${typeof rev === 'number' ? rev : '?'})`,
+      typeof err === 'string'
+        ? err
+        : `CONFLICT: сервер новее (rev=${typeof rev === 'number' ? rev : '?'})`,
     );
   }
   if (!res.ok) {

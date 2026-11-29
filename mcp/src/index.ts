@@ -35,6 +35,7 @@ import { parseCpd, parseSmXml, type ImportResult } from '../../src/lib/importDoc
 import { parseMathcadFile } from '../../src/lib/mathcadFile.js';
 import { buildImportedBlocks } from '../../src/lib/importBlocks.js';
 import { startSyncServer } from './syncServer.js';
+import type { StreamPayload } from '../../src/lib/syncProtocol.js';
 import {
   canon,
   mergeBlockMaps,
@@ -59,6 +60,10 @@ let lastScope: Scope = createBaseScope();
 let rev = 0;
 /** Рассылка снапшота подписанным UI-клиентам (null — sync-сервер выключен). */
 let broadcastSync: (() => void) | null = null;
+/** Рассылка лёгких событий потоковой печати (null — sync-сервер выключен). */
+let broadcastStream: ((payload: StreamPayload) => void) | null = null;
+/** Монотонный номер фрагмента печати (удобно для диагностики порядка на клиенте). */
+let streamSeq = 0;
 /**
  * Базовая ревизия sync-сервиса для bridge-режима (nya_sync_pull/push):
  * rev, на котором основан локальный холст. null — pull ещё не делали,
@@ -164,6 +169,32 @@ function fail(message: string): CallToolResult {
     content: [{ type: 'text', text: JSON.stringify({ ok: false, error: message }) }],
     isError: true,
   };
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Режем по code point, чтобы не разрывать суррогатные пары (эмодзи и т.п.). */
+function chunkText(text: string, size: number): string[] {
+  const chars = Array.from(text);
+  if (chars.length <= size) return chars.length ? [text] : [];
+  const out: string[] = [];
+  for (let i = 0; i < chars.length; i += size) out.push(chars.slice(i, i + size).join(''));
+  return out;
+}
+
+function emitStream(op: StreamPayload['op'], id: string, text?: string, final = false): void {
+  broadcastStream?.({ op, id, text, seq: ++streamSeq, final });
+}
+
+function streamResult(b: MathBlockData, streamed = 0): CallToolResult {
+  return ok({
+    ...summarize(b),
+    resultLatex: b.resultLatex,
+    streamed,
+    rev,
+  });
 }
 
 /** Прореживание массива точек до maxPoints (равномерно). */
@@ -1016,7 +1047,10 @@ server.tool(
     let parsed: ImportResult;
     try {
       if (fmt === 'sm' || fmt === 'cpd') {
-        parsed = fmt === 'sm' ? parseSmXml(Buffer.from(bytes).toString('utf-8')) : parseCpd(Buffer.from(bytes).toString('utf-8'));
+        parsed =
+          fmt === 'sm'
+            ? parseSmXml(Buffer.from(bytes).toString('utf-8'))
+            : parseCpd(Buffer.from(bytes).toString('utf-8'));
       } else if (fmt === 'xmcd' || fmt === 'xmcdz' || fmt === 'mcdx') {
         parsed = await parseMathcadFile(bytes, p);
       } else {
@@ -1050,6 +1084,198 @@ server.tool(
         ? 'Часть блоков с ошибками — проверьте nya_get_block по первым строкам'
         : undefined,
     });
+  },
+);
+
+/* ---------------- потоковая печать на холсте ---------------- */
+
+const StreamKind = z.enum(['math', 'text', 'program']);
+const StreamShape = {
+  chunkSize: z.number().int().min(1).max(200).default(1),
+  delayMs: z.number().int().min(0).max(1000).default(12),
+};
+
+server.tool(
+  'nya_stream_write',
+  'Напечатать текст в блок побуквенно в реальном времени и вернуть результат пересчёта. Главный инструмент «пишу — пользователь видит сразу»',
+  {
+    kind: StreamKind.default('math'),
+    text: z
+      .string()
+      .min(1)
+      .max(20_000)
+      .describe('Что напечатать (формула, комментарий, программа)'),
+    id: z.string().optional().describe('Печатать в существующий блок вместо нового'),
+    x: z.number().default(80),
+    y: z.number().default(80),
+    clear: z.boolean().default(true).describe('Для существующего блока — очистить перед печатью'),
+    ...StreamShape,
+  },
+  async ({ kind, text, id, x, y, clear, chunkSize, delayMs }): Promise<CallToolResult> => {
+    let b = id ? find(id) : null;
+    if (id && !b) return fail(`Блок ${id} не найден`);
+    const chunks = chunkText(text, chunkSize);
+    const totalChunks = chunks.length;
+    if (!b) {
+      b = blank(uuid(), x, y, kind);
+      // Первая буква уже в снапшоте: пустой math-блок автооткрыл бы редактор
+      // и его локальный draft начал бы конфликтовать с потоковым rawInput.
+      b.rawInput = chunks.shift() ?? '';
+      blocks.push(b);
+      refresh(); // блок должен появиться на холсте до первой буквы
+      b = find(b.id) ?? b; // refresh заменяет объекты пересчитанными копиями
+    } else if (clear) {
+      b.rawInput = '';
+      emitStream('replace', b.id, '', false);
+    }
+    const target = b;
+    for (let i = 0; i < chunks.length; i++) {
+      target.rawInput += chunks[i];
+      emitStream('append', target.id, chunks[i], i === chunks.length - 1);
+      if (delayMs) await wait(delayMs);
+    }
+    emitStream('append', target.id, '', true);
+    refresh(); // один пересчёт и один полный снапшот в конце
+    return streamResult(find(target.id) ?? target, totalChunks);
+  },
+);
+
+server.tool(
+  'nya_stream_begin',
+  'Создать (или очистить) пустой блок для потоковой печати. Возвращает id для nya_stream_append',
+  {
+    kind: StreamKind.default('math'),
+    id: z.string().optional().describe('Переиспользовать существующий блок'),
+    x: z.number().default(80),
+    y: z.number().default(80),
+    rawInput: z.string().max(20_000).default(''),
+  },
+  async ({ kind, id, x, y, rawInput }): Promise<CallToolResult> => {
+    let b = id ? find(id) : null;
+    if (id && !b) return fail(`Блок ${id} не найден`);
+    if (!b) {
+      b = blank(uuid(), x, y, kind);
+      blocks.push(b);
+      refresh();
+      b = find(b.id) ?? b;
+    } else {
+      b.rawInput = rawInput;
+      emitStream('replace', b.id, rawInput, false);
+    }
+    return streamResult(b as MathBlockData, 0);
+  },
+);
+
+server.tool(
+  'nya_stream_append',
+  'Дописать фрагмент в блок по буквам без пересчёта. Пересчёт — через nya_stream_end',
+  {
+    id: z.string(),
+    text: z.string().min(1).max(20_000),
+    ...StreamShape,
+  },
+  async ({ id, text, chunkSize, delayMs }): Promise<CallToolResult> => {
+    const b = find(id);
+    if (!b) return fail(`Блок ${id} не найден`);
+    const chunks = chunkText(text, chunkSize);
+    for (let i = 0; i < chunks.length; i++) {
+      b.rawInput += chunks[i];
+      emitStream('append', id, chunks[i], false);
+      if (delayMs) await wait(delayMs);
+    }
+    return ok({ ok: true, id, added: chunks.length, length: b.rawInput.length, rev });
+  },
+);
+
+server.tool(
+  'nya_stream_replace',
+  'Заменить содержимое блока, показывая замену по буквам без пересчёта',
+  {
+    id: z.string(),
+    text: z.string().max(20_000),
+    ...StreamShape,
+  },
+  async ({ id, text, chunkSize, delayMs }): Promise<CallToolResult> => {
+    const b = find(id);
+    if (!b) return fail(`Блок ${id} не найден`);
+    b.rawInput = '';
+    emitStream('replace', id, '', false);
+    const chunks = chunkText(text, chunkSize);
+    for (let i = 0; i < chunks.length; i++) {
+      b.rawInput += chunks[i];
+      emitStream('append', id, chunks[i], false);
+      if (delayMs) await wait(delayMs);
+    }
+    return ok({ ok: true, id, added: chunks.length, length: b.rawInput.length, rev });
+  },
+);
+
+server.tool(
+  'nya_stream_end',
+  'Завершить потоковую печать: один пересчёт, полный снапшот на холст и результат агента',
+  { id: z.string() },
+  async ({ id }): Promise<CallToolResult> => {
+    const b = find(id);
+    if (!b) return fail(`Блок ${id} не найден`);
+    emitStream('append', id, '', true);
+    refresh();
+    return streamResult(find(id) as MathBlockData);
+  },
+);
+
+server.tool(
+  'nya_stream_cancel',
+  'Отменить потоковую печать: очистить блок или удалить его',
+  {
+    id: z.string(),
+    remove: z.boolean().default(false),
+  },
+  async ({ id, remove }): Promise<CallToolResult> => {
+    const b = find(id);
+    if (!b) return fail(`Блок ${id} не найден`);
+    if (remove) {
+      blocks = blocks.filter((x) => x.id !== id);
+      serverDeleted[id] = { clock: Date.now(), actor: 'mcp' };
+    } else {
+      b.rawInput = '';
+      emitStream('replace', id, '', true);
+    }
+    refresh();
+    return ok({ ok: true, id, removed: remove, rev });
+  },
+);
+
+server.tool(
+  'nya_wait_result',
+  'Подождать результата/ошибки блока (после печати или правки пользователем) и вернуть его агенту',
+  {
+    id: z.string(),
+    timeoutMs: z.number().int().min(100).max(60_000).default(10_000),
+    pollMs: z.number().int().min(10).max(1000).default(100),
+  },
+  async ({ id, timeoutMs, pollMs }): Promise<CallToolResult> => {
+    const started = Date.now();
+    const startRev = rev;
+    while (Date.now() - started < timeoutMs) {
+      const b = find(id);
+      if (!b) return fail(`Блок ${id} не найден`);
+      if (b.error || b.resultStr || b.resultLatex || rev > startRev) {
+        return streamResult(b);
+      }
+      await wait(pollMs);
+    }
+    return fail(`Блок ${id} не дал результата за ${timeoutMs} мс`);
+  },
+);
+
+server.tool(
+  'nya_focus',
+  'Выделить блок на холсте, чтобы пользователь сразу увидел, где агент работает',
+  { id: z.string() },
+  async ({ id }): Promise<CallToolResult> => {
+    if (!find(id)) return fail(`Блок ${id} не найден`);
+    emitStream('focus', id);
+    return ok({ ok: true, id });
   },
 );
 
@@ -1189,6 +1415,7 @@ async function main(): Promise<void> {
     // Связываем пересчёт с SSE-рассылкой: прямые правки через MCP-инструменты
     // той же сессии (nya_add/update/move/...) сразу уходят подписанным UI.
     broadcastSync = sync.broadcast;
+    broadcastStream = sync.broadcastStream;
     // Важно: в stdout только MCP-протокол, служебное — в stderr.
     console.error(`[nyamath] sync on http://localhost:${sync.port} (SSE /events, POST /push)`);
   }

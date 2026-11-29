@@ -192,6 +192,8 @@ export interface CanvasState {
   setSliderValue: (id: string, val: number) => void;
   updateSlider: (id: string, patch: Partial<MathBlockData>) => void;
   updateInput: (id: string, raw: string) => void;
+  /** Тихая потоковая правка из MCP: без истории, пересчёта и persist. */
+  streamRemoteText: (id: string, text: string, replace?: boolean) => void;
   setExportName: (id: string, name: string) => void;
   moveBlock: (id: string, x: number, y: number) => void;
   /** Финал перетаскивания тени: батч координат + один пересчёт (без push истории) */
@@ -1488,6 +1490,14 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     pushHistory(get, set as SetFn);
     set({ blocks: { ...get().blocks, [id]: { ...cur, rawInput: raw } } });
     scheduleRecalcAsync(150);
+  },
+
+  streamRemoteText: (id, text, replace = false) => {
+    const cur = get().blocks[id];
+    if (!cur) return;
+    const rawInput = replace ? text : cur.rawInput + text;
+    // Ни истории, ни persist, ни пересчёта: сервер пришлёт snapshot после финализации.
+    set({ blocks: { ...get().blocks, [id]: { ...cur, rawInput, streaming: true } } });
   },
 
   setExportName: (id, name) => {

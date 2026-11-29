@@ -1,4 +1,5 @@
 {
+  // MCP-сервер собирается из исходников при каждом запуске (mcp/start.mjs).
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {

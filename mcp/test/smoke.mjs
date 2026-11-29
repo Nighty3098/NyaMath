@@ -89,6 +89,33 @@ check(r.data.id === plotId, 'resize plot');
 r = await call('nya_get_block', { id: plotId });
 check(r.data.w === 600 && r.data.h === 500, 'get resized plot');
 
+// 8a. потоковая печать: текст собирается, результат возвращается агенту
+r = await call('nya_stream_write', {
+  kind: 'math',
+  text: 'stream_smoke := 6*7',
+  x: 80,
+  y: 3200,
+  chunkSize: 3,
+  delayMs: 0,
+});
+check(!r.isError && r.data.rawInput === 'stream_smoke := 6*7', 'stream_write assembles text');
+check(r.data.result === '42', `stream_write result: ${r.data.result}`);
+const streamId = r.data.id;
+r = await call('nya_wait_result', { id: streamId, timeoutMs: 1000 });
+check(!r.isError && r.data.result === '42', 'wait_result returns computed value');
+r = await call('nya_stream_append', {
+  id: streamId,
+  text: '\nstream_smoke2 := 2+3',
+  chunkSize: 40,
+  delayMs: 0,
+});
+check(!r.isError && r.data.added === 1, 'stream_append');
+r = await call('nya_stream_end', { id: streamId });
+check(!r.isError && r.data.rawInput.includes('stream_smoke2'), 'stream_end finalizes');
+r = await call('nya_focus', { id: streamId });
+check(!r.isError && r.data.ok === true, 'focus accepted');
+await call('nya_stream_cancel', { id: streamId, remove: true });
+
 // 9. program-блок: сначала без n выше → ошибка; добавим n выше → факториал
 let prog = await call('nya_add_block', {
   kind: 'program',
@@ -113,7 +140,10 @@ fs.writeFileSync(
 </worksheet>`,
 );
 r = await call('nya_import', { path: xmcdPath, format: 'xmcd' });
-check(r.data.imported === 1 && r.data.format === 'xmcd', `xmcd import: ${r.data.imported} block(s)`);
+check(
+  r.data.imported === 1 && r.data.format === 'xmcd',
+  `xmcd import: ${r.data.imported} block(s)`,
+);
 
 // 10. save + open roundtrip
 const tmp = path.join(os.tmpdir(), 'nya-smoke.json');

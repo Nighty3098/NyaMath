@@ -108,8 +108,10 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   const { onResizeDown, onResizeMove, onResizeUp } = useRegionResize(block.id, scale, regionRef);
 
   useEffect(() => {
-    if (!editing) setDraft(block.rawInput);
-  }, [block.rawInput, editing]);
+    // При потоковой печати MCP блок может быть в авто-редакторе (пустая формула),
+    // но его draft всё равно должен следовать за rawInput побуквенно.
+    if (!editing || block.streaming) setDraft(block.rawInput);
+  }, [block.rawInput, block.streaming, editing]);
 
   useEffect(() => {
     if (editing) {
@@ -858,9 +860,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                         block.x,
                         block.y + 260,
                         block.plotPreview.expr,
-                        block.plotPreview.source === 'vector'
-                          ? { plotTrace: 'arrow' }
-                          : undefined,
+                        block.plotPreview.source === 'vector' ? { plotTrace: 'arrow' } : undefined,
                       );
                   }}
                 />

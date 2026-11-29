@@ -37,7 +37,12 @@ export function isReportVisible(b: Pick<MathBlockData, 'visibility'>): boolean {
 }
 
 /** Пустой блок (канонический blank: стор и MCP используют один и тот же). */
-export function blankBlock(id: string, x: number, y: number, kind: BlockKind = 'math'): MathBlockData {
+export function blankBlock(
+  id: string,
+  x: number,
+  y: number,
+  kind: BlockKind = 'math',
+): MathBlockData {
   return {
     id,
     x,
@@ -185,14 +190,22 @@ export function normalizeBlock(raw: unknown): MathBlockData | null {
 
 /** Убрать пересчитываемые поля (plotPreview/resultTable/simResult) — для файла и sync. */
 export function slimBlock<T extends MathBlockData>(b: T): T {
-  const { plotPreview: _pp, resultTable: _rt, simResult: _sr, ...rest } = b as T & {
+  const {
+    plotPreview: _pp,
+    resultTable: _rt,
+    simResult: _sr,
+    streaming: _st,
+    ...rest
+  } = b as T & {
     plotPreview?: unknown;
     resultTable?: unknown;
     simResult?: unknown;
+    streaming?: unknown;
   };
   void _pp;
   void _rt;
   void _sr;
+  void _st;
   return rest as T;
 }
 

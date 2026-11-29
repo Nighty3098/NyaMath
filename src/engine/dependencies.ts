@@ -69,6 +69,8 @@ export interface MathBlockData {
   /** true, если последняя строка блока — вывод (expr / expr =): результат показываем инлайн */
   isOutput: boolean;
   kind: 'math' | 'plot' | 'text' | 'program' | 'plot3d' | 'sim' | 'contour' | 'slider';
+  /** Временная метка потоковой печати MCP: редактор показывает rawInput по буквам. */
+  streaming?: boolean;
   /** Disable Evaluation: регион не считается, его имена не видны ниже */
   disabled?: boolean;
   /**
@@ -1134,7 +1136,12 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
     }
   } else if (lastOk && !lastError && lastP) {
     const cells = toNumberCells(lastValue);
-    if (!cur.resultTable && cells && (cells.cols === 1 || cells.rows === 1) && cells.flat.length >= 2) {
+    if (
+      !cur.resultTable &&
+      cells &&
+      (cells.cols === 1 || cells.rows === 1) &&
+      cells.flat.length >= 2
+    ) {
       const exprV =
         definedVar ??
         (lastP.kind === 'assign' ? lastP.expr.replace(/=+\s*$/, '').trim() : lastP.expr);

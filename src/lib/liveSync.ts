@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import type { MathBlockData } from '../engine/dependencies';
 import { slimBlockRecord } from './blocks';
 import { getActor, mergeBlockMaps, stampOutgoing, type MetaMap, type WireBlock } from './syncCrdt';
+import type { StreamPayload } from './syncProtocol';
 
 const URL_KEY = 'nyamath-live-url';
 const DEFAULT_URL = 'http://localhost:3777';
@@ -18,6 +19,10 @@ let unsubscribe: (() => void) | null = null;
 let sendTimer: ReturnType<typeof setTimeout> | null = null;
 /** true, пока применяем входящий снапшот — свои правки в этот момент не шлём. */
 let applying = false;
+/** true, пока агент печатает: даже отложенный push не должен перезаписать его текст. */
+let remoteStreaming = false;
+/** Страховка: если финальный кадр потерялся, вернуть pushes через 5 с. */
+let streamWatchdog: ReturnType<typeof setTimeout> | null = null;
 /** Последний согласованный JSON — подавляет эхо туда-обратно. */
 let lastSyncedJson = '';
 /** Ревизия сервера, на которой основан lastSyncedJson (-1 — ещё не видели снапшот). */
@@ -83,7 +88,7 @@ function scheduleSend(): void {
 
 async function sendNow(): Promise<void> {
   const st = useCanvasStore.getState();
-  if (es === null || applying) return;
+  if (es === null || applying || remoteStreaming) return;
   const slim = slimBlocks(st.blocks) as unknown as WireBlock[];
   const json = JSON.stringify(slim);
   if (json === lastSyncedJson) return;
@@ -182,6 +187,12 @@ function applySnapshot(
   inDeleted?: unknown,
 ): void {
   if (typeof rev === 'number' && rev >= 0 && rev <= lastRev) return;
+  // Полный снапшот после печати — авторитетный финал сессии.
+  remoteStreaming = false;
+  if (streamWatchdog) {
+    clearTimeout(streamWatchdog);
+    streamWatchdog = null;
+  }
   applying = true;
   try {
     if (inMeta && typeof inMeta === 'object') {
@@ -278,6 +289,38 @@ function openStream(base: string, isFallback: boolean): void {
     }
   };
   source.addEventListener('snapshot', onSnapshot);
+
+  // Потоковая печать агента: дешёвые дельты, без пересчёта и без push-back.
+  const onStream = (ev: Event) => {
+    let data: StreamPayload;
+    try {
+      data = JSON.parse((ev as MessageEvent).data) as StreamPayload;
+    } catch {
+      return;
+    }
+    if (!data || typeof data.id !== 'string') return;
+    if (data.op !== 'focus') {
+      remoteStreaming = !data.final;
+      if (streamWatchdog) clearTimeout(streamWatchdog);
+      streamWatchdog = setTimeout(() => {
+        streamWatchdog = null;
+        remoteStreaming = false;
+      }, 5000);
+    }
+    applying = true;
+    try {
+      const st = useCanvasStore.getState();
+      if (data.op === 'focus') {
+        st.select(data.id);
+      } else if ((data.op === 'append' || data.op === 'replace') && typeof data.text === 'string') {
+        st.streamRemoteText(data.id, data.text, data.op === 'replace');
+      }
+    } finally {
+      applying = false;
+    }
+  };
+  source.addEventListener('stream', onStream);
+
   source.onerror = () => {
     const s = useCanvasStore.getState();
     s.setLiveConnected(false);

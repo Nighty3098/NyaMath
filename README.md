@@ -159,7 +159,7 @@ positions, sizes, formulas and programs).
 }
 ```
 
-### Tools (21)
+### Tools (32)
 
 | Tool                                 | What it does                                                                                                                                                                      |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -182,6 +182,11 @@ positions, sizes, formulas and programs).
 | `nya_diff`                           | Git-friendly slim diff (canonical JSONL + unified hunks vs file/empty)                                                                                                            |
 | `nya_import`                         | Import SMath `.sm` (XML/RPN), Calcpad `.cpd`/`.txt` and Mathcad `.xmcd`/`.xmcdz`/`.mcdx` worksheets                                                                             |
 | `nya_ask` / `nya_answer`             | Ask the user a question (with optional answer `options`), record the reply. `var` writes the answer into the document scope (`var := answer`, numeric when it parses as a number) |
+| `nya_stream_write`                   | **Type into the canvas character-by-character in real time**, then recalculate once and return the result to the agent (`chunkSize`, `delayMs`)                                 |
+| `nya_stream_begin` / `nya_stream_append` / `nya_stream_end` | Manual streaming session: create/clear a block, append deltas, finalize with one recalculation                                           |
+| `nya_stream_replace` / `nya_stream_cancel` | Replace the visible text progressively / clear or remove a streamed block                                                      |
+| `nya_wait_result`                    | Wait for a block's result/error (also after user edits) and return it to the agent                                                     |
+| `nya_focus`                          | Select a block so the user immediately sees where the agent is working                                                                 |
 
 Resource `nya://document` — JSON summary of the document.
 
@@ -206,7 +211,7 @@ This enables a dependency-free HTTP layer next to stdio:
 
 | Endpoint        | What it does                                            |
 | --------------- | ------------------------------------------------------- |
-| `GET /events`   | SSE stream — `snapshot` frames on every document change |
+| `GET /events`   | SSE stream — `snapshot` frames on changes, cheap `stream` deltas while typing |
 | `POST /push`    | UI pushes its document `{blocks: [...]}` (validated)    |
 | `GET /snapshot` | Current `{rev, blocks}` (slim, no plot previews)        |
 | `GET /status`   | `{rev, blocks, docPath}`                                |
@@ -219,8 +224,27 @@ service URL once. After that:
 - echo is suppressed by content comparison; conflicts resolve last-writer-wins
   by monotonic `rev` (remote snapshots don't pollute undo history).
 
-`npm test` in `mcp/` covers both stdio (`smoke.mjs`, 20 checks) and the sync
-layer (`sync.mjs`: push/validation/snapshot/SSE).
+#### Live typing: the user sees what the agent writes
+
+`nya_stream_write` is the main tool for "I write — you see it immediately":
+
+```text
+nya_stream_write{kind: "math", text: "x := 6*7", chunkSize: 1, delayMs: 12}
+```
+
+The server pushes tiny `event: stream` deltas (`op: append|replace|focus`)
+over the same SSE connection, so the canvas shows every character as it
+arrives — without recalculating or broadcasting the whole document per letter.
+Only the final chunk triggers one recalculation and a normal `snapshot`; the
+tool result contains the block's `result`/`resultLatex`, so the agent can read
+the computed value and continue. Outgoing UI pushes are suspended during the
+stream so a debounced echo cannot overwrite the agent's text. For finer control
+use `nya_stream_begin` → `nya_stream_append` → `nya_stream_end`, and `nya_wait_result`
+if the calculation depends on user input.
+
+`npm test` in `mcp/` covers stdio (`smoke.mjs`, 44 checks), the sync layer
+(`sync.mjs`: push/validation/snapshot/SSE), CRDT merge, and real-time typing
+(`stream.mjs`: ordered SSE deltas + result returned to the agent).
 
 ### Notes
 

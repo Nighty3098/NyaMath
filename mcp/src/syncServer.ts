@@ -2,7 +2,7 @@
  * Realtime-шина NyaMath: MCP-сервер — источник правды, веб-приложение —
  * подписанный клиент. Транспорт — plain node:http, без зависимостей:
  *
- * - GET  /events   — SSE-поток, сервер шлёт `snapshot` при каждом изменении;
+ * - GET  /events   — SSE-поток: `snapshot` при изменении и `stream` при печати;
  * - POST /push     — клиент присылает свой документ (валидация — на вызывающем);
  * - GET  /snapshot — текущее состояние (первичная загрузка);
  * - GET  /status   — ревизия и число блоков.
@@ -14,6 +14,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type {
   BlockMeta,
   PushResult,
+  StreamPayload,
   SyncSnapshot,
 } from '../../src/lib/syncProtocol.js';
 
@@ -57,13 +58,25 @@ function readBody(req: IncomingMessage): Promise<string> {
 export function startSyncServer(
   port: number,
   handlers: SyncHandlers,
-): { port: number; broadcast: () => void; close: () => void } {
+): {
+  port: number;
+  broadcast: () => void;
+  broadcastStream: (payload: StreamPayload) => void;
+  close: () => void;
+} {
   const clients = new Set<ServerResponse>();
+
+  const sendEvent = (res: ServerResponse, name: string, payload: unknown): void => {
+    try {
+      res.write(`event: ${name}\ndata: ${JSON.stringify(payload)}\n\n`);
+    } catch {
+      /* клиент мог отключиться между проверками */
+    }
+  };
 
   const sendSnapshot = (res: ServerResponse): void => {
     try {
-      const snap = handlers.getSnapshot();
-      res.write(`event: snapshot\ndata: ${JSON.stringify(snap)}\n\n`);
+      sendEvent(res, 'snapshot', handlers.getSnapshot());
     } catch {
       /* клиент мог отключиться между проверками */
     }
@@ -76,6 +89,17 @@ export function startSyncServer(
         continue;
       }
       sendSnapshot(res);
+    }
+  };
+
+  /** Потоковая печать: шлём только фрагмент, не весь снапшот документа. */
+  const broadcastStream = (payload: StreamPayload): void => {
+    for (const res of [...clients]) {
+      if (res.writableEnded || res.destroyed) {
+        clients.delete(res);
+        continue;
+      }
+      sendEvent(res, 'stream', payload);
     }
   };
 
@@ -185,6 +209,7 @@ export function startSyncServer(
   return {
     port: (server.address() as { port: number } | null)?.port ?? port,
     broadcast,
+    broadcastStream,
     close: () => {
       for (const res of clients) {
         try {
