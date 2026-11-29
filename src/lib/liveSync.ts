@@ -2,7 +2,14 @@ import { useCanvasStore } from '../store/canvasStore';
 import { t } from '../i18n';
 import type { MathBlockData } from '../engine/dependencies';
 import { slimBlockRecord } from './blocks';
-import { getActor, mergeBlockMaps, stampOutgoing, type MetaMap, type WireBlock } from './syncCrdt';
+import {
+  getActor,
+  mergeBlockMaps,
+  saneMeta,
+  stampOutgoing,
+  type MetaMap,
+  type WireBlock,
+} from './syncCrdt';
 import type { StreamPayload } from './syncProtocol';
 
 const URL_KEY = 'nyamath-live-url';
@@ -25,6 +32,11 @@ let remoteStreaming = false;
 let streamWatchdog: ReturnType<typeof setTimeout> | null = null;
 /** Последний согласованный JSON — подавляет эхо туда-обратно. */
 let lastSyncedJson = '';
+/** До первого снапшота нет общей истории с сервером: сливаем как два новых набора. */
+let firstMerge = false;
+/** Короткий «тихий» период после чужого снапшота: пересчёт не должен
+ *  запушить серверу промежуточный текст, пока агент ещё печатает. */
+let pushPauseUntil = 0;
 /** Ревизия сервера, на которой основан lastSyncedJson (-1 — ещё не видели снапшот). */
 let lastRev = -1;
 /* ---------- CRDT-лайт (per-block LWW + tombstones) ----------
@@ -90,6 +102,12 @@ function scheduleSend(): void {
 async function sendNow(): Promise<void> {
   const st = useCanvasStore.getState();
   if (es === null || applying || remoteStreaming) return;
+  if (Date.now() < pushPauseUntil) {
+    // Сразу после чужого снапшота наш пересчёт может на секунду показать
+    // устаревший черновик — повторим позже, не затирая текст агента.
+    scheduleSend();
+    return;
+  }
   const slim = slimBlocks(st.blocks) as unknown as WireBlock[];
   const json = JSON.stringify(slim);
   if (json === lastSyncedJson) return;
@@ -188,29 +206,48 @@ function applySnapshot(
   inDeleted?: unknown,
 ): void {
   if (typeof rev === 'number' && rev >= 0 && rev <= lastRev) return;
-  // Полный снапшот после печати — авторитетный финал сессии.
-  remoteStreaming = false;
-  if (streamWatchdog) {
-    clearTimeout(streamWatchdog);
-    streamWatchdog = null;
-  }
+  // НЕ сбрасываем remoteStreaming здесь: снапшот приходит и в середине печати
+  // (создание блока, push-back). Флаг снимает только финальный stream/final
+  // или watchdog — иначе отложенный push затирает недописанный текст.
+  if (!firstMerge) pushPauseUntil = Date.now() + 800;
   applying = true;
+  let needsSyncBack = false;
   try {
-    if (inMeta && typeof inMeta === 'object') {
+    // Первый снапшот тоже сливаем: даже legacy-сервер без meta не должен
+    // стирать локальный документ при подключении.
+    if ((inMeta && typeof inMeta === 'object') || firstMerge) {
       const st = useCanvasStore.getState();
       const local = slimBlocks(st.blocks) as unknown as WireBlock[];
+      // Отсутствие блока в снапшоте само по себе НЕ удаление: сервер может
+      // просто не знать локальный блок. Удаление приходит через tombstones.
+      const remoteTomb = saneMeta(inDeleted);
+      const remoteById = new Map<string, WireBlock>();
+      if (Array.isArray(incoming)) {
+        for (const b of incoming as WireBlock[]) {
+          if (b && typeof b.id === 'string') remoteById.set(b.id, b);
+        }
+      }
+      for (const b of local) {
+        if (typeof b.id === 'string' && !remoteById.has(b.id) && !remoteTomb[b.id]) {
+          remoteById.set(b.id, b);
+        }
+      }
       const merged = mergeBlockMaps(
         baseBlocks,
         baseMeta,
         local,
         curMeta,
-        incoming,
+        [...remoteById.values()],
         inMeta,
         curDeleted,
         inDeleted,
       );
       useCanvasStore.getState().applyRemoteBlocks(merged.blocks);
       rebaseFromStore(merged.meta, merged.deleted);
+      if (firstMerge) {
+        needsSyncBack = true;
+        pushPauseUntil = 0; // это наш добровольный push локальных блоков
+      }
     } else {
       useCanvasStore.getState().applyRemoteBlocks(incoming);
       const s = useCanvasStore.getState();
@@ -218,11 +255,18 @@ function applySnapshot(
     }
   } finally {
     applying = false;
+    firstMerge = false;
   }
   const s = useCanvasStore.getState();
   if (typeof rev === 'number' && rev >= 0) lastRev = rev;
   s.setLiveConnected(true);
   s.setLiveError(null);
+  if (needsSyncBack) {
+    // Сервер пока не знает о локальных блоках. Без этого одноразового push'а
+    // следующий снапшот снова трактует их отсутствие как удаление и чистит холст.
+    lastSyncedJson = '';
+    scheduleSend();
+  }
 }
 
 /**
@@ -233,13 +277,17 @@ export function connectLive(): () => void {
   disconnectLive();
   const st = useCanvasStore.getState();
   st.setLiveError(null);
-  // отмечаем текущее состояние согласованным, чтобы не залить его поверх сервиса
+  // Общей истории с сервером в этот момент НЕТ. Раньше base = локальный док,
+  // из-за чего mergeBlockMaps считал локальные блоки «удалёнными на сервере»
+  // и стирал холст при первом же снапшоте. Пустая база = два независимых
+  // набора блоков: локальные и серверные сливаются, а не заменяют друг друга.
   const initSlim = slimBlocks(st.blocks) as unknown as WireBlock[];
   lastSyncedJson = JSON.stringify(initSlim);
-  baseBlocks = initSlim;
+  baseBlocks = [];
   baseMeta = {};
   curMeta = {};
   curDeleted = {};
+  firstMerge = true;
   lastRev = -1;
   openStream(st.liveUrl.replace(/\/$/, ''), false);
   // Только блоки: клики/панорама/селект/телеметрия пересчёта не должны

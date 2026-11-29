@@ -63,6 +63,19 @@ try {
   }).then((x) => x.json());
   check(r.ok === false, 'broken push rejected');
 
+  // 4b. Удаление блока приходит как tombstone, а не просто отсутствие в blocks.
+  r = await fetch(`${base}/push`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ blocks: [doc[0]] }),
+  }).then((x) => x.json());
+  check(r.ok === true, 'removal push accepted');
+  r = await fetch(`${base}/snapshot`).then((x) => x.json());
+  check(
+    r.blocks.length === 1 && !!r.deleted?.a2,
+    `removal carries tombstone: ${JSON.stringify(r.deleted)}`,
+  );
+
   // 5. Сервер шлёт именованный кадр `event: snapshot` с валидным JSON.
   // Проверяем семантику как у браузерного EventSource: кадр засчитывается
   // только если имя события — snapshot (onmessage такие кадры не видит).

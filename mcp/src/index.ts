@@ -95,7 +95,10 @@ function blank(
 
 /** Пересчёт всего документа сверху-вниз (как в приложении). */
 function refresh(): void {
-  // снэпшот «до» — общий предок для будущих CRDT-мёржей
+  // снэпшот «до» — общий предок для будущих CRDT-мёржей.
+  // Он же источник id для tombstone'ов: к моменту refresh блок уже удалён
+  // из blocks, а в истории ещё лежит предыдущее состояние.
+  const before = syncHistory[syncHistory.length - 1];
   snapHistory();
   const prev = new Map(slimBlocks().map((b) => [b.id, canon(b)]));
   const { blocks: out, scope } = recalculateAll(blocks);
@@ -104,9 +107,21 @@ function refresh(): void {
   // штампуем только изменившиеся блоки: агентские правки получают часы,
   // нетронутые — нет (иначе сервер всегда выигрывал бы конфликты)
   const now = Date.now();
-  for (const b of slimBlocks()) {
+  const current = slimBlocks();
+  for (const b of current) {
     if (prev.get(b.id) !== canon(b)) serverMeta[b.id] = { clock: now, actor: 'mcp' };
     if (serverDeleted[b.id]) delete serverDeleted[b.id];
+  }
+  // Удаление должно доезжать до UI как tombstone, а не «блок исчез из снапшота»:
+  // иначе кэшированный локальный блок воскресает при следующем подключении.
+  const liveIds = new Set(current.map((b) => b.id));
+  const beforeIds = before
+    ? (before.blocks as { id?: unknown }[])
+        .map((b) => (b && typeof b.id === 'string' ? b.id : null))
+        .filter((id): id is string => id !== null)
+    : [...prev.keys()];
+  for (const id of beforeIds) {
+    if (!liveIds.has(id)) serverDeleted[id] = { clock: now, actor: 'mcp' };
   }
   rev += 1;
   broadcastSync?.();
@@ -1130,7 +1145,10 @@ server.tool(
     }
     const target = b;
     for (let i = 0; i < chunks.length; i++) {
-      target.rawInput += chunks[i];
+      // Сервер мог принять push от UI и заменить объект блока — добавляем
+      // в актуальную копию, иначе хвост печати потеряется.
+      const live = find(target.id) ?? target;
+      live.rawInput += chunks[i];
       emitStream('append', target.id, chunks[i], i === chunks.length - 1);
       if (delayMs) await wait(delayMs);
     }
