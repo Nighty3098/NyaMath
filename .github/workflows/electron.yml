@@ -61,7 +61,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Full history + tags are needed to build notes from the previous version.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       # Version and app name are the single source of truth: package.json.
       - name: Read package.json metadata
@@ -74,7 +78,12 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "banner=https://raw.githubusercontent.com/${{ github.repository }}/v$VERSION/banner.png" >> "$GITHUB_OUTPUT"
+
+      # Conventional commits since the previous version tag, grouped by type.
+      - name: Generate release notes
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: node scripts/release-notes.mjs --tag "$TAG" > release-notes.md
 
       - name: Download all build artifacts
         uses: actions/download-artifact@v4
@@ -85,8 +94,8 @@ jobs:
       - name: List release files
         run: ls -lh release
 
-      # Same package.json version means the release already exists: assets change,
-      # while legacy Russian notes are translated once.
+      # Same package.json version means the release already exists: we refresh
+      # both its notes and its assets on every push to main.
       - name: Check release state
         id: release_state
         env:
@@ -95,16 +104,10 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           REPO="${{ github.repository }}"
-          if BODY=$(gh release view "$TAG" --repo "$REPO" --json body --jq .body 2>/dev/null); then
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            if printf '%s' "$BODY" | node -e "let s=''; process.stdin.on('data', d => s += d).on('end', () => process.exit(/[\u0400-\u052F]/.test(s) ? 0 : 1))"; then
-              echo "fix_body=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "fix_body=false" >> "$GITHUB_OUTPUT"
-            fi
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "fix_body=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create release
@@ -114,32 +117,18 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ steps.meta.outputs.tag }}
           name: ${{ steps.meta.outputs.app_name }} ${{ steps.meta.outputs.version }}
-          body: |
-            ![${{ steps.meta.outputs.app_name }}](${{ steps.meta.outputs.banner }})
-
-            **${{ steps.meta.outputs.app_name }} ${{ steps.meta.outputs.version }}**
-
-            Builds: Windows (NSIS), Linux (AppImage, deb), macOS (dmg, zip).
-            Tag and name are generated from `package.json` (commit `${{ github.sha }}`).
-          generate_release_notes: true
+          body_path: release-notes.md
           files: release/*
           overwrite_files: true
           fail_on_unmatched_files: true
 
-      - name: Translate legacy release notes
-        if: steps.release_state.outputs.exists == 'true' && steps.release_state.outputs.fix_body == 'true'
+      - name: Update release notes
+        if: steps.release_state.outputs.exists == 'true'
         uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ steps.meta.outputs.tag }}
-          body: |
-            ![${{ steps.meta.outputs.app_name }}](${{ steps.meta.outputs.banner }})
-
-            **${{ steps.meta.outputs.app_name }} ${{ steps.meta.outputs.version }}**
-
-            Builds: Windows (NSIS), Linux (AppImage, deb), macOS (dmg, zip).
-            Tag and name are generated from `package.json` (commit `${{ github.sha }}`).
-          generate_release_notes: true
+          body_path: release-notes.md
 
       # No name/body here: the action keeps the existing release metadata.
       - name: Replace assets in existing release
