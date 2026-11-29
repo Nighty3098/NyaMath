@@ -72,6 +72,7 @@ export async function testLiveConnection(
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const hint = /abort/i.test(msg) ? 'timeout' : msg;
+    console.error('[liveSync] /status недоступен:', base, hint);
     return { ok: false, error: hint };
   } finally {
     clearTimeout(timer);

@@ -217,7 +217,9 @@ This enables a dependency-free HTTP layer next to stdio:
 | `GET /status`   | `{rev, blocks, docPath}`                                |
 
 In the app: _View → Live sync_ (or the status dot in the toolbar), enter the
-service URL once. After that:
+service URL in the built-in dialog once (native `window.prompt()` is not
+supported in the packaged Electron app). If a stale address is saved, use
+_Default address_ in that dialog. After that:
 
 - every agent tool call recalculates and broadcasts → the canvas updates live;
 - every local edit is debounced and POSTed back → the agent sees it in scope;

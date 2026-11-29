@@ -177,6 +177,13 @@ const ru = {
   'live.noConn': 'Нет соединения — запущен ли сервис? (node mcp/dist/index.js --port=3777)',
   'live.checkFail':
     'Сервис недоступен по адресу {url}\nОшибка: {error}\n\nПроверьте:\n1) запущен ли MCP с флагом --port (npm run dev поднимает сам);\n2) тот ли порт (занятый порт роняет сервис — смотрите лог [mcp]);\n3) блокировщики в браузере.',
+  'live.dialogTitle': 'Подключение к MCP',
+  'live.dialogSub':
+    'Сервис связывает агента с холстом: правки видны сразу. Запустите MCP (OpenCode поднимает его сам), затем укажите адрес.',
+  'live.defaultBtn': 'Адрес по умолчанию',
+  'live.connect': 'Подключиться',
+  'live.connecting': 'Проверка…',
+  'live.cancel': 'Отмена',
 
   'share.copied':
     'Ссылка скопирована: блоков {n}, длина URL {chars}. Отправь её — откроется тот же лист.',
@@ -762,6 +769,13 @@ const en: Record<StrKey, string> = {
   'live.noConn': 'No connection — is the service running? (node mcp/dist/index.js --port=3777)',
   'live.checkFail':
     'Service unreachable at {url}\nError: {error}\n\nCheck:\n1) MCP started with --port (npm run dev does it);\n2) the port is right (a busy port kills the service — see [mcp] log);\n3) browser blockers.',
+  'live.dialogTitle': 'Connect to MCP',
+  'live.dialogSub':
+    'The service links the agent to the canvas so edits appear instantly. Start MCP (OpenCode does it automatically), then enter its address.',
+  'live.defaultBtn': 'Default address',
+  'live.connect': 'Connect',
+  'live.connecting': 'Checking…',
+  'live.cancel': 'Cancel',
 
   'share.copied':
     'Link copied: {n} blocks, URL length {chars}. Send it — the same sheet will open.',

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCanvasStore } from '../store/canvasStore';
 import { saveDocument } from '../lib/saveDocument';
@@ -10,14 +10,9 @@ import { formatSnapTime, readSnapshots } from '../lib/snapshots';
 import { SHARE_WARN_CHARS, shareDocument } from '../lib/share';
 import { THEMES } from '../theme';
 import { t, themeLabel, type Lang, type StrKey } from '../i18n';
-import {
-  connectLive,
-  disconnectLive,
-  getLiveUrl,
-  setLiveUrl,
-  testLiveConnection,
-} from '../lib/liveSync';
+import { disconnectLive, getLiveUrl } from '../lib/liveSync';
 import { listTemplates } from '../lib/db';
+import LiveSyncDialog from './LiveSyncDialog';
 
 /** Пункты подменю шаблонов ГОСТ (пусто, если БД недоступна). */
 function templateEntries(): { id: string; label: string; section: string }[] {
@@ -256,6 +251,8 @@ export default function MenuBar({
   const [subMenuPosition, setSubMenuPosition] = useState({ top: 8, left: 8 });
   // Мобильный шит: при узком экране весь их состав — сюда
   const [mOpen, setMOpen] = useState(false);
+  const [liveDialogOpen, setLiveDialogOpen] = useState(false);
+  const closeLiveDialog = useCallback(() => setLiveDialogOpen(false), []);
   const barRef = useRef<HTMLDivElement>(null);
   const subMenuRef = useRef<HTMLDivElement>(null);
   const subMenuTriggerRef = useRef<HTMLElement>(null);
@@ -329,24 +326,15 @@ export default function MenuBar({
     fn();
   };
 
-  /** Live-синхронизация с MCP-сервисом: вкл — спросить URL один раз, выкл — разрыв. */
+  /** Live-синхронизация с MCP-сервисом: вкл — диалог с адресом, выкл — разрыв. */
   const toggleLive = () => {
     const st = useCanvasStore.getState();
     if (st.liveConnected) {
       disconnectLive();
       return;
     }
-    const cur = getLiveUrl();
-    const url = window.prompt(t('live.urlPrompt'), cur)?.trim() || cur;
-    // сначала проверяем сервис обычным запросом — иначе молча висим на битой SSE
-    void testLiveConnection(url).then((r) => {
-      if (!r.ok) {
-        alert(t('live.checkFail', { url, error: r.error ?? '?' }));
-        return;
-      }
-      setLiveUrl(url);
-      connectLive();
-    });
+    // window.prompt() в упакованном Electron не поддерживается — только свой диалог.
+    setLiveDialogOpen(true);
   };
 
   /** Импорт CSV/TSV из Excel: файл → матрица M новым блоком. */
@@ -1399,6 +1387,7 @@ export default function MenuBar({
         )}
       </div>
       {mobileSheet}
+      {liveDialogOpen && <LiveSyncDialog currentUrl={getLiveUrl()} onClose={closeLiveDialog} />}
     </div>
   );
 }
