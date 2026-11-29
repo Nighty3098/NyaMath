@@ -8,6 +8,8 @@
  * - osaka-solarized ........ craftzdog/solarized-osaka.nvim (lua/solarized-osaka/colors.lua, HSL→hex)
  * - nightfly ............... bluz71/vim-nightfly-colors (autoload/nightfly.vim)
  * - github dark/light ...... primer/github-vscode-theme (src/colors.js) + primer/primitives
+ * - rose pine variants ..... rose-pine/rose-pine (main, moon, dawn — base/surface/text/accents)
+ * - catppuccin variants .... catppuccin/catppuccin (latte, frappé, macchiato, mocha)
  */
 export type ThemeName =
   | 'gruvbox-dark'
@@ -20,7 +22,14 @@ export type ThemeName =
   | 'github-dark'
   | 'github-light'
   | 'blueprint'
-  | 'graph';
+  | 'graph'
+  | 'rose-pine'
+  | 'rose-pine-moon'
+  | 'rose-pine-dawn'
+  | 'catppuccin-latte'
+  | 'catppuccin-frappe'
+  | 'catppuccin-macchiato'
+  | 'catppuccin-mocha';
 
 export interface ThemeMeta {
   id: ThemeName;
@@ -40,6 +49,13 @@ export const THEMES: ThemeMeta[] = [
   { id: 'github-light', kind: 'light' },
   { id: 'blueprint', kind: 'dark' },
   { id: 'graph', kind: 'light' },
+  { id: 'rose-pine', kind: 'dark' },
+  { id: 'rose-pine-moon', kind: 'dark' },
+  { id: 'rose-pine-dawn', kind: 'light' },
+  { id: 'catppuccin-latte', kind: 'light' },
+  { id: 'catppuccin-frappe', kind: 'dark' },
+  { id: 'catppuccin-macchiato', kind: 'dark' },
+  { id: 'catppuccin-mocha', kind: 'dark' },
 ];
 
 const LIGHT: ReadonlySet<ThemeName> = new Set([
@@ -47,6 +63,8 @@ const LIGHT: ReadonlySet<ThemeName> = new Set([
   'nord-light',
   'github-light',
   'graph',
+  'rose-pine-dawn',
+  'catppuccin-latte',
 ]);
 
 /** Светлая ли тема (для сетки Canvas и прочих ветвлений «светлое/тёмное»). */
@@ -175,6 +193,76 @@ export const plotPalettes: Record<ThemeName, PlotPalette> = {
     frame: '#d7e2dc',
     legend: '#1c3d5a',
     series: ['#1c3d5a', '#c0392b', '#1e7c43', '#8a5a00', '#0e6e6e', '#6a3fb5', '#b5477a'],
+  },
+  'rose-pine': {
+    svgBg: '#191724',
+    grid: '#e0def4',
+    gridOpacity: 0.12,
+    tick: '#b0abc6',
+    axis: '#524f67',
+    frame: '#393552',
+    legend: '#e0def4',
+    series: ['#ebbcba', '#c4a7e7', '#f6c177', '#eb6f92', '#9ccfd8', '#6fa8b8', '#d4a0b8'],
+  },
+  'rose-pine-moon': {
+    svgBg: '#232136',
+    grid: '#e0def4',
+    gridOpacity: 0.12,
+    tick: '#b5b0ca',
+    axis: '#56526e',
+    frame: '#44415a',
+    legend: '#e0def4',
+    series: ['#ea9a97', '#c4a7e7', '#f6c177', '#eb6f92', '#9ccfd8', '#63a9c4', '#d9a8bd'],
+  },
+  'rose-pine-dawn': {
+    svgBg: '#faf4ed',
+    grid: '#575279',
+    gridOpacity: 0.12,
+    tick: '#6d6885',
+    axis: '#cecacd',
+    frame: '#dfdad9',
+    legend: '#575279',
+    series: ['#9c4d66', '#6f598f', '#96681f', '#286983', '#286f7b', '#8d5aa4', '#b4637a'],
+  },
+  'catppuccin-latte': {
+    svgBg: '#eff1f5',
+    grid: '#4c4f69',
+    gridOpacity: 0.1,
+    tick: '#5c5f77',
+    axis: '#acb0be',
+    frame: '#ccd0da',
+    legend: '#4c4f69',
+    series: ['#8839ef', '#d20f39', '#a84805', '#9a7312', '#2f7d1d', '#147f86', '#1e66f5'],
+  },
+  'catppuccin-frappe': {
+    svgBg: '#303446',
+    grid: '#c6d0f5',
+    gridOpacity: 0.12,
+    tick: '#a5adce',
+    axis: '#626880',
+    frame: '#414559',
+    legend: '#c6d0f5',
+    series: ['#ca9ee6', '#e78284', '#ef9f76', '#e5c890', '#a6d189', '#81c8be', '#8caaee'],
+  },
+  'catppuccin-macchiato': {
+    svgBg: '#24273a',
+    grid: '#cad3f5',
+    gridOpacity: 0.12,
+    tick: '#a5adcb',
+    axis: '#5b6078',
+    frame: '#363a4f',
+    legend: '#cad3f5',
+    series: ['#c6a0f6', '#ed8796', '#f5a97f', '#eed49f', '#a6da95', '#8bd5ca', '#8aadf4'],
+  },
+  'catppuccin-mocha': {
+    svgBg: '#1e1e2e',
+    grid: '#cdd6f4',
+    gridOpacity: 0.12,
+    tick: '#a6adc8',
+    axis: '#585b70',
+    frame: '#313244',
+    legend: '#cdd6f4',
+    series: ['#cba6f7', '#f38ba8', '#fab387', '#f9e2af', '#a6e3a1', '#94e2d5', '#89b4fa'],
   },
 };
 

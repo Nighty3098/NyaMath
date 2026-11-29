@@ -22,4 +22,22 @@ describe('themes', () => {
     expect(THEMES.some((t) => t.id === 'blueprint')).toBe(true);
     expect(THEMES.some((t) => t.id === 'graph')).toBe(true);
   });
+
+  it('ships rose pine and catppuccin variants', () => {
+    const ids = THEMES.map((t) => t.id);
+    for (const id of [
+      'rose-pine',
+      'rose-pine-moon',
+      'rose-pine-dawn',
+      'catppuccin-latte',
+      'catppuccin-frappe',
+      'catppuccin-macchiato',
+      'catppuccin-mocha',
+    ]) {
+      expect(ids, id).toContain(id);
+    }
+    expect(isLightTheme('rose-pine-dawn')).toBe(true);
+    expect(isLightTheme('catppuccin-latte')).toBe(true);
+    expect(isLightTheme('catppuccin-mocha')).toBe(false);
+  });
 });

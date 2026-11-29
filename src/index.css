@@ -312,6 +312,202 @@
   --grid-dk: rgba(30, 108, 60, 0.15);
 }
 
+/* --- rose pine: rose-pine/rose-pine (base/surface/text + accents) --- */
+[data-theme='rose-pine'] {
+  --chrome: #191724;
+  --chrome-ink: #e0def4;
+  --chrome-soft: #a29dbb;
+  --chrome-line: #393552;
+  --canvas: #14131f;
+  --sheet: #1f1d2e;
+  --ink: #e0def4;
+  --ink-soft: #c8c3dc;
+  --faint: #a29dbb;
+  --line: #393552;
+  --hover-line: #524f67;
+  --accent: #c4a7e7;
+  --accent-ink: #c4a7e7;
+  --accent-line: #c4a7e7;
+  --accent-soft: rgba(196, 167, 231, 0.14);
+  --danger: #eb6f92;
+  --danger-bg: rgba(235, 111, 146, 0.1);
+  --ok: #9ccfd8;
+  --warn: #f6c177;
+  --on-accent: #191724;
+  --input-bg: #191724;
+  --input-border: #524f67;
+  --grid-lt: rgba(224, 222, 244, 0.05);
+  --grid-dk: rgba(224, 222, 244, 0.1);
+}
+
+/* --- rose pine moon: те же акценты на более светлом базе --- */
+[data-theme='rose-pine-moon'] {
+  --chrome: #1c1a2b;
+  --chrome-ink: #e0def4;
+  --chrome-soft: #aaa5c0;
+  --chrome-line: #44415a;
+  --canvas: #232136;
+  --sheet: #2a273f;
+  --ink: #e0def4;
+  --ink-soft: #cbc6dc;
+  --faint: #aaa5c0;
+  --line: #44415a;
+  --hover-line: #56526e;
+  --accent: #c4a7e7;
+  --accent-ink: #c4a7e7;
+  --accent-line: #c4a7e7;
+  --accent-soft: rgba(196, 167, 231, 0.14);
+  --danger: #eb6f92;
+  --danger-bg: rgba(235, 111, 146, 0.1);
+  --ok: #9ccfd8;
+  --warn: #f6c177;
+  --on-accent: #232136;
+  --input-bg: #232136;
+  --input-border: #56526e;
+  --grid-lt: rgba(224, 222, 244, 0.05);
+  --grid-dk: rgba(224, 222, 244, 0.1);
+}
+
+/* --- rose pine dawn: светлая бумага с тёплыми чернилами --- */
+[data-theme='rose-pine-dawn'] {
+  --chrome: #f4ede8;
+  --chrome-ink: #575279;
+  --chrome-soft: #6d6885;
+  --chrome-line: #dfdad9;
+  --canvas: #f2e9e1;
+  --sheet: #fffaf3;
+  --ink: #575279;
+  --ink-soft: #6d6885;
+  --faint: #6d6885;
+  --line: #dfdad9;
+  --hover-line: #cecacd;
+  --accent: #6f598f;
+  --accent-ink: #6f598f;
+  --accent-line: #6f598f;
+  --accent-soft: rgba(111, 89, 143, 0.12);
+  --danger: #a34f68;
+  --danger-bg: rgba(163, 79, 104, 0.07);
+  --ok: #286983;
+  --warn: #91601c;
+  --on-accent: #fffaf3;
+  --input-bg: #faf4ed;
+  --input-border: #cecacd;
+  --grid-lt: rgba(87, 82, 121, 0.06);
+  --grid-dk: rgba(87, 82, 121, 0.12);
+}
+
+/* --- catppuccin latte: молочно-светлая база --- */
+[data-theme='catppuccin-latte'] {
+  --chrome: #dce0e8;
+  --chrome-ink: #4c4f69;
+  --chrome-soft: #55596f;
+  --chrome-line: #ccd0da;
+  --canvas: #e6e9ef;
+  --sheet: #eff1f5;
+  --ink: #4c4f69;
+  --ink-soft: #55596f;
+  --faint: #5c5f77;
+  --line: #ccd0da;
+  --hover-line: #acb0be;
+  --accent: #8839ef;
+  --accent-ink: #8839ef;
+  --accent-line: #8839ef;
+  --accent-soft: rgba(136, 57, 239, 0.1);
+  --danger: #d20f39;
+  --danger-bg: rgba(210, 15, 57, 0.06);
+  --ok: #2f7d1d;
+  --warn: #8a5d0d;
+  --on-accent: #eff1f5;
+  --input-bg: #e6e9ef;
+  --input-border: #acb0be;
+  --grid-lt: rgba(76, 79, 105, 0.06);
+  --grid-dk: rgba(76, 79, 105, 0.12);
+}
+
+/* --- catppuccin frappé: кофейный полумрак --- */
+[data-theme='catppuccin-frappe'] {
+  --chrome: #232634;
+  --chrome-ink: #c6d0f5;
+  --chrome-soft: #a5adce;
+  --chrome-line: #414559;
+  --canvas: #292c3c;
+  --sheet: #303446;
+  --ink: #c6d0f5;
+  --ink-soft: #b5bfe2;
+  --faint: #a5adce;
+  --line: #414559;
+  --hover-line: #626880;
+  --accent: #ca9ee6;
+  --accent-ink: #ca9ee6;
+  --accent-line: #ca9ee6;
+  --accent-soft: rgba(202, 158, 230, 0.14);
+  --danger: #e78284;
+  --danger-bg: rgba(231, 130, 132, 0.1);
+  --ok: #a6d189;
+  --warn: #e5c890;
+  --on-accent: #292c3c;
+  --input-bg: #292c3c;
+  --input-border: #626880;
+  --grid-lt: rgba(198, 208, 245, 0.05);
+  --grid-dk: rgba(198, 208, 245, 0.1);
+}
+
+/* --- catppuccin macchiato: чуть глубже и мягче --- */
+[data-theme='catppuccin-macchiato'] {
+  --chrome: #181926;
+  --chrome-ink: #cad3f5;
+  --chrome-soft: #a5adcb;
+  --chrome-line: #363a4f;
+  --canvas: #1e2030;
+  --sheet: #24273a;
+  --ink: #cad3f5;
+  --ink-soft: #b8c0e0;
+  --faint: #a5adcb;
+  --line: #363a4f;
+  --hover-line: #5b6078;
+  --accent: #c6a0f6;
+  --accent-ink: #c6a0f6;
+  --accent-line: #c6a0f6;
+  --accent-soft: rgba(198, 160, 246, 0.14);
+  --danger: #ed8796;
+  --danger-bg: rgba(237, 135, 150, 0.1);
+  --ok: #a6da95;
+  --warn: #eed49f;
+  --on-accent: #1e2030;
+  --input-bg: #1e2030;
+  --input-border: #5b6078;
+  --grid-lt: rgba(202, 211, 245, 0.05);
+  --grid-dk: rgba(202, 211, 245, 0.1);
+}
+
+/* --- catppuccin mocha: самая тёмная вариация --- */
+[data-theme='catppuccin-mocha'] {
+  --chrome: #11111b;
+  --chrome-ink: #cdd6f4;
+  --chrome-soft: #a6adc8;
+  --chrome-line: #313244;
+  --canvas: #181825;
+  --sheet: #1e1e2e;
+  --ink: #cdd6f4;
+  --ink-soft: #bac2de;
+  --faint: #a6adc8;
+  --line: #313244;
+  --hover-line: #585b70;
+  --accent: #cba6f7;
+  --accent-ink: #cba6f7;
+  --accent-line: #cba6f7;
+  --accent-soft: rgba(203, 166, 247, 0.14);
+  --danger: #f38ba8;
+  --danger-bg: rgba(243, 139, 168, 0.1);
+  --ok: #a6e3a1;
+  --warn: #f9e2af;
+  --on-accent: #181825;
+  --input-bg: #181825;
+  --input-border: #585b70;
+  --grid-lt: rgba(205, 214, 244, 0.05);
+  --grid-dk: rgba(205, 214, 244, 0.1);
+}
+
 html,
 body,
 #root {

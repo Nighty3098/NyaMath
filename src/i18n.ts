@@ -1268,6 +1268,13 @@ const themeNames: Record<ThemeName, { ru: string; en: string }> = {
   'github-light': { ru: 'Paper светлая', en: 'Paper light' },
   blueprint: { ru: 'Синька', en: 'Blueprint' },
   graph: { ru: 'Миллиметровка', en: 'Graph paper' },
+  'rose-pine': { ru: 'Rosé Pine', en: 'Rosé Pine' },
+  'rose-pine-moon': { ru: 'Rosé Pine Moon', en: 'Rosé Pine Moon' },
+  'rose-pine-dawn': { ru: 'Rosé Pine Dawn', en: 'Rosé Pine Dawn' },
+  'catppuccin-latte': { ru: 'Catppuccin Latte', en: 'Catppuccin Latte' },
+  'catppuccin-frappe': { ru: 'Catppuccin Frappé', en: 'Catppuccin Frappé' },
+  'catppuccin-macchiato': { ru: 'Catppuccin Macchiato', en: 'Catppuccin Macchiato' },
+  'catppuccin-mocha': { ru: 'Catppuccin Mocha', en: 'Catppuccin Mocha' },
 };
 
 /** Название темы на текущем языке. */
