@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "nyamath": {
+        "type": "local",
+        "command": ["node", "mcp/start.mjs"],
+        "cwd": ".",
+        "environment": {
+          "NYAMATH_DOC": "nyamath-doc.json",
+        },
+        "protocol": "legacy",
+      },
+    },
+  },
+}
