@@ -1114,6 +1114,12 @@
    "ord": 26,
    "label_ru": "Длинные линии",
    "label_en": "Transmission lines"
+  },
+  {
+   "id": "metrology",
+   "ord": 27,
+   "label_ru": "Метрология",
+   "label_en": "Metrology"
   }
  ],
  "formulas": [
@@ -9969,6 +9975,890 @@
    "plot2d": null,
    "plot3d": null,
    "sim": null
+  },
+  {
+   "id": "met-abs-error",
+   "section": "metrology",
+   "ord": 0,
+   "label_ru": "Абсолютная погрешность",
+   "label_en": "Absolute error",
+   "hint_ru": "Δ = A_п − A; со знаком, в единицах измеряемой величины",
+   "hint_en": "Δ = A_p − A; signed, in units of the measured quantity",
+   "code": "A_p := 10.2 V\nA := 10 V\nDelta := A_p - A\nDelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-rel-error",
+   "section": "metrology",
+   "ord": 1,
+   "label_ru": "Относительная погрешность",
+   "label_en": "Relative error",
+   "hint_ru": "δ = Δ/A · 100 %; безразмерная, в процентах",
+   "hint_en": "δ = Δ/A · 100 %; dimensionless, percent",
+   "code": "Delta := 0.2 V\nA := 10 V\ndelta := Delta/A*100\ndelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-reduced-error",
+   "section": "metrology",
+   "ord": 2,
+   "label_ru": "Приведённая погрешность",
+   "label_en": "Reduced error",
+   "hint_ru": "γ = Δ/A_норм · 100 %; A_норм — нормирующее значение",
+   "hint_en": "γ = Δ/A_norm · 100 %; A_norm is the fiducial value",
+   "code": "Delta := 0.2 V\nA_norm := 50 V\ngamma := Delta/A_norm*100\ngamma =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-delta-gamma",
+   "section": "metrology",
+   "ord": 3,
+   "label_ru": "Связь δ и γ",
+   "label_en": "δ ↔ γ conversion",
+   "hint_ru": "δ = γ·A_норм/A_п и обратно γ = δ·A_п/A_норм",
+   "hint_en": "δ = γ·A_norm/A_p and back γ = δ·A_p/A_norm",
+   "code": "gamma := 1.5\nA_norm := 50 V\nA_p := 40 V\ndelta := gamma*A_norm/A_p\ngamma_2 := delta*A_p/A_norm\ndelta =\ngamma_2 =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-norm-value",
+   "section": "metrology",
+   "ord": 4,
+   "label_ru": "Нормирующее значение шкалы",
+   "label_en": "Fiducial value of a scale",
+   "hint_ru": "Нуль внутри шкалы: A_норм = |A_к1| + |A_к2|",
+   "hint_en": "Zero inside the scale: A_norm = |A_k1| + |A_k2|",
+   "code": "A_k1 := -50 V\nA_k2 := 50 V\nA_norm := abs(A_k1) + abs(A_k2)\nA_norm =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-uneven-scale",
+   "section": "metrology",
+   "ord": 5,
+   "label_ru": "Неравномерная шкала",
+   "label_en": "Non-uniform scale",
+   "hint_ru": "S = Δl/c; Δ = γ/100 · L_шк/S; L_шк — длина шкалы",
+   "hint_en": "S = Δl/c; Δ = γ/100 · L_shk/S; L_shk is the scale length",
+   "code": "delta_l := 4 mm\nc := 2 ohm\nS := delta_l/c\nL_shk := 95 mm\ngamma := 1.0\nA_norm := L_shk/S\nDelta := gamma/100*A_norm\nS =\nDelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-main-additional",
+   "section": "metrology",
+   "ord": 6,
+   "label_ru": "Основная и дополнительная погрешности",
+   "label_en": "Main and additional errors",
+   "hint_ru": "Δ_пред = Δ_осн + Δ_доп",
+   "hint_en": "Δ_lim = Δ_main + Δ_add",
+   "code": "Delta_main := 0.05 V\nDelta_add := 0.02 V\nDelta_pred := Delta_main + Delta_add\nDelta_pred =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-rounding",
+   "section": "metrology",
+   "ord": 7,
+   "label_ru": "Округление погрешности",
+   "label_en": "Rounding the uncertainty",
+   "hint_ru": "δ_окр = |Δ_окр − Δ|/Δ · 100 %; допускается ≤ 5 %",
+   "hint_en": "δ_round = |Δ_round − Δ|/Δ · 100 %; allowed if ≤ 5 %",
+   "code": "Delta := 0.0234 V\nDelta_r := 0.024 V\ndelta_r := abs(Delta_r - Delta)/Delta*100\ndelta_r =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-uniform-sigma",
+   "section": "metrology",
+   "ord": 8,
+   "label_ru": "Равномерное распределение → σ",
+   "label_en": "Uniform distribution → σ",
+   "hint_ru": "σ = Θ/√3; Θ — граница неисключённой погрешности",
+   "hint_en": "σ = Θ/√3; Θ is the bound of the unexcluded error",
+   "code": "Theta := 0.3 V\nsigma := Theta/sqrt(3)\nsigma =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-rss-sigma",
+   "section": "metrology",
+   "ord": 9,
+   "label_ru": "Суммирование случайных погрешностей",
+   "label_en": "Summing random errors",
+   "hint_ru": "σ_Σ = √(Σσ_i²); независимые составляющие",
+   "hint_en": "σ_Σ = √(Σσ_i²); independent components",
+   "code": "s_i := [0.1, 0.2]\nsigma_sum := sqrt(sum(s_i.^2))\nsigma_sum =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-rss-theta",
+   "section": "metrology",
+   "ord": 10,
+   "label_ru": "Суммирование НСП",
+   "label_en": "Summing systematic bounds",
+   "hint_ru": "Θ = k·√(ΣΘ_j²); k = 1,1 при P = 0,95",
+   "hint_en": "Θ = k·√(ΣΘ_j²); k = 1.1 for P = 0.95",
+   "code": "Theta_j := [0.1, 0.2]\nk := 1.1\nTheta := k*sqrt(sum(Theta_j.^2))\nTheta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-summary",
+   "section": "metrology",
+   "ord": 11,
+   "label_ru": "Суммарная погрешность результата",
+   "label_en": "Total uncertainty of a result",
+   "hint_ru": "S_Σ = √(S²(x̄) + ΣΘ²/3); K = (ε+Θ)/(S(x̄)+√(ΣΘ²/3)); Δ = K·S_Σ",
+   "hint_en": "S_Σ = √(S²(x̄) + ΣΘ²/3); K = (ε+Θ)/(S(x̄)+√(ΣΘ²/3)); Δ = K·S_Σ",
+   "code": "S_x := 0.02\nTheta := 0.03\neps := 0.05\nS_Sigma := sqrt(S_x^2 + Theta^2/3)\nK := (eps + Theta)/(S_x + sqrt(Theta^2/3))\nDelta := K*S_Sigma\n[S_Sigma; K; Delta] =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-mean",
+   "section": "metrology",
+   "ord": 12,
+   "label_ru": "Среднее арифметическое",
+   "label_en": "Arithmetic mean",
+   "hint_ru": "x̄ = (1/n)·Σx_i; оценка результата измерения",
+   "hint_en": "x̄ = (1/n)·Σx_i; estimate of the measurement result",
+   "code": "data := [10.1, 10.3, 9.9, 10.2, 10.0]\nx_mean := mean(data)\nx_mean =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-residuals",
+   "section": "metrology",
+   "ord": 13,
+   "label_ru": "Сумма остатков",
+   "label_en": "Sum of residuals",
+   "hint_ru": "Σ(x_i − x̄) = 0; контроль расчёта среднего",
+   "hint_en": "Σ(x_i − x̄) = 0; sanity check for the mean",
+   "code": "data := [10.1, 10.3, 9.9, 10.2, 10.0]\nx_mean := mean(data)\nres_sum := sum(data - x_mean)\nres_sum =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-std",
+   "section": "metrology",
+   "ord": 14,
+   "label_ru": "СКО наблюдения S",
+   "label_en": "Sample standard deviation S",
+   "hint_ru": "S = √(Σ(x_i − x̄)²/(n − 1)); f = n − 1",
+   "hint_en": "S = √(Σ(x_i − x̄)²/(n − 1)); f = n − 1",
+   "code": "data := [10.1, 10.3, 9.9, 10.2, 10.0]\nn := 5\nx_mean := mean(data)\nS := sqrt(sum((data - x_mean).^2)/(n - 1))\nS =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-sem",
+   "section": "metrology",
+   "ord": 15,
+   "label_ru": "СКО среднего S(x̄)",
+   "label_en": "Standard deviation of the mean S(x̄)",
+   "hint_ru": "S(x̄) = S/√n; число степеней свободы f = n − 1",
+   "hint_en": "S(x̄) = S/√n; degrees of freedom f = n − 1",
+   "code": "S := 0.158\nn := 5\nS_x := S/sqrt(n)\nf := n - 1\nf =\nS_x =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-student",
+   "section": "metrology",
+   "ord": 16,
+   "label_ru": "Доверительная граница (Стьюдент)",
+   "label_en": "Confidence bound (Student)",
+   "hint_ru": "ε = ±t(P,f)·S(x̄); kCov(f,P) даёт t(P,f)",
+   "hint_en": "ε = ±t(P,f)·S(x̄); kCov(f,P) returns t(P,f)",
+   "code": "S_x := 0.0707\nnu := 4\nP := 0.95\nt_p := kCov(nu, P)\neps := t_p*S_x\neps =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-n-min",
+   "section": "metrology",
+   "ord": 17,
+   "label_ru": "Необходимое число наблюдений",
+   "label_en": "Required number of observations",
+   "hint_ru": "n ≥ (t(P,n)·S/Δ_зад)²; t берётся для ожидаемого n",
+   "hint_en": "n ≥ (t(P,n)·S/Δ_target)²; t is taken for the expected n",
+   "code": "S := 0.5\nDelta_target := 0.2\nt_p := 2.776\nn_min := (t_p*S/Delta_target)^2\nn_min =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-3sigma",
+   "section": "metrology",
+   "ord": 18,
+   "label_ru": "Правило 3σ (промах)",
+   "label_en": "3σ rule (outlier)",
+   "hint_ru": "|x* − x̄| > 3S → x* отбрасывают",
+   "hint_en": "|x* − x̄| > 3S → discard x*",
+   "code": "x_out := 10.9\nx_mean := 10.1\nS := 0.2\nz_out := abs(x_out - x_mean)/S\nflag := z_out > 3\nz_out =\nflag =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-romanovsky",
+   "section": "metrology",
+   "ord": 19,
+   "label_ru": "Критерий Романовского",
+   "label_en": "Romanovsky test",
+   "hint_ru": "β = |x* − x̄|/S; β > β_таб → промах",
+   "hint_en": "β = |x* − x̄|/S; β > β_table → outlier",
+   "code": "x_out := 10.9\nx_mean := 10.1\nS := 0.2\nbeta := abs(x_out - x_mean)/S\nbeta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-dixon",
+   "section": "metrology",
+   "ord": 20,
+   "label_ru": "Критерий Диксона",
+   "label_en": "Dixon's Q test",
+   "hint_ru": "Q = |x_(2) − x_(1)|/(x_(n) − x_(1)); Q > Q_таб → промах",
+   "hint_en": "Q = |x_(2) − x_(1)|/(x_(n) − x_(1)); Q > Q_table → outlier",
+   "code": "x := [9.8, 10.0, 10.1, 10.2, 11.5]\nQ := (x[2] - x[1])/(x[5] - x[1])\nQ =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-class-gamma",
+   "section": "metrology",
+   "ord": 21,
+   "label_ru": "Класс точности: число γ",
+   "label_en": "Accuracy class: number γ",
+   "hint_ru": "Δ_пред = γ/100·A_норм; число без кружка",
+   "hint_en": "Δ_lim = γ/100·A_norm; plain number",
+   "code": "gamma := 1.5\nA_norm := 50 V\nDelta := gamma/100*A_norm\nDelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-class-q",
+   "section": "metrology",
+   "ord": 22,
+   "label_ru": "Класс точности: q в кружке",
+   "label_en": "Accuracy class: circled q",
+   "hint_ru": "δ_пред = q; Δ_пред = q/100·A_п",
+   "hint_en": "δ_lim = q; Δ_lim = q/100·A_p",
+   "code": "q := 1.0\nA_p := 20 V\nDelta := q/100*A_p\nDelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-class-cd",
+   "section": "metrology",
+   "ord": 23,
+   "label_ru": "Класс точности: c/d",
+   "label_en": "Accuracy class: c/d",
+   "hint_ru": "δ = c + d(|A_к/A_п| − 1); Δ = δ/100·A_п",
+   "hint_en": "δ = c + d(|A_k/A_p| − 1); Δ = δ/100·A_p",
+   "code": "c := 0.05\nd := 0.02\nA_k := 200 mV\nA_p := 100 mV\ndelta := c + d*(abs(A_k/A_p) - 1)\nDelta := delta/100*A_p\ndelta =\nDelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-class-letters",
+   "section": "metrology",
+   "ord": 24,
+   "label_ru": "Класс точности: буквы",
+   "label_en": "Accuracy class: letters",
+   "hint_ru": "Δ_пред = a или a + b·A_п",
+   "hint_en": "Δ_lim = a or a + b·A_p",
+   "code": "a := 0.1 V\nb := 0.01\nA_p := 10 V\nDelta := a + b*A_p\nDelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-decibel",
+   "section": "metrology",
+   "ord": 25,
+   "label_ru": "Уровень в дБ",
+   "label_en": "Level in dB",
+   "hint_ru": "p = 20·lg(U/0,775 В); 0 дБ = 1 мВт на 600 Ом",
+   "hint_en": "p = 20·lg(U/0.775 V); 0 dB = 1 mW into 600 Ω",
+   "code": "U := 7.75 V\nU_0 := 0.775 V\np_db := 20*log10(U/U_0)\np_db =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-db-voltage",
+   "section": "metrology",
+   "ord": 26,
+   "label_ru": "дБ → напряжение",
+   "label_en": "dB → voltage",
+   "hint_ru": "U = 0,775·10^(p/20) В",
+   "hint_en": "U = 0.775·10^(p/20) V",
+   "code": "p_db := 20\nU_0 := 0.775 V\nU := U_0*10^(p_db/20)\nU =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-db-error",
+   "section": "metrology",
+   "ord": 27,
+   "label_ru": "Погрешность в дБ",
+   "label_en": "Error in dB",
+   "hint_ru": "Δp ≈ 8,686·δ_U/100 дБ",
+   "hint_en": "Δp ≈ 8.686·δ_U/100 dB",
+   "code": "delta_U := 1\ndelta_p := 8.686*delta_U/100\ndelta_p =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-verification",
+   "section": "metrology",
+   "ord": 28,
+   "label_ru": "Поверка: поправка и доверительная граница",
+   "label_en": "Verification: correction and confidence bound",
+   "hint_ru": "Δ_c = mean(Δ_i); S_j = std(Δ_i); Δ_дов = t(P,n−1)·S_j",
+   "hint_en": "Δ_c = mean(Δ_i); S_j = std(Δ_i); Δ_conf = t(P,n−1)·S_j",
+   "code": "Delta_i := [1.5, 2.0, 1.9, 2.1, 2.5, 2.2, 1.8]\nn := 7\nDelta_c := mean(Delta_i)\nS_j := std(Delta_i)\nDelta_trust := kCov(n - 1, 0.95)*S_j\nDelta_c =\nDelta_trust =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-indirect-value",
+   "section": "metrology",
+   "ord": 29,
+   "label_ru": "Косвенное измерение: оценка",
+   "label_en": "Indirect measurement: estimate",
+   "hint_ru": "Ỹ = f(ã_1,…,ã_m); пример Y = U²/R",
+   "hint_en": "Ỹ = f(ã_1,…,ã_m); example Y = U²/R",
+   "code": "U := 12 V\nR := 4 ohm\nY := U^2/R\nY =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-indirect-std",
+   "section": "metrology",
+   "ord": 30,
+   "label_ru": "СКО косвенного результата",
+   "label_en": "Standard uncertainty of an indirect result",
+   "hint_ru": "S(Ỹ) = √(Σ b_i²S²(ã_i)); b_i = ∂f/∂a_i",
+   "hint_en": "S(Ỹ) = √(Σ b_i²S²(ã_i)); b_i = ∂f/∂a_i",
+   "code": "b_i := [2, 3]\nS_a := [0.1, 0.05]\nS_Y := sqrt(sum((b_i.*S_a).^2))\nS_Y =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-theta-indirect",
+   "section": "metrology",
+   "ord": 31,
+   "label_ru": "НСП косвенного результата",
+   "label_en": "Systematic bound of an indirect result",
+   "hint_ru": "m > 4: Θ = k√(Σ(b_iΘ_i)²); m ≤ 4: Θ = min(k√(Σ…), Σ|b_i|Θ_i)",
+   "hint_en": "m > 4: Θ = k√(Σ(b_iΘ_i)²); m ≤ 4: Θ = min(k√(Σ…), Σ|b_i|Θ_i)",
+   "code": "b_i := [2, 3]\nTheta_i := [0.1, 0.05]\nk := 1.1\nTheta_rss := k*sqrt(sum((b_i.*Theta_i).^2))\nTheta_lin := sum(abs(b_i.*Theta_i))\nTheta := min(Theta_rss, Theta_lin)\nTheta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-welch",
+   "section": "metrology",
+   "ord": 32,
+   "label_ru": "Эффективные степени свободы",
+   "label_en": "Effective degrees of freedom",
+   "hint_ru": "ν = (Σb_i²S_i²)² / Σ(b_i⁴S_i⁴/(n_i−1)); формула Уэлча–Саттертуэйта",
+   "hint_en": "ν = (Σb_i²S_i²)² / Σ(b_i⁴S_i⁴/(n_i−1)); Welch–Satterthwaite",
+   "code": "b_i := [2, 3]\nS_a := [0.1, 0.05]\nn_i := [5, 6]\nnu := sum((b_i.*S_a).^2)^2/sum((b_i.^4.*S_a.^4)./(n_i - 1))\nnu =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-nonlinearity",
+   "section": "metrology",
+   "ord": 33,
+   "label_ru": "Неучтённая нелинейность R",
+   "label_en": "Neglected nonlinearity R",
+   "hint_ru": "R = ½Σ|∂²f/∂a_i²|S²(ã_i); для f = a²: R = S_a²; R ≥ 0,8·S → поправка",
+   "hint_en": "R = ½Σ|∂²f/∂a_i²|S²(ã_i); for f = a²: R = S_a²; R ≥ 0.8·S → apply correction",
+   "code": "a := 5\nS_a := 0.2\nS_Y := 2*a*S_a\nR_nl := 0.5*2*S_a^2\nratio := R_nl/S_Y\nratio =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-relative-product",
+   "section": "metrology",
+   "ord": 34,
+   "label_ru": "Относительная погрешность произведения",
+   "label_en": "Relative error of a product",
+   "hint_ru": "Y = a·b или a/b: δ_Y = √(δ_a² + δ_b²), δ в %",
+   "hint_en": "Y = a·b or a/b: δ_Y = √(δ_a² + δ_b²), δ in %",
+   "code": "delta_a := 1\ndelta_b := 2\ndelta_Y := sqrt(delta_a^2 + delta_b^2)\ndelta_Y =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-relative-power",
+   "section": "metrology",
+   "ord": 35,
+   "label_ru": "Относительная погрешность степени",
+   "label_en": "Relative error of a power",
+   "hint_ru": "Y = a^n: δ_Y = |n|·δ_a",
+   "hint_en": "Y = a^n: δ_Y = |n|·δ_a",
+   "code": "n_pow := 3\ndelta_a := 0.5\ndelta_Y := abs(n_pow)*delta_a\ndelta_Y =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-ohm-error",
+   "section": "metrology",
+   "ord": 36,
+   "label_ru": "Пример: I = U/R",
+   "label_en": "Example: I = U/R",
+   "hint_ru": "δ_I = √(δ_U² + δ_R²); ΔI = I·δ_I/100",
+   "hint_en": "δ_I = √(δ_U² + δ_R²); ΔI = I·δ_I/100",
+   "code": "U := 12 V\nR := 4 ohm\ndelta_U := 1\ndelta_R := 2\nI := U/R\ndelta_I := sqrt(delta_U^2 + delta_R^2)\nDelta_I := I*delta_I/100\nI =\ndelta_I =\nDelta_I =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-pmg-rss",
+   "section": "metrology",
+   "ord": 37,
+   "label_ru": "Суммарная по ПМГ 96-2009",
+   "label_en": "Combined per PMG 96-2009",
+   "hint_ru": "S_Σ = √(ΣS_i² + ΣΘ_i²/3)",
+   "hint_en": "S_Σ = √(ΣS_i² + ΣΘ_i²/3)",
+   "code": "S_x := 0.02\nTheta := 0.03\nS_Sigma := pmgRSS([S_x], [Theta])\nS_Sigma =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-gum-mean",
+   "section": "metrology",
+   "ord": 38,
+   "label_ru": "GUM: тип A u(x̄)",
+   "label_en": "GUM: Type A u(x̄)",
+   "hint_ru": "u(x̄) = s/√n; ν = n − 1",
+   "hint_en": "u(x̄) = s/√n; ν = n − 1",
+   "code": "data := [10.1, 10.3, 9.9, 10.2, 10.0]\nu_x := uMean(data)\nnu := nuMean(data)\nu_x =\nnu =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-gum-comb",
+   "section": "metrology",
+   "ord": 39,
+   "label_ru": "GUM: суммарная и расширенная неопределённость",
+   "label_en": "GUM: combined and expanded uncertainty",
+   "hint_ru": "u_c = √(Σu_i²); ν_eff по Уэлчу; U = k·u_c, k = t(P,ν_eff)",
+   "hint_en": "u_c = √(Σu_i²); ν_eff by Welch; U = k·u_c, k = t(P,ν_eff)",
+   "code": "u_i := [0.1, 0.2]\nnu_i := [4, Infinity]\nu_c := uComb(u_i)\nnu_eff := nuEff(u_i, nu_i)\nk := kCov(nu_eff, 0.95)\nU_exp := uExpand(u_c, k)\nU_exp =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-gum-round",
+   "section": "metrology",
+   "ord": 40,
+   "label_ru": "GUM: запись результата",
+   "label_en": "GUM: reporting the result",
+   "hint_ru": "Погрешность округляют до 1–2 значащих цифр, результат — до того же разряда",
+   "hint_en": "Round uncertainty to 1–2 significant digits, result to the same digit",
+   "code": "u_c := 0.02341\nvalue := 10.0613\nu_r := uncRound(u_c)\nx_r := resRound(value, u_r)\nu_r =\nx_r =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-rms-sine",
+   "section": "metrology",
+   "ord": 41,
+   "label_ru": "СКЗ синусоиды",
+   "label_en": "RMS of a sine",
+   "hint_ru": "U = U_m/√2",
+   "hint_en": "U = U_m/√2",
+   "code": "U_m := 10 V\nU := U_m/sqrt(2)\nU =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-avg-rect",
+   "section": "metrology",
+   "ord": 42,
+   "label_ru": "Средневыпрямленное синусоиды",
+   "label_en": "Rectified mean of a sine",
+   "hint_ru": "U_ср.в = 2U_m/π ≈ 0,637U_m",
+   "hint_en": "U_avg = 2U_m/π ≈ 0.637U_m",
+   "code": "U_m := 10 V\nU_avg := 2*U_m/pi\nU_avg =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-form-factors",
+   "section": "metrology",
+   "ord": 43,
+   "label_ru": "Коэффициенты k_a, k_ф, k_у",
+   "label_en": "Factors k_a, k_f, k_u",
+   "hint_ru": "k_a = U_m/U; k_ф = U/U_ср.в; k_у = k_a·k_ф",
+   "hint_en": "k_a = U_m/U; k_f = U/U_avg; k_u = k_a·k_f",
+   "code": "U_m := 10 V\nU := U_m/sqrt(2)\nU_avg := 2*U_m/pi\nk_a := U_m/U\nk_f := U/U_avg\nk_u := k_a*k_f\n[k_a; k_f; k_u] =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-pulse-factors",
+   "section": "metrology",
+   "ord": 44,
+   "label_ru": "Импульсы: скважность q",
+   "label_en": "Pulses: duty ratio q",
+   "hint_ru": "U = U_m/√q; U_ср.в = U_m/q; k_a = k_ф = √q; k_у = q",
+   "hint_en": "U = U_m/√q; U_avg = U_m/q; k_a = k_f = √q; k_u = q",
+   "code": "U_m := 10 V\nq := 4\nU := U_m/sqrt(q)\nU_avg := U_m/q\nk_a := U_m/U\nk_f := U/U_avg\nk_u := q\nk_u =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-closed-input",
+   "section": "metrology",
+   "ord": 45,
+   "label_ru": "Закрытый вход: переменная составляющая",
+   "label_en": "DC-coupled input: AC component",
+   "hint_ru": "Ũ² = U² − U_ср²; закрытый вход отсекает постоянную составляющую",
+   "hint_en": "Ũ² = U² − U_dc²; the closed input removes the DC component",
+   "code": "U := 5 V\nU_dc := 3 V\nU_ac := sqrt(U^2 - U_dc^2)\nU_ac =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-voltmeter-cal",
+   "section": "metrology",
+   "ord": 46,
+   "label_ru": "Градуировка вольтметра",
+   "label_en": "Voltmeter calibration",
+   "hint_ru": "U_v = C_гр·U_x ⇔ U_x = U_v/C_гр",
+   "hint_en": "U_v = C_cal·U_x ⇔ U_x = U_v/C_cal",
+   "code": "U_v := 30 V\nC_gr := 1.5\nU_x := U_v/C_gr\nU_x =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-voltmeter-loading",
+   "section": "metrology",
+   "ord": 47,
+   "label_ru": "Влияние входного сопротивления",
+   "label_en": "Input resistance loading",
+   "hint_ru": "U_v = E·Z_v/(Z_i+Z_v); δ_E = −Z_i/(Z_i+Z_v)·100 %",
+   "hint_en": "U_v = E·Z_v/(Z_i+Z_v); δ_E = −Z_i/(Z_i+Z_v)·100 %",
+   "code": "E := 10 V\nZ_i := 1000 ohm\nZ_v := 10000 ohm\nU_v := E*Z_v/(Z_i + Z_v)\ndelta_E := -Z_i/(Z_i + Z_v)*100\nU_v =\ndelta_E =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-cap-reactance",
+   "section": "metrology",
+   "ord": 48,
+   "label_ru": "Ёмкостное сопротивление",
+   "label_en": "Capacitive reactance",
+   "hint_ru": "X_C = 1/(2πfC_вх)",
+   "hint_en": "X_C = 1/(2πfC_in)",
+   "code": "f := 1000 Hz\nC_v := 1 uF\nX_C := 1/(2*pi*f*C_v)\nX_C =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-shunt",
+   "section": "metrology",
+   "ord": 49,
+   "label_ru": "Шунт амперметра",
+   "label_en": "Ammeter shunt",
+   "hint_ru": "I = I_A·(1 + R_A/R_ш)",
+   "hint_en": "I = I_A·(1 + R_A/R_sh)",
+   "code": "I_A := 1 mA\nR_A := 10 ohm\nR_sh := 0.1 ohm\nI := I_A*(1 + R_A/R_sh)\nI =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-voltage",
+   "section": "metrology",
+   "ord": 50,
+   "label_ru": "Осциллограф: напряжение",
+   "label_en": "Oscilloscope: voltage",
+   "hint_ru": "U = h·k_o; h — отклонение в делениях, k_o — В/дел",
+   "hint_en": "U = h·k_o; h in divisions, k_o in V/div",
+   "code": "h := 4\nk_o := 2 V\nU := h*k_o\nU =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-time",
+   "section": "metrology",
+   "ord": 51,
+   "label_ru": "Осциллограф: время и частота",
+   "label_en": "Oscilloscope: time and frequency",
+   "hint_ru": "T = l·k_p/n; f = n/(l·k_p)",
+   "hint_en": "T = l·k_p/n; f = n/(l·k_p)",
+   "code": "l := 5\nk_p := 1 ms\nn := 2\nT := l*k_p/n\nf := 1/T\nT =\nf =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-phase",
+   "section": "metrology",
+   "ord": 52,
+   "label_ru": "Сдвиг фаз по осциллограмме",
+   "label_en": "Phase shift from waveform",
+   "hint_ru": "φ = 360°·l/L",
+   "hint_en": "φ = 360°·l/L",
+   "code": "l := 1\nL := 12\nphi_deg := 360*l/L\nphi_deg =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-phase-sin",
+   "section": "metrology",
+   "ord": 53,
+   "label_ru": "Сдвиг фаз: sin φ = a/b",
+   "label_en": "Phase shift: sin φ = a/b",
+   "hint_ru": "sin φ = a/b; a и b — отрезки на осциллограмме",
+   "hint_en": "sin φ = a/b; a and b are segments on the waveform",
+   "code": "a := 3\nb := 6\nphi_deg := asin(a/b)*180/pi\nphi_deg =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-phase-error",
+   "section": "metrology",
+   "ord": 54,
+   "label_ru": "Погрешность сдвига фаз",
+   "label_en": "Phase shift error",
+   "hint_ru": "Δφ = (180°/π)·Δ(a/b)/cos φ",
+   "hint_en": "Δφ = (180°/π)·Δ(a/b)/cos φ",
+   "code": "a_b := 0.5\ndelta_ab := 0.0333\nphi_deg := asin(a_b)*180/pi\ndelta_phi := (180/pi)*delta_ab/cos(asin(a_b))\ndelta_phi =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-u-error",
+   "section": "metrology",
+   "ord": 55,
+   "label_ru": "Погрешность измерения U",
+   "label_en": "Voltage measurement error",
+   "hint_ru": "δ_U = √(δ_ko² + δ_н² + δ_виз²); δ_виз = 0,4b/h·100 %",
+   "hint_en": "δ_U = √(δ_ko² + δ_н² + δ_vis²); δ_vis = 0.4b/h·100 %",
+   "code": "delta_ko := 2\ndelta_n := 1\nb := 0.5\nh := 4\ndelta_vis := 0.4*b/h*100\ndelta_U := sqrt(delta_ko^2 + delta_n^2 + delta_vis^2)\ndelta_U =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-t-error",
+   "section": "metrology",
+   "ord": 56,
+   "label_ru": "Погрешность измерения t",
+   "label_en": "Time measurement error",
+   "hint_ru": "δ_t = √(δ_kp² + δ_0,5U² + δ_виз²); δ_виз = 0,4b/l·100 %",
+   "hint_en": "δ_t = √(δ_kp² + δ_0.5U² + δ_vis²); δ_vis = 0.4b/l·100 %",
+   "code": "delta_kp := 2\ndelta_05U := 1\nb := 0.5\nl := 5\ndelta_vis := 0.4*b/l*100\ndelta_t := sqrt(delta_kp^2 + delta_05U^2 + delta_vis^2)\ndelta_t =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-sync",
+   "section": "metrology",
+   "ord": 57,
+   "label_ru": "Синхронизация развёртки",
+   "label_en": "Sweep synchronization",
+   "hint_ru": "T_p = n·T_c; f_c = n·f_p",
+   "hint_en": "T_p = n·T_c; f_c = n·f_p",
+   "code": "f_p := 50 Hz\nn := 2\nf_c := n*f_p\nT_c := 1/f_c\nT_p := n*T_c\nf_c =\nT_p =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-scope-beat",
+   "section": "metrology",
+   "ord": 58,
+   "label_ru": "Биения при синхронизации",
+   "label_en": "Beats during synchronization",
+   "hint_ru": "f_б = |f_c − n·f_p|; n = round(f_c/f_p)",
+   "hint_en": "f_beat = |f_c − n·f_p|; n = round(f_c/f_p)",
+   "code": "f_c := 1002 Hz\nf_p := 1000 Hz\nn := 1\nf_b := abs(f_c - n*f_p)\nf_b =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-lissajous",
+   "section": "metrology",
+   "ord": 59,
+   "label_ru": "Фигуры Лиссажу",
+   "label_en": "Lissajous figures",
+   "hint_ru": "f_Y/f_X = n_Г/n_В; отношение частот по числу касаний",
+   "hint_en": "f_Y/f_X = n_H/n_V; frequency ratio from tangencies",
+   "code": "n_G := 3\nn_V := 2\nratio := n_G/n_V\nratio =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-rise-time",
+   "section": "metrology",
+   "ord": 60,
+   "label_ru": "Время нарастания и полоса",
+   "label_en": "Rise time and bandwidth",
+   "hint_ru": "τ_н ≈ 0,35/f_в",
+   "hint_en": "τ_r ≈ 0.35/f_h",
+   "code": "f_high := 100 MHz\ntau_r := 0.35/f_high\ntau_r =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-freq-error",
+   "section": "metrology",
+   "ord": 61,
+   "label_ru": "Погрешности частоты и периода",
+   "label_en": "Frequency and period errors",
+   "hint_ru": "Δf = f²·ΔT; ΔT = Δf/f²; δ_f = δ_T",
+   "hint_en": "Δf = f²·ΔT; ΔT = Δf/f²; δ_f = δ_T",
+   "code": "f := 1000 Hz\nDelta_T := 1e-6 s\nDelta_f := f^2*Delta_T\nDelta_f =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-digital-freq",
+   "section": "metrology",
+   "ord": 62,
+   "label_ru": "Цифровой частотомер",
+   "label_en": "Digital frequency counter",
+   "hint_ru": "N = f_x·t_сч; f_x = N/t_сч; δ_д = 1/N·100 %",
+   "hint_en": "N = f_x·t_count; f_x = N/t_count; δ_d = 1/N·100 %",
+   "code": "f_x := 1000 Hz\nt_count := 1 s\nN := f_x*t_count\ndelta_d := 1/N*100\nN =\ndelta_d =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-digital-period",
+   "section": "metrology",
+   "ord": 63,
+   "label_ru": "Цифровой периодомер",
+   "label_en": "Digital period meter",
+   "hint_ru": "N = m·T_x/T_0; T_x = N·T_0/m; δ_д = 1/N·100 %",
+   "hint_en": "N = m·T_x/T_0; T_x = N·T_0/m; δ_d = 1/N·100 %",
+   "code": "T_x := 0.02 s\nT_0 := 1 us\nm := 10\nN := m*T_x/T_0\ndelta_d := 1/N*100\nN =\ndelta_d =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-freq-total",
+   "section": "metrology",
+   "ord": 64,
+   "label_ru": "Полная погрешность частоты",
+   "label_en": "Total frequency error",
+   "hint_ru": "δ_f = δ_0 + δ_д; Δf = f_x·δ_f/100",
+   "hint_en": "δ_f = δ_0 + δ_d; Δf = f_x·δ_f/100",
+   "code": "delta_0 := 0.01\ndelta_d := 0.1\ndelta_f := delta_0 + delta_d\nf_x := 1000 Hz\nDelta_f := f_x*delta_f/100\nDelta_f =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-optimal-mode",
+   "section": "metrology",
+   "ord": 65,
+   "label_ru": "Частота или период?",
+   "label_en": "Frequency or period mode?",
+   "hint_ru": "f_опт = √(m/(t_сч·T_0)); f > f_опт → режим частоты, иначе периода",
+   "hint_en": "f_opt = √(m/(t_count·T_0)); f > f_opt → frequency mode, else period",
+   "code": "m := 10\nt_count := 1 s\nT_0 := 1 us\nf_opt := sqrt(m/(t_count*T_0))\nf_opt =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-lc-resonance",
+   "section": "metrology",
+   "ord": 66,
+   "label_ru": "Резонанс LC-контура",
+   "label_en": "LC resonance",
+   "hint_ru": "f_0 = 1/(2π√(LC)); пример C = 100 пФ",
+   "hint_en": "f_0 = 1/(2π√(LC)); example C = 100 pF",
+   "code": "L := 1 mH\nC_v := 1e-10 F\nf_0 := 1/(2*pi*sqrt(L*C_v))\nf_0 =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
+  },
+  {
+   "id": "met-resonance-wavemeter",
+   "section": "metrology",
+   "ord": 67,
+   "label_ru": "Резонансный частотомер",
+   "label_en": "Resonant wavemeter",
+   "hint_ru": "Δ = γ/100·F_н; δ = Δ/F_x·100 %",
+   "hint_en": "Δ = γ/100·F_n; δ = Δ/F_x·100 %",
+   "code": "gamma := 1\nF_n := 100 MHz\nF_x := 98 MHz\nDelta := gamma/100*F_n\ndelta := Delta/F_x*100\nDelta =\ndelta =",
+   "plot2d": null,
+   "plot3d": null,
+   "sim": null
   }
  ],
  "formula_sources": [
@@ -14117,6 +15007,414 @@
    "ord": 0,
    "title": "Normal distribution — Wikipedia",
    "url": "https://en.wikipedia.org/wiki/Normal_distribution"
+  },
+  {
+   "formula_id": "met-abs-error",
+   "ord": 0,
+   "title": "Погрешность измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Погрешность_измерения"
+  },
+  {
+   "formula_id": "met-rel-error",
+   "ord": 0,
+   "title": "Погрешность измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Погрешность_измерения"
+  },
+  {
+   "formula_id": "met-reduced-error",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-delta-gamma",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-norm-value",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-main-additional",
+   "ord": 0,
+   "title": "Погрешность измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Погрешность_измерения"
+  },
+  {
+   "formula_id": "met-rounding",
+   "ord": 0,
+   "title": "Погрешность измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Погрешность_измерения"
+  },
+  {
+   "formula_id": "met-uniform-sigma",
+   "ord": 0,
+   "title": "Неопределённость измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Неопределённость_измерения"
+  },
+  {
+   "formula_id": "met-rss-sigma",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-rss-theta",
+   "ord": 0,
+   "title": "Неопределённость измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Неопределённость_измерения"
+  },
+  {
+   "formula_id": "met-summary",
+   "ord": 0,
+   "title": "Неопределённость измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Неопределённость_измерения"
+  },
+  {
+   "formula_id": "met-mean",
+   "ord": 0,
+   "title": "Распределение Стьюдента — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Распределение_Стьюдента"
+  },
+  {
+   "formula_id": "met-residuals",
+   "ord": 0,
+   "title": "Среднеквадратическое отклонение — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_отклонение"
+  },
+  {
+   "formula_id": "met-std",
+   "ord": 0,
+   "title": "Среднеквадратическое отклонение — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_отклонение"
+  },
+  {
+   "formula_id": "met-sem",
+   "ord": 0,
+   "title": "Среднеквадратическое отклонение — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_отклонение"
+  },
+  {
+   "formula_id": "met-student",
+   "ord": 0,
+   "title": "Распределение Стьюдента — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Распределение_Стьюдента"
+  },
+  {
+   "formula_id": "met-n-min",
+   "ord": 0,
+   "title": "Распределение Стьюдента — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Распределение_Стьюдента"
+  },
+  {
+   "formula_id": "met-3sigma",
+   "ord": 0,
+   "title": "Правило трёх сигм — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Правило_трёх_сигм"
+  },
+  {
+   "formula_id": "met-romanovsky",
+   "ord": 0,
+   "title": "Правило трёх сигм — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Правило_трёх_сигм"
+  },
+  {
+   "formula_id": "met-dixon",
+   "ord": 0,
+   "title": "Dixon's Q test — Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Dixon%27s_Q_test"
+  },
+  {
+   "formula_id": "met-class-gamma",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-class-q",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-class-cd",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-class-letters",
+   "ord": 0,
+   "title": "Класс точности — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+  },
+  {
+   "formula_id": "met-decibel",
+   "ord": 0,
+   "title": "Децибел — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Децибел"
+  },
+  {
+   "formula_id": "met-db-voltage",
+   "ord": 0,
+   "title": "Децибел — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Децибел"
+  },
+  {
+   "formula_id": "met-db-error",
+   "ord": 0,
+   "title": "Децибел — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Децибел"
+  },
+  {
+   "formula_id": "met-verification",
+   "ord": 0,
+   "title": "Поверка средства измерений",
+   "url": "https://ru.wikipedia.org/wiki/Поверка_средства_измерений"
+  },
+  {
+   "formula_id": "met-indirect-value",
+   "ord": 0,
+   "title": "Измерение — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Измерение"
+  },
+  {
+   "formula_id": "met-indirect-std",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-theta-indirect",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-welch",
+   "ord": 0,
+   "title": "Welch–Satterthwaite equation — Wikipedia",
+   "url": "https://en.wikipedia.org/wiki/Welch%E2%80%93Satterthwaite_equation"
+  },
+  {
+   "formula_id": "met-nonlinearity",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-relative-product",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-relative-power",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 0,
+   "title": "Закон Ома — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Закон_Ома"
+  },
+  {
+   "formula_id": "met-pmg-rss",
+   "ord": 0,
+   "title": "Неопределённость измерения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Неопределённость_измерения"
+  },
+  {
+   "formula_id": "met-gum-mean",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-gum-comb",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-gum-round",
+   "ord": 0,
+   "title": "GUM — BIPM",
+   "url": "https://www.bipm.org/en/publications/guides/gum.html"
+  },
+  {
+   "formula_id": "met-rms-sine",
+   "ord": 0,
+   "title": "Среднеквадратическое значение — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_значение"
+  },
+  {
+   "formula_id": "met-avg-rect",
+   "ord": 0,
+   "title": "Среднеквадратическое значение — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_значение"
+  },
+  {
+   "formula_id": "met-form-factors",
+   "ord": 0,
+   "title": "Вольтметр — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Вольтметр"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 0,
+   "title": "Среднеквадратическое значение — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_значение"
+  },
+  {
+   "formula_id": "met-closed-input",
+   "ord": 0,
+   "title": "Вольтметр — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Вольтметр"
+  },
+  {
+   "formula_id": "met-voltmeter-cal",
+   "ord": 0,
+   "title": "Вольтметр — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Вольтметр"
+  },
+  {
+   "formula_id": "met-voltmeter-loading",
+   "ord": 0,
+   "title": "Делитель напряжения — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Делитель_напряжения"
+  },
+  {
+   "formula_id": "met-cap-reactance",
+   "ord": 0,
+   "title": "Электрическая ёмкость — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Электрическая_ёмкость"
+  },
+  {
+   "formula_id": "met-shunt",
+   "ord": 0,
+   "title": "Шунт (электротехника) — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Шунт_(электротехника)"
+  },
+  {
+   "formula_id": "met-scope-voltage",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-time",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-phase",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-phase-sin",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-phase-error",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-u-error",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-t-error",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-sync",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-scope-beat",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-lissajous",
+   "ord": 0,
+   "title": "Фигуры Лиссажу — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Фигуры_Лиссажу"
+  },
+  {
+   "formula_id": "met-rise-time",
+   "ord": 0,
+   "title": "Осциллограф — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+  },
+  {
+   "formula_id": "met-freq-error",
+   "ord": 0,
+   "title": "Частотомер — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Частотомер"
+  },
+  {
+   "formula_id": "met-digital-freq",
+   "ord": 0,
+   "title": "Частотомер — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Частотомер"
+  },
+  {
+   "formula_id": "met-digital-period",
+   "ord": 0,
+   "title": "Частотомер — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Частотомер"
+  },
+  {
+   "formula_id": "met-freq-total",
+   "ord": 0,
+   "title": "Частотомер — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Частотомер"
+  },
+  {
+   "formula_id": "met-optimal-mode",
+   "ord": 0,
+   "title": "Частотомер — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Частотомер"
+  },
+  {
+   "formula_id": "met-lc-resonance",
+   "ord": 0,
+   "title": "Колебательный контур — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Колебательный_контур"
+  },
+  {
+   "formula_id": "met-resonance-wavemeter",
+   "ord": 0,
+   "title": "Частотомер — Википедия",
+   "url": "https://ru.wikipedia.org/wiki/Частотомер"
   }
  ],
  "formula_vars": [
@@ -27874,6 +29172,1847 @@
    "name": "D_x",
    "label_ru": "дисперсия",
    "label_en": "variance"
+  },
+  {
+   "formula_id": "met-abs-error",
+   "ord": 0,
+   "name": "A_p",
+   "label_ru": "показание прибора",
+   "label_en": "instrument reading"
+  },
+  {
+   "formula_id": "met-abs-error",
+   "ord": 1,
+   "name": "A",
+   "label_ru": "действительное значение",
+   "label_en": "true value"
+  },
+  {
+   "formula_id": "met-abs-error",
+   "ord": 2,
+   "name": "Delta",
+   "label_ru": "абсолютная погрешность",
+   "label_en": "absolute error"
+  },
+  {
+   "formula_id": "met-rel-error",
+   "ord": 0,
+   "name": "Delta",
+   "label_ru": "абсолютная погрешность",
+   "label_en": "absolute error"
+  },
+  {
+   "formula_id": "met-rel-error",
+   "ord": 1,
+   "name": "A",
+   "label_ru": "измеренное значение",
+   "label_en": "measured value"
+  },
+  {
+   "formula_id": "met-rel-error",
+   "ord": 2,
+   "name": "delta",
+   "label_ru": "относительная погрешность, %",
+   "label_en": "relative error, %"
+  },
+  {
+   "formula_id": "met-reduced-error",
+   "ord": 0,
+   "name": "Delta",
+   "label_ru": "абсолютная погрешность",
+   "label_en": "absolute error"
+  },
+  {
+   "formula_id": "met-reduced-error",
+   "ord": 1,
+   "name": "A_norm",
+   "label_ru": "нормирующее значение",
+   "label_en": "fiducial value"
+  },
+  {
+   "formula_id": "met-reduced-error",
+   "ord": 2,
+   "name": "gamma",
+   "label_ru": "приведённая погрешность, %",
+   "label_en": "reduced error, %"
+  },
+  {
+   "formula_id": "met-delta-gamma",
+   "ord": 0,
+   "name": "gamma",
+   "label_ru": "приведённая погрешность, %",
+   "label_en": "reduced error, %"
+  },
+  {
+   "formula_id": "met-delta-gamma",
+   "ord": 1,
+   "name": "A_norm",
+   "label_ru": "нормирующее значение",
+   "label_en": "fiducial value"
+  },
+  {
+   "formula_id": "met-delta-gamma",
+   "ord": 2,
+   "name": "A_p",
+   "label_ru": "показание прибора",
+   "label_en": "instrument reading"
+  },
+  {
+   "formula_id": "met-delta-gamma",
+   "ord": 3,
+   "name": "delta",
+   "label_ru": "относительная погрешность, %",
+   "label_en": "relative error, %"
+  },
+  {
+   "formula_id": "met-delta-gamma",
+   "ord": 4,
+   "name": "gamma_2",
+   "label_ru": "обратный пересчёт γ",
+   "label_en": "back-converted γ"
+  },
+  {
+   "formula_id": "met-norm-value",
+   "ord": 0,
+   "name": "A_k1",
+   "label_ru": "левый конец шкалы",
+   "label_en": "left scale end"
+  },
+  {
+   "formula_id": "met-norm-value",
+   "ord": 1,
+   "name": "A_k2",
+   "label_ru": "правый конец шкалы",
+   "label_en": "right scale end"
+  },
+  {
+   "formula_id": "met-norm-value",
+   "ord": 2,
+   "name": "A_norm",
+   "label_ru": "нормирующее значение",
+   "label_en": "fiducial value"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 0,
+   "name": "delta_l",
+   "label_ru": "отклонение стрелки по шкале",
+   "label_en": "pointer deflection on scale"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 1,
+   "name": "c",
+   "label_ru": "измеряемая величина на этом участке",
+   "label_en": "measured value over that span"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 2,
+   "name": "S",
+   "label_ru": "чувствительность шкалы",
+   "label_en": "scale sensitivity"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 3,
+   "name": "L_shk",
+   "label_ru": "длина шкалы",
+   "label_en": "scale length"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 4,
+   "name": "gamma",
+   "label_ru": "приведённая погрешность, %",
+   "label_en": "reduced error, %"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 5,
+   "name": "A_norm",
+   "label_ru": "нормирующее значение",
+   "label_en": "fiducial value"
+  },
+  {
+   "formula_id": "met-uneven-scale",
+   "ord": 6,
+   "name": "Delta",
+   "label_ru": "предел абсолютной погрешности",
+   "label_en": "absolute error limit"
+  },
+  {
+   "formula_id": "met-main-additional",
+   "ord": 0,
+   "name": "Delta_main",
+   "label_ru": "основная погрешность",
+   "label_en": "main error"
+  },
+  {
+   "formula_id": "met-main-additional",
+   "ord": 1,
+   "name": "Delta_add",
+   "label_ru": "дополнительная погрешность",
+   "label_en": "additional error"
+  },
+  {
+   "formula_id": "met-main-additional",
+   "ord": 2,
+   "name": "Delta_pred",
+   "label_ru": "предел допускаемой погрешности",
+   "label_en": "error limit"
+  },
+  {
+   "formula_id": "met-rounding",
+   "ord": 0,
+   "name": "Delta",
+   "label_ru": "исходная погрешность",
+   "label_en": "original uncertainty"
+  },
+  {
+   "formula_id": "met-rounding",
+   "ord": 1,
+   "name": "Delta_r",
+   "label_ru": "округлённая погрешность",
+   "label_en": "rounded uncertainty"
+  },
+  {
+   "formula_id": "met-rounding",
+   "ord": 2,
+   "name": "delta_r",
+   "label_ru": "погрешность округления, %",
+   "label_en": "rounding error, %"
+  },
+  {
+   "formula_id": "met-uniform-sigma",
+   "ord": 0,
+   "name": "Theta",
+   "label_ru": "граница равномерного распределения",
+   "label_en": "uniform bound"
+  },
+  {
+   "formula_id": "met-uniform-sigma",
+   "ord": 1,
+   "name": "sigma",
+   "label_ru": "СКО",
+   "label_en": "standard uncertainty"
+  },
+  {
+   "formula_id": "met-rss-sigma",
+   "ord": 0,
+   "name": "s_i",
+   "label_ru": "составляющие СКО",
+   "label_en": "standard uncertainty components"
+  },
+  {
+   "formula_id": "met-rss-sigma",
+   "ord": 1,
+   "name": "sigma_sum",
+   "label_ru": "суммарное СКО",
+   "label_en": "combined standard uncertainty"
+  },
+  {
+   "formula_id": "met-rss-theta",
+   "ord": 0,
+   "name": "Theta_j",
+   "label_ru": "границы составляющих НСП",
+   "label_en": "systematic bounds"
+  },
+  {
+   "formula_id": "met-rss-theta",
+   "ord": 1,
+   "name": "k",
+   "label_ru": "коэффициент доверия",
+   "label_en": "coverage factor"
+  },
+  {
+   "formula_id": "met-rss-theta",
+   "ord": 2,
+   "name": "Theta",
+   "label_ru": "доверительная граница НСП",
+   "label_en": "confidence bound"
+  },
+  {
+   "formula_id": "met-summary",
+   "ord": 0,
+   "name": "S_x",
+   "label_ru": "СКО среднего",
+   "label_en": "standard uncertainty of the mean"
+  },
+  {
+   "formula_id": "met-summary",
+   "ord": 1,
+   "name": "Theta",
+   "label_ru": "граница НСП",
+   "label_en": "systematic bound"
+  },
+  {
+   "formula_id": "met-summary",
+   "ord": 2,
+   "name": "eps",
+   "label_ru": "доверительная граница случайной погрешности",
+   "label_en": "random error bound"
+  },
+  {
+   "formula_id": "met-summary",
+   "ord": 3,
+   "name": "S_Sigma",
+   "label_ru": "суммарное СКО",
+   "label_en": "combined standard uncertainty"
+  },
+  {
+   "formula_id": "met-summary",
+   "ord": 4,
+   "name": "K",
+   "label_ru": "коэффициент перехода",
+   "label_en": "conversion coefficient"
+  },
+  {
+   "formula_id": "met-summary",
+   "ord": 5,
+   "name": "Delta",
+   "label_ru": "полная погрешность",
+   "label_en": "total uncertainty"
+  },
+  {
+   "formula_id": "met-mean",
+   "ord": 0,
+   "name": "data",
+   "label_ru": "ряд наблюдений",
+   "label_en": "observation series"
+  },
+  {
+   "formula_id": "met-mean",
+   "ord": 1,
+   "name": "x_mean",
+   "label_ru": "среднее арифметическое",
+   "label_en": "arithmetic mean"
+  },
+  {
+   "formula_id": "met-residuals",
+   "ord": 0,
+   "name": "data",
+   "label_ru": "ряд наблюдений",
+   "label_en": "observation series"
+  },
+  {
+   "formula_id": "met-residuals",
+   "ord": 1,
+   "name": "x_mean",
+   "label_ru": "среднее арифметическое",
+   "label_en": "arithmetic mean"
+  },
+  {
+   "formula_id": "met-residuals",
+   "ord": 2,
+   "name": "res_sum",
+   "label_ru": "сумма остатков",
+   "label_en": "sum of residuals"
+  },
+  {
+   "formula_id": "met-std",
+   "ord": 0,
+   "name": "data",
+   "label_ru": "ряд наблюдений",
+   "label_en": "observation series"
+  },
+  {
+   "formula_id": "met-std",
+   "ord": 1,
+   "name": "n",
+   "label_ru": "число наблюдений",
+   "label_en": "number of observations"
+  },
+  {
+   "formula_id": "met-std",
+   "ord": 2,
+   "name": "x_mean",
+   "label_ru": "среднее арифметическое",
+   "label_en": "arithmetic mean"
+  },
+  {
+   "formula_id": "met-std",
+   "ord": 3,
+   "name": "S",
+   "label_ru": "СКО наблюдения",
+   "label_en": "sample standard deviation"
+  },
+  {
+   "formula_id": "met-sem",
+   "ord": 0,
+   "name": "S",
+   "label_ru": "СКО наблюдения",
+   "label_en": "sample standard deviation"
+  },
+  {
+   "formula_id": "met-sem",
+   "ord": 1,
+   "name": "n",
+   "label_ru": "число наблюдений",
+   "label_en": "number of observations"
+  },
+  {
+   "formula_id": "met-sem",
+   "ord": 2,
+   "name": "S_x",
+   "label_ru": "СКО среднего",
+   "label_en": "standard deviation of the mean"
+  },
+  {
+   "formula_id": "met-sem",
+   "ord": 3,
+   "name": "f",
+   "label_ru": "число степеней свободы",
+   "label_en": "degrees of freedom"
+  },
+  {
+   "formula_id": "met-student",
+   "ord": 0,
+   "name": "S_x",
+   "label_ru": "СКО среднего",
+   "label_en": "standard deviation of the mean"
+  },
+  {
+   "formula_id": "met-student",
+   "ord": 1,
+   "name": "nu",
+   "label_ru": "число степеней свободы",
+   "label_en": "degrees of freedom"
+  },
+  {
+   "formula_id": "met-student",
+   "ord": 2,
+   "name": "P",
+   "label_ru": "доверительная вероятность",
+   "label_en": "confidence level"
+  },
+  {
+   "formula_id": "met-student",
+   "ord": 3,
+   "name": "t_p",
+   "label_ru": "коэффициент Стьюдента",
+   "label_en": "Student factor"
+  },
+  {
+   "formula_id": "met-student",
+   "ord": 4,
+   "name": "eps",
+   "label_ru": "доверительная граница",
+   "label_en": "confidence bound"
+  },
+  {
+   "formula_id": "met-n-min",
+   "ord": 0,
+   "name": "S",
+   "label_ru": "СКО наблюдения",
+   "label_en": "sample standard deviation"
+  },
+  {
+   "formula_id": "met-n-min",
+   "ord": 1,
+   "name": "Delta_target",
+   "label_ru": "заданная погрешность",
+   "label_en": "target uncertainty"
+  },
+  {
+   "formula_id": "met-n-min",
+   "ord": 2,
+   "name": "t_p",
+   "label_ru": "коэффициент Стьюдента",
+   "label_en": "Student factor"
+  },
+  {
+   "formula_id": "met-n-min",
+   "ord": 3,
+   "name": "n_min",
+   "label_ru": "минимальное число наблюдений",
+   "label_en": "minimum number of observations"
+  },
+  {
+   "formula_id": "met-3sigma",
+   "ord": 0,
+   "name": "x_out",
+   "label_ru": "подозрительное наблюдение",
+   "label_en": "suspected observation"
+  },
+  {
+   "formula_id": "met-3sigma",
+   "ord": 1,
+   "name": "x_mean",
+   "label_ru": "среднее",
+   "label_en": "mean"
+  },
+  {
+   "formula_id": "met-3sigma",
+   "ord": 2,
+   "name": "S",
+   "label_ru": "СКО наблюдения",
+   "label_en": "sample standard deviation"
+  },
+  {
+   "formula_id": "met-3sigma",
+   "ord": 3,
+   "name": "z_out",
+   "label_ru": "отклонение в долях S",
+   "label_en": "deviation in units of S"
+  },
+  {
+   "formula_id": "met-3sigma",
+   "ord": 4,
+   "name": "flag",
+   "label_ru": "признак промаха",
+   "label_en": "outlier flag"
+  },
+  {
+   "formula_id": "met-romanovsky",
+   "ord": 0,
+   "name": "x_out",
+   "label_ru": "подозрительное наблюдение",
+   "label_en": "suspected observation"
+  },
+  {
+   "formula_id": "met-romanovsky",
+   "ord": 1,
+   "name": "x_mean",
+   "label_ru": "среднее",
+   "label_en": "mean"
+  },
+  {
+   "formula_id": "met-romanovsky",
+   "ord": 2,
+   "name": "S",
+   "label_ru": "СКО наблюдения",
+   "label_en": "sample standard deviation"
+  },
+  {
+   "formula_id": "met-romanovsky",
+   "ord": 3,
+   "name": "beta",
+   "label_ru": "критерий Романовского",
+   "label_en": "Romanovsky statistic"
+  },
+  {
+   "formula_id": "met-dixon",
+   "ord": 0,
+   "name": "x",
+   "label_ru": "упорядоченный ряд",
+   "label_en": "sorted series"
+  },
+  {
+   "formula_id": "met-dixon",
+   "ord": 1,
+   "name": "Q",
+   "label_ru": "критерий Диксона",
+   "label_en": "Dixon statistic"
+  },
+  {
+   "formula_id": "met-class-gamma",
+   "ord": 0,
+   "name": "gamma",
+   "label_ru": "класс точности, %",
+   "label_en": "accuracy class, %"
+  },
+  {
+   "formula_id": "met-class-gamma",
+   "ord": 1,
+   "name": "A_norm",
+   "label_ru": "нормирующее значение",
+   "label_en": "fiducial value"
+  },
+  {
+   "formula_id": "met-class-gamma",
+   "ord": 2,
+   "name": "Delta",
+   "label_ru": "предел погрешности",
+   "label_en": "error limit"
+  },
+  {
+   "formula_id": "met-class-q",
+   "ord": 0,
+   "name": "q",
+   "label_ru": "класс точности, %",
+   "label_en": "accuracy class, %"
+  },
+  {
+   "formula_id": "met-class-q",
+   "ord": 1,
+   "name": "A_p",
+   "label_ru": "показание прибора",
+   "label_en": "instrument reading"
+  },
+  {
+   "formula_id": "met-class-q",
+   "ord": 2,
+   "name": "Delta",
+   "label_ru": "предел погрешности",
+   "label_en": "error limit"
+  },
+  {
+   "formula_id": "met-class-cd",
+   "ord": 0,
+   "name": "c",
+   "label_ru": "постоянная класса",
+   "label_en": "class constant"
+  },
+  {
+   "formula_id": "met-class-cd",
+   "ord": 1,
+   "name": "d",
+   "label_ru": "множитель класса",
+   "label_en": "class multiplier"
+  },
+  {
+   "formula_id": "met-class-cd",
+   "ord": 2,
+   "name": "A_k",
+   "label_ru": "конечное значение шкалы",
+   "label_en": "full-scale value"
+  },
+  {
+   "formula_id": "met-class-cd",
+   "ord": 3,
+   "name": "A_p",
+   "label_ru": "показание прибора",
+   "label_en": "instrument reading"
+  },
+  {
+   "formula_id": "met-class-cd",
+   "ord": 4,
+   "name": "delta",
+   "label_ru": "относительная погрешность, %",
+   "label_en": "relative error, %"
+  },
+  {
+   "formula_id": "met-class-cd",
+   "ord": 5,
+   "name": "Delta",
+   "label_ru": "предел погрешности",
+   "label_en": "error limit"
+  },
+  {
+   "formula_id": "met-class-letters",
+   "ord": 0,
+   "name": "a",
+   "label_ru": "постоянная составляющая",
+   "label_en": "constant part"
+  },
+  {
+   "formula_id": "met-class-letters",
+   "ord": 1,
+   "name": "b",
+   "label_ru": "относительная составляющая",
+   "label_en": "relative part"
+  },
+  {
+   "formula_id": "met-class-letters",
+   "ord": 2,
+   "name": "A_p",
+   "label_ru": "показание прибора",
+   "label_en": "instrument reading"
+  },
+  {
+   "formula_id": "met-class-letters",
+   "ord": 3,
+   "name": "Delta",
+   "label_ru": "предел погрешности",
+   "label_en": "error limit"
+  },
+  {
+   "formula_id": "met-decibel",
+   "ord": 0,
+   "name": "U",
+   "label_ru": "напряжение",
+   "label_en": "voltage"
+  },
+  {
+   "formula_id": "met-decibel",
+   "ord": 1,
+   "name": "U_0",
+   "label_ru": "опорное напряжение 0,775 В",
+   "label_en": "reference voltage 0.775 V"
+  },
+  {
+   "formula_id": "met-decibel",
+   "ord": 2,
+   "name": "p_db",
+   "label_ru": "уровень, дБ",
+   "label_en": "level, dB"
+  },
+  {
+   "formula_id": "met-db-voltage",
+   "ord": 0,
+   "name": "p_db",
+   "label_ru": "уровень, дБ",
+   "label_en": "level, dB"
+  },
+  {
+   "formula_id": "met-db-voltage",
+   "ord": 1,
+   "name": "U_0",
+   "label_ru": "опорное напряжение",
+   "label_en": "reference voltage"
+  },
+  {
+   "formula_id": "met-db-voltage",
+   "ord": 2,
+   "name": "U",
+   "label_ru": "напряжение",
+   "label_en": "voltage"
+  },
+  {
+   "formula_id": "met-db-error",
+   "ord": 0,
+   "name": "delta_U",
+   "label_ru": "относительная погрешность напряжения, %",
+   "label_en": "relative voltage error, %"
+  },
+  {
+   "formula_id": "met-db-error",
+   "ord": 1,
+   "name": "delta_p",
+   "label_ru": "погрешность уровня, дБ",
+   "label_en": "level error, dB"
+  },
+  {
+   "formula_id": "met-verification",
+   "ord": 0,
+   "name": "Delta_i",
+   "label_ru": "погрешности в точках поверки",
+   "label_en": "errors at verification points"
+  },
+  {
+   "formula_id": "met-verification",
+   "ord": 1,
+   "name": "n",
+   "label_ru": "число измерений",
+   "label_en": "number of measurements"
+  },
+  {
+   "formula_id": "met-verification",
+   "ord": 2,
+   "name": "Delta_c",
+   "label_ru": "систематическая поправка",
+   "label_en": "systematic correction"
+  },
+  {
+   "formula_id": "met-verification",
+   "ord": 3,
+   "name": "S_j",
+   "label_ru": "СКО погрешностей",
+   "label_en": "standard deviation of errors"
+  },
+  {
+   "formula_id": "met-verification",
+   "ord": 4,
+   "name": "Delta_trust",
+   "label_ru": "доверительная граница",
+   "label_en": "confidence bound"
+  },
+  {
+   "formula_id": "met-indirect-value",
+   "ord": 0,
+   "name": "U",
+   "label_ru": "напряжение",
+   "label_en": "voltage"
+  },
+  {
+   "formula_id": "met-indirect-value",
+   "ord": 1,
+   "name": "R",
+   "label_ru": "сопротивление",
+   "label_en": "resistance"
+  },
+  {
+   "formula_id": "met-indirect-value",
+   "ord": 2,
+   "name": "Y",
+   "label_ru": "результат",
+   "label_en": "result"
+  },
+  {
+   "formula_id": "met-indirect-std",
+   "ord": 0,
+   "name": "b_i",
+   "label_ru": "коэффициенты влияния",
+   "label_en": "sensitivity coefficients"
+  },
+  {
+   "formula_id": "met-indirect-std",
+   "ord": 1,
+   "name": "S_a",
+   "label_ru": "СКО аргументов",
+   "label_en": "standard uncertainties of inputs"
+  },
+  {
+   "formula_id": "met-indirect-std",
+   "ord": 2,
+   "name": "S_Y",
+   "label_ru": "СКО результата",
+   "label_en": "standard uncertainty of the result"
+  },
+  {
+   "formula_id": "met-theta-indirect",
+   "ord": 0,
+   "name": "b_i",
+   "label_ru": "коэффициенты влияния",
+   "label_en": "sensitivity coefficients"
+  },
+  {
+   "formula_id": "met-theta-indirect",
+   "ord": 1,
+   "name": "Theta_i",
+   "label_ru": "границы НСП аргументов",
+   "label_en": "systematic bounds of inputs"
+  },
+  {
+   "formula_id": "met-theta-indirect",
+   "ord": 2,
+   "name": "k",
+   "label_ru": "коэффициент доверия",
+   "label_en": "coverage factor"
+  },
+  {
+   "formula_id": "met-theta-indirect",
+   "ord": 3,
+   "name": "Theta_rss",
+   "label_ru": "квадратичное суммирование",
+   "label_en": "RSS bound"
+  },
+  {
+   "formula_id": "met-theta-indirect",
+   "ord": 4,
+   "name": "Theta_lin",
+   "label_ru": "линейное суммирование",
+   "label_en": "linear sum"
+  },
+  {
+   "formula_id": "met-theta-indirect",
+   "ord": 5,
+   "name": "Theta",
+   "label_ru": "итоговая граница НСП",
+   "label_en": "resulting bound"
+  },
+  {
+   "formula_id": "met-welch",
+   "ord": 0,
+   "name": "b_i",
+   "label_ru": "коэффициенты влияния",
+   "label_en": "sensitivity coefficients"
+  },
+  {
+   "formula_id": "met-welch",
+   "ord": 1,
+   "name": "S_a",
+   "label_ru": "СКО аргументов",
+   "label_en": "standard uncertainties of inputs"
+  },
+  {
+   "formula_id": "met-welch",
+   "ord": 2,
+   "name": "n_i",
+   "label_ru": "числа наблюдений",
+   "label_en": "observation counts"
+  },
+  {
+   "formula_id": "met-welch",
+   "ord": 3,
+   "name": "nu",
+   "label_ru": "эффективные степени свободы",
+   "label_en": "effective degrees of freedom"
+  },
+  {
+   "formula_id": "met-nonlinearity",
+   "ord": 0,
+   "name": "a",
+   "label_ru": "значение аргумента",
+   "label_en": "input value"
+  },
+  {
+   "formula_id": "met-nonlinearity",
+   "ord": 1,
+   "name": "S_a",
+   "label_ru": "СКО аргумента",
+   "label_en": "standard uncertainty of input"
+  },
+  {
+   "formula_id": "met-nonlinearity",
+   "ord": 2,
+   "name": "S_Y",
+   "label_ru": "линейная оценка СКО результата",
+   "label_en": "linear uncertainty estimate"
+  },
+  {
+   "formula_id": "met-nonlinearity",
+   "ord": 3,
+   "name": "R_nl",
+   "label_ru": "остаточный член 2-го порядка",
+   "label_en": "second-order remainder"
+  },
+  {
+   "formula_id": "met-nonlinearity",
+   "ord": 4,
+   "name": "ratio",
+   "label_ru": "R/S для решения о поправке",
+   "label_en": "R/S ratio for correction decision"
+  },
+  {
+   "formula_id": "met-relative-product",
+   "ord": 0,
+   "name": "delta_a",
+   "label_ru": "погрешность a, %",
+   "label_en": "error of a, %"
+  },
+  {
+   "formula_id": "met-relative-product",
+   "ord": 1,
+   "name": "delta_b",
+   "label_ru": "погрешность b, %",
+   "label_en": "error of b, %"
+  },
+  {
+   "formula_id": "met-relative-product",
+   "ord": 2,
+   "name": "delta_Y",
+   "label_ru": "погрешность результата, %",
+   "label_en": "result error, %"
+  },
+  {
+   "formula_id": "met-relative-power",
+   "ord": 0,
+   "name": "n_pow",
+   "label_ru": "показатель степени",
+   "label_en": "exponent"
+  },
+  {
+   "formula_id": "met-relative-power",
+   "ord": 1,
+   "name": "delta_a",
+   "label_ru": "погрешность a, %",
+   "label_en": "error of a, %"
+  },
+  {
+   "formula_id": "met-relative-power",
+   "ord": 2,
+   "name": "delta_Y",
+   "label_ru": "погрешность результата, %",
+   "label_en": "result error, %"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 0,
+   "name": "U",
+   "label_ru": "напряжение",
+   "label_en": "voltage"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 1,
+   "name": "R",
+   "label_ru": "сопротивление",
+   "label_en": "resistance"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 2,
+   "name": "delta_U",
+   "label_ru": "погрешность U, %",
+   "label_en": "error of U, %"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 3,
+   "name": "delta_R",
+   "label_ru": "погрешность R, %",
+   "label_en": "error of R, %"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 4,
+   "name": "I",
+   "label_ru": "ток",
+   "label_en": "current"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 5,
+   "name": "delta_I",
+   "label_ru": "погрешность тока, %",
+   "label_en": "current error, %"
+  },
+  {
+   "formula_id": "met-ohm-error",
+   "ord": 6,
+   "name": "Delta_I",
+   "label_ru": "абсолютная погрешность тока",
+   "label_en": "absolute current error"
+  },
+  {
+   "formula_id": "met-pmg-rss",
+   "ord": 0,
+   "name": "S_x",
+   "label_ru": "случайная составляющая",
+   "label_en": "random component"
+  },
+  {
+   "formula_id": "met-pmg-rss",
+   "ord": 1,
+   "name": "Theta",
+   "label_ru": "граница НСП",
+   "label_en": "systematic bound"
+  },
+  {
+   "formula_id": "met-pmg-rss",
+   "ord": 2,
+   "name": "S_Sigma",
+   "label_ru": "суммарная характеристика",
+   "label_en": "combined characteristic"
+  },
+  {
+   "formula_id": "met-gum-mean",
+   "ord": 0,
+   "name": "data",
+   "label_ru": "ряд наблюдений",
+   "label_en": "observation series"
+  },
+  {
+   "formula_id": "met-gum-mean",
+   "ord": 1,
+   "name": "u_x",
+   "label_ru": "стандартная неопределённость среднего",
+   "label_en": "standard uncertainty of the mean"
+  },
+  {
+   "formula_id": "met-gum-mean",
+   "ord": 2,
+   "name": "nu",
+   "label_ru": "степени свободы",
+   "label_en": "degrees of freedom"
+  },
+  {
+   "formula_id": "met-gum-comb",
+   "ord": 0,
+   "name": "u_i",
+   "label_ru": "составляющие неопределённости",
+   "label_en": "uncertainty components"
+  },
+  {
+   "formula_id": "met-gum-comb",
+   "ord": 1,
+   "name": "nu_i",
+   "label_ru": "их степени свободы",
+   "label_en": "their degrees of freedom"
+  },
+  {
+   "formula_id": "met-gum-comb",
+   "ord": 2,
+   "name": "u_c",
+   "label_ru": "суммарная неопределённость",
+   "label_en": "combined uncertainty"
+  },
+  {
+   "formula_id": "met-gum-comb",
+   "ord": 3,
+   "name": "nu_eff",
+   "label_ru": "эффективные степени свободы",
+   "label_en": "effective degrees of freedom"
+  },
+  {
+   "formula_id": "met-gum-comb",
+   "ord": 4,
+   "name": "k",
+   "label_ru": "коэффициент охвата",
+   "label_en": "coverage factor"
+  },
+  {
+   "formula_id": "met-gum-comb",
+   "ord": 5,
+   "name": "U_exp",
+   "label_ru": "расширенная неопределённость",
+   "label_en": "expanded uncertainty"
+  },
+  {
+   "formula_id": "met-gum-round",
+   "ord": 0,
+   "name": "u_c",
+   "label_ru": "неопределённость (в единицах величины)",
+   "label_en": "uncertainty (in units of the value)"
+  },
+  {
+   "formula_id": "met-gum-round",
+   "ord": 1,
+   "name": "value",
+   "label_ru": "измеренное значение",
+   "label_en": "measured value"
+  },
+  {
+   "formula_id": "met-gum-round",
+   "ord": 2,
+   "name": "u_r",
+   "label_ru": "округлённая неопределённость",
+   "label_en": "rounded uncertainty"
+  },
+  {
+   "formula_id": "met-gum-round",
+   "ord": 3,
+   "name": "x_r",
+   "label_ru": "округлённый результат",
+   "label_en": "rounded result"
+  },
+  {
+   "formula_id": "met-rms-sine",
+   "ord": 0,
+   "name": "U_m",
+   "label_ru": "амплитуда",
+   "label_en": "amplitude"
+  },
+  {
+   "formula_id": "met-rms-sine",
+   "ord": 1,
+   "name": "U",
+   "label_ru": "СКЗ",
+   "label_en": "RMS"
+  },
+  {
+   "formula_id": "met-avg-rect",
+   "ord": 0,
+   "name": "U_m",
+   "label_ru": "амплитуда",
+   "label_en": "amplitude"
+  },
+  {
+   "formula_id": "met-avg-rect",
+   "ord": 1,
+   "name": "U_avg",
+   "label_ru": "средневыпрямленное значение",
+   "label_en": "rectified mean"
+  },
+  {
+   "formula_id": "met-form-factors",
+   "ord": 0,
+   "name": "U_m",
+   "label_ru": "амплитуда",
+   "label_en": "amplitude"
+  },
+  {
+   "formula_id": "met-form-factors",
+   "ord": 1,
+   "name": "U",
+   "label_ru": "СКЗ",
+   "label_en": "RMS"
+  },
+  {
+   "formula_id": "met-form-factors",
+   "ord": 2,
+   "name": "U_avg",
+   "label_ru": "средневыпрямленное",
+   "label_en": "rectified mean"
+  },
+  {
+   "formula_id": "met-form-factors",
+   "ord": 3,
+   "name": "k_a",
+   "label_ru": "коэффициент амплитуды",
+   "label_en": "crest factor"
+  },
+  {
+   "formula_id": "met-form-factors",
+   "ord": 4,
+   "name": "k_f",
+   "label_ru": "коэффициент формы",
+   "label_en": "form factor"
+  },
+  {
+   "formula_id": "met-form-factors",
+   "ord": 5,
+   "name": "k_u",
+   "label_ru": "коэффициент градуировки",
+   "label_en": "calibration factor"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 0,
+   "name": "U_m",
+   "label_ru": "амплитуда",
+   "label_en": "amplitude"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 1,
+   "name": "q",
+   "label_ru": "скважность",
+   "label_en": "duty ratio"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 2,
+   "name": "U",
+   "label_ru": "СКЗ",
+   "label_en": "RMS"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 3,
+   "name": "U_avg",
+   "label_ru": "средневыпрямленное",
+   "label_en": "rectified mean"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 4,
+   "name": "k_a",
+   "label_ru": "коэффициент амплитуды",
+   "label_en": "crest factor"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 5,
+   "name": "k_f",
+   "label_ru": "коэффициент формы",
+   "label_en": "form factor"
+  },
+  {
+   "formula_id": "met-pulse-factors",
+   "ord": 6,
+   "name": "k_u",
+   "label_ru": "коэффициент градуировки",
+   "label_en": "calibration factor"
+  },
+  {
+   "formula_id": "met-closed-input",
+   "ord": 0,
+   "name": "U",
+   "label_ru": "полное СКЗ",
+   "label_en": "total RMS"
+  },
+  {
+   "formula_id": "met-closed-input",
+   "ord": 1,
+   "name": "U_dc",
+   "label_ru": "постоянная составляющая",
+   "label_en": "DC component"
+  },
+  {
+   "formula_id": "met-closed-input",
+   "ord": 2,
+   "name": "U_ac",
+   "label_ru": "переменная составляющая",
+   "label_en": "AC component"
+  },
+  {
+   "formula_id": "met-voltmeter-cal",
+   "ord": 0,
+   "name": "U_v",
+   "label_ru": "показание вольтметра",
+   "label_en": "voltmeter reading"
+  },
+  {
+   "formula_id": "met-voltmeter-cal",
+   "ord": 1,
+   "name": "C_gr",
+   "label_ru": "градуировочный коэффициент",
+   "label_en": "calibration coefficient"
+  },
+  {
+   "formula_id": "met-voltmeter-cal",
+   "ord": 2,
+   "name": "U_x",
+   "label_ru": "измеренное напряжение",
+   "label_en": "measured voltage"
+  },
+  {
+   "formula_id": "met-voltmeter-loading",
+   "ord": 0,
+   "name": "E",
+   "label_ru": "ЭДС источника",
+   "label_en": "source EMF"
+  },
+  {
+   "formula_id": "met-voltmeter-loading",
+   "ord": 1,
+   "name": "Z_i",
+   "label_ru": "внутреннее сопротивление источника",
+   "label_en": "source resistance"
+  },
+  {
+   "formula_id": "met-voltmeter-loading",
+   "ord": 2,
+   "name": "Z_v",
+   "label_ru": "входное сопротивление вольтметра",
+   "label_en": "voltmeter input resistance"
+  },
+  {
+   "formula_id": "met-voltmeter-loading",
+   "ord": 3,
+   "name": "U_v",
+   "label_ru": "показание вольтметра",
+   "label_en": "voltmeter reading"
+  },
+  {
+   "formula_id": "met-voltmeter-loading",
+   "ord": 4,
+   "name": "delta_E",
+   "label_ru": "методическая погрешность, %",
+   "label_en": "method error, %"
+  },
+  {
+   "formula_id": "met-cap-reactance",
+   "ord": 0,
+   "name": "f",
+   "label_ru": "частота",
+   "label_en": "frequency"
+  },
+  {
+   "formula_id": "met-cap-reactance",
+   "ord": 1,
+   "name": "C_v",
+   "label_ru": "входная ёмкость",
+   "label_en": "input capacitance"
+  },
+  {
+   "formula_id": "met-cap-reactance",
+   "ord": 2,
+   "name": "X_C",
+   "label_ru": "ёмкостное сопротивление",
+   "label_en": "capacitive reactance"
+  },
+  {
+   "formula_id": "met-shunt",
+   "ord": 0,
+   "name": "I_A",
+   "label_ru": "ток через амперметр",
+   "label_en": "ammeter current"
+  },
+  {
+   "formula_id": "met-shunt",
+   "ord": 1,
+   "name": "R_A",
+   "label_ru": "сопротивление амперметра",
+   "label_en": "ammeter resistance"
+  },
+  {
+   "formula_id": "met-shunt",
+   "ord": 2,
+   "name": "R_sh",
+   "label_ru": "сопротивление шунта",
+   "label_en": "shunt resistance"
+  },
+  {
+   "formula_id": "met-shunt",
+   "ord": 3,
+   "name": "I",
+   "label_ru": "измеряемый ток",
+   "label_en": "measured current"
+  },
+  {
+   "formula_id": "met-scope-voltage",
+   "ord": 0,
+   "name": "h",
+   "label_ru": "отклонение луча, дел",
+   "label_en": "beam deflection, div"
+  },
+  {
+   "formula_id": "met-scope-voltage",
+   "ord": 1,
+   "name": "k_o",
+   "label_ru": "коэффициент отклонения",
+   "label_en": "deflection coefficient"
+  },
+  {
+   "formula_id": "met-scope-voltage",
+   "ord": 2,
+   "name": "U",
+   "label_ru": "напряжение",
+   "label_en": "voltage"
+  },
+  {
+   "formula_id": "met-scope-time",
+   "ord": 0,
+   "name": "l",
+   "label_ru": "длина в делениях",
+   "label_en": "length in divisions"
+  },
+  {
+   "formula_id": "met-scope-time",
+   "ord": 1,
+   "name": "k_p",
+   "label_ru": "коэффициент развёртки",
+   "label_en": "timebase coefficient"
+  },
+  {
+   "formula_id": "met-scope-time",
+   "ord": 2,
+   "name": "n",
+   "label_ru": "число периодов",
+   "label_en": "number of periods"
+  },
+  {
+   "formula_id": "met-scope-time",
+   "ord": 3,
+   "name": "T",
+   "label_ru": "период",
+   "label_en": "period"
+  },
+  {
+   "formula_id": "met-scope-time",
+   "ord": 4,
+   "name": "f",
+   "label_ru": "частота",
+   "label_en": "frequency"
+  },
+  {
+   "formula_id": "met-scope-phase",
+   "ord": 0,
+   "name": "l",
+   "label_ru": "сдвиг между сигналами, дел",
+   "label_en": "shift between signals, div"
+  },
+  {
+   "formula_id": "met-scope-phase",
+   "ord": 1,
+   "name": "L",
+   "label_ru": "период, дел",
+   "label_en": "period, div"
+  },
+  {
+   "formula_id": "met-scope-phase",
+   "ord": 2,
+   "name": "phi_deg",
+   "label_ru": "сдвиг фаз, °",
+   "label_en": "phase shift, °"
+  },
+  {
+   "formula_id": "met-scope-phase-sin",
+   "ord": 0,
+   "name": "a",
+   "label_ru": "отрезок a",
+   "label_en": "segment a"
+  },
+  {
+   "formula_id": "met-scope-phase-sin",
+   "ord": 1,
+   "name": "b",
+   "label_ru": "отрезок b",
+   "label_en": "segment b"
+  },
+  {
+   "formula_id": "met-scope-phase-sin",
+   "ord": 2,
+   "name": "phi_deg",
+   "label_ru": "сдвиг фаз, °",
+   "label_en": "phase shift, °"
+  },
+  {
+   "formula_id": "met-scope-phase-error",
+   "ord": 0,
+   "name": "a_b",
+   "label_ru": "отношение a/b",
+   "label_en": "ratio a/b"
+  },
+  {
+   "formula_id": "met-scope-phase-error",
+   "ord": 1,
+   "name": "delta_ab",
+   "label_ru": "погрешность отношения",
+   "label_en": "ratio uncertainty"
+  },
+  {
+   "formula_id": "met-scope-phase-error",
+   "ord": 2,
+   "name": "phi_deg",
+   "label_ru": "сдвиг фаз, °",
+   "label_en": "phase shift, °"
+  },
+  {
+   "formula_id": "met-scope-phase-error",
+   "ord": 3,
+   "name": "delta_phi",
+   "label_ru": "погрешность сдвига фаз, °",
+   "label_en": "phase error, °"
+  },
+  {
+   "formula_id": "met-scope-u-error",
+   "ord": 0,
+   "name": "delta_ko",
+   "label_ru": "погрешность k_o, %",
+   "label_en": "k_o error, %"
+  },
+  {
+   "formula_id": "met-scope-u-error",
+   "ord": 1,
+   "name": "delta_n",
+   "label_ru": "погрешность наводки, %",
+   "label_en": "noise error, %"
+  },
+  {
+   "formula_id": "met-scope-u-error",
+   "ord": 2,
+   "name": "b",
+   "label_ru": "толщина луча, дел",
+   "label_en": "beam width, div"
+  },
+  {
+   "formula_id": "met-scope-u-error",
+   "ord": 3,
+   "name": "h",
+   "label_ru": "отклонение, дел",
+   "label_en": "deflection, div"
+  },
+  {
+   "formula_id": "met-scope-u-error",
+   "ord": 4,
+   "name": "delta_vis",
+   "label_ru": "визуальная погрешность, %",
+   "label_en": "visual error, %"
+  },
+  {
+   "formula_id": "met-scope-u-error",
+   "ord": 5,
+   "name": "delta_U",
+   "label_ru": "итоговая погрешность, %",
+   "label_en": "total error, %"
+  },
+  {
+   "formula_id": "met-scope-t-error",
+   "ord": 0,
+   "name": "delta_kp",
+   "label_ru": "погрешность k_p, %",
+   "label_en": "k_p error, %"
+  },
+  {
+   "formula_id": "met-scope-t-error",
+   "ord": 1,
+   "name": "delta_05U",
+   "label_ru": "погрешность уровня 0,5U, %",
+   "label_en": "0.5U level error, %"
+  },
+  {
+   "formula_id": "met-scope-t-error",
+   "ord": 2,
+   "name": "b",
+   "label_ru": "толщина луча, дел",
+   "label_en": "beam width, div"
+  },
+  {
+   "formula_id": "met-scope-t-error",
+   "ord": 3,
+   "name": "l",
+   "label_ru": "длина, дел",
+   "label_en": "length, div"
+  },
+  {
+   "formula_id": "met-scope-t-error",
+   "ord": 4,
+   "name": "delta_vis",
+   "label_ru": "визуальная погрешность, %",
+   "label_en": "visual error, %"
+  },
+  {
+   "formula_id": "met-scope-t-error",
+   "ord": 5,
+   "name": "delta_t",
+   "label_ru": "итоговая погрешность, %",
+   "label_en": "total error, %"
+  },
+  {
+   "formula_id": "met-scope-sync",
+   "ord": 0,
+   "name": "f_p",
+   "label_ru": "частота сигнала",
+   "label_en": "signal frequency"
+  },
+  {
+   "formula_id": "met-scope-sync",
+   "ord": 1,
+   "name": "n",
+   "label_ru": "кратность",
+   "label_en": "ratio"
+  },
+  {
+   "formula_id": "met-scope-sync",
+   "ord": 2,
+   "name": "f_c",
+   "label_ru": "частота синхронизации",
+   "label_en": "sync frequency"
+  },
+  {
+   "formula_id": "met-scope-sync",
+   "ord": 3,
+   "name": "T_c",
+   "label_ru": "период синхронизации",
+   "label_en": "sync period"
+  },
+  {
+   "formula_id": "met-scope-sync",
+   "ord": 4,
+   "name": "T_p",
+   "label_ru": "период развёртки",
+   "label_en": "sweep period"
+  },
+  {
+   "formula_id": "met-scope-beat",
+   "ord": 0,
+   "name": "f_c",
+   "label_ru": "частота синхронизации",
+   "label_en": "sync frequency"
+  },
+  {
+   "formula_id": "met-scope-beat",
+   "ord": 1,
+   "name": "f_p",
+   "label_ru": "частота сигнала",
+   "label_en": "signal frequency"
+  },
+  {
+   "formula_id": "met-scope-beat",
+   "ord": 2,
+   "name": "n",
+   "label_ru": "кратность",
+   "label_en": "ratio"
+  },
+  {
+   "formula_id": "met-scope-beat",
+   "ord": 3,
+   "name": "f_b",
+   "label_ru": "частота биений",
+   "label_en": "beat frequency"
+  },
+  {
+   "formula_id": "met-lissajous",
+   "ord": 0,
+   "name": "n_G",
+   "label_ru": "касания по горизонтали",
+   "label_en": "horizontal tangencies"
+  },
+  {
+   "formula_id": "met-lissajous",
+   "ord": 1,
+   "name": "n_V",
+   "label_ru": "касания по вертикали",
+   "label_en": "vertical tangencies"
+  },
+  {
+   "formula_id": "met-lissajous",
+   "ord": 2,
+   "name": "ratio",
+   "label_ru": "отношение частот",
+   "label_en": "frequency ratio"
+  },
+  {
+   "formula_id": "met-rise-time",
+   "ord": 0,
+   "name": "f_high",
+   "label_ru": "верхняя граничная частота",
+   "label_en": "upper cutoff frequency"
+  },
+  {
+   "formula_id": "met-rise-time",
+   "ord": 1,
+   "name": "tau_r",
+   "label_ru": "время нарастания",
+   "label_en": "rise time"
+  },
+  {
+   "formula_id": "met-freq-error",
+   "ord": 0,
+   "name": "f",
+   "label_ru": "частота",
+   "label_en": "frequency"
+  },
+  {
+   "formula_id": "met-freq-error",
+   "ord": 1,
+   "name": "Delta_T",
+   "label_ru": "абсолютная погрешность периода",
+   "label_en": "absolute period error"
+  },
+  {
+   "formula_id": "met-freq-error",
+   "ord": 2,
+   "name": "Delta_f",
+   "label_ru": "абсолютная погрешность частоты",
+   "label_en": "absolute frequency error"
+  },
+  {
+   "formula_id": "met-digital-freq",
+   "ord": 0,
+   "name": "f_x",
+   "label_ru": "измеряемая частота",
+   "label_en": "measured frequency"
+  },
+  {
+   "formula_id": "met-digital-freq",
+   "ord": 1,
+   "name": "t_count",
+   "label_ru": "время счёта",
+   "label_en": "gate time"
+  },
+  {
+   "formula_id": "met-digital-freq",
+   "ord": 2,
+   "name": "N",
+   "label_ru": "число импульсов",
+   "label_en": "pulse count"
+  },
+  {
+   "formula_id": "met-digital-freq",
+   "ord": 3,
+   "name": "delta_d",
+   "label_ru": "погрешность дискретности, %",
+   "label_en": "discretization error, %"
+  },
+  {
+   "formula_id": "met-digital-period",
+   "ord": 0,
+   "name": "T_x",
+   "label_ru": "измеряемый период",
+   "label_en": "measured period"
+  },
+  {
+   "formula_id": "met-digital-period",
+   "ord": 1,
+   "name": "T_0",
+   "label_ru": "период опорного генератора",
+   "label_en": "reference period"
+  },
+  {
+   "formula_id": "met-digital-period",
+   "ord": 2,
+   "name": "m",
+   "label_ru": "число периодов усреднения",
+   "label_en": "averaging periods"
+  },
+  {
+   "formula_id": "met-digital-period",
+   "ord": 3,
+   "name": "N",
+   "label_ru": "число импульсов",
+   "label_en": "pulse count"
+  },
+  {
+   "formula_id": "met-digital-period",
+   "ord": 4,
+   "name": "delta_d",
+   "label_ru": "погрешность дискретности, %",
+   "label_en": "discretization error, %"
+  },
+  {
+   "formula_id": "met-freq-total",
+   "ord": 0,
+   "name": "delta_0",
+   "label_ru": "погрешность опорного генератора, %",
+   "label_en": "reference generator error, %"
+  },
+  {
+   "formula_id": "met-freq-total",
+   "ord": 1,
+   "name": "delta_d",
+   "label_ru": "погрешность дискретности, %",
+   "label_en": "discretization error, %"
+  },
+  {
+   "formula_id": "met-freq-total",
+   "ord": 2,
+   "name": "delta_f",
+   "label_ru": "суммарная относительная погрешность, %",
+   "label_en": "total relative error, %"
+  },
+  {
+   "formula_id": "met-freq-total",
+   "ord": 3,
+   "name": "f_x",
+   "label_ru": "измеряемая частота",
+   "label_en": "measured frequency"
+  },
+  {
+   "formula_id": "met-freq-total",
+   "ord": 4,
+   "name": "Delta_f",
+   "label_ru": "абсолютная погрешность",
+   "label_en": "absolute error"
+  },
+  {
+   "formula_id": "met-optimal-mode",
+   "ord": 0,
+   "name": "m",
+   "label_ru": "число периодов усреднения",
+   "label_en": "averaging periods"
+  },
+  {
+   "formula_id": "met-optimal-mode",
+   "ord": 1,
+   "name": "t_count",
+   "label_ru": "время счёта",
+   "label_en": "gate time"
+  },
+  {
+   "formula_id": "met-optimal-mode",
+   "ord": 2,
+   "name": "T_0",
+   "label_ru": "период опорного генератора",
+   "label_en": "reference period"
+  },
+  {
+   "formula_id": "met-optimal-mode",
+   "ord": 3,
+   "name": "f_opt",
+   "label_ru": "граничная частота",
+   "label_en": "crossover frequency"
+  },
+  {
+   "formula_id": "met-lc-resonance",
+   "ord": 0,
+   "name": "L",
+   "label_ru": "индуктивность",
+   "label_en": "inductance"
+  },
+  {
+   "formula_id": "met-lc-resonance",
+   "ord": 1,
+   "name": "C_v",
+   "label_ru": "ёмкость",
+   "label_en": "capacitance"
+  },
+  {
+   "formula_id": "met-lc-resonance",
+   "ord": 2,
+   "name": "f_0",
+   "label_ru": "резонансная частота",
+   "label_en": "resonant frequency"
+  },
+  {
+   "formula_id": "met-resonance-wavemeter",
+   "ord": 0,
+   "name": "gamma",
+   "label_ru": "класс точности, %",
+   "label_en": "accuracy class, %"
+  },
+  {
+   "formula_id": "met-resonance-wavemeter",
+   "ord": 1,
+   "name": "F_n",
+   "label_ru": "нормирующее значение частоты",
+   "label_en": "fiducial frequency"
+  },
+  {
+   "formula_id": "met-resonance-wavemeter",
+   "ord": 2,
+   "name": "F_x",
+   "label_ru": "измеряемая частота",
+   "label_en": "measured frequency"
+  },
+  {
+   "formula_id": "met-resonance-wavemeter",
+   "ord": 3,
+   "name": "Delta",
+   "label_ru": "абсолютная погрешность",
+   "label_en": "absolute error"
+  },
+  {
+   "formula_id": "met-resonance-wavemeter",
+   "ord": 4,
+   "name": "delta",
+   "label_ru": "относительная погрешность, %",
+   "label_en": "relative error, %"
   }
  ],
  "const_sections": [
