@@ -32,6 +32,7 @@ import { ENGINE_VERSION } from '../../src/engine/version.js';
 import { engineMismatch, parseDocFile, serializeDocFile } from '../../src/lib/docFile.js';
 import { slimText, unifiedDiff } from '../../src/lib/slimDiff.js';
 import { parseCpd, parseSmXml, type ImportResult } from '../../src/lib/importDoc.js';
+import { docxToImport, parseDocxFile } from '../../src/lib/docxImport.js';
 import { parseMathcadFile } from '../../src/lib/mathcadFile.js';
 import { buildImportedBlocks } from '../../src/lib/importBlocks.js';
 import { startSyncServer } from './syncServer.js';
@@ -1038,11 +1039,11 @@ server.tool(
 
 server.tool(
   'nya_import',
-  'Импорт чужого листа: SMath .sm, Calcpad .cpd/.txt, Mathcad .xmcd/.xmcdz/.mcdx. Блоки дописываются ниже, отчёт — в notes',
+  'Импорт чужого листа: SMath .sm, Calcpad .cpd/.txt, Mathcad .xmcd/.xmcdz/.mcdx, Word .docx. Блоки дописываются ниже, отчёт — в notes',
   {
-    path: z.string().describe('Путь к .sm/.cpd/.txt/.xmcd/.xmcdz/.mcdx файлу'),
+    path: z.string().describe('Путь к .sm/.cpd/.txt/.xmcd/.xmcdz/.mcdx/.docx файлу'),
     format: z
-      .enum(['auto', 'sm', 'cpd', 'xmcd', 'xmcdz', 'mcdx'])
+      .enum(['auto', 'sm', 'cpd', 'xmcd', 'xmcdz', 'mcdx', 'docx'])
       .default('auto')
       .describe('Формат (auto — по расширению)'),
     y0: z.number().optional().describe('Верх вставки (по умолчанию — ниже всех блоков)'),
@@ -1068,9 +1069,11 @@ server.tool(
             : parseCpd(Buffer.from(bytes).toString('utf-8'));
       } else if (fmt === 'xmcd' || fmt === 'xmcdz' || fmt === 'mcdx') {
         parsed = await parseMathcadFile(bytes, p);
+      } else if (fmt === 'docx') {
+        parsed = docxToImport(await parseDocxFile(bytes));
       } else {
         return fail(
-          `Неизвестный формат ${fmt || '(без расширения)'} — укажите format вручную (sm/cpd/xmcd/xmcdz/mcdx)`,
+          `Неизвестный формат ${fmt || '(без расширения)'} — укажите format вручную (sm/cpd/xmcd/xmcdz/mcdx/docx)`,
         );
       }
     } catch (e) {

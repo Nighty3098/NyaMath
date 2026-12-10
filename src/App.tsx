@@ -5,6 +5,7 @@ import ProblemsPanel from './components/ProblemsPanel';
 import StatusBar from './components/StatusBar';
 import WelcomeModal from './components/WelcomeModal';
 import UpdateModal from './components/UpdateModal';
+import DocxImportDialog from './components/DocxImportDialog';
 import UiOverlays from './components/UiOverlays';
 import UnifiedPalette from './components/UnifiedPalette';
 import DetachedTabWindow from './components/DetachedTabWindow';
@@ -14,6 +15,7 @@ import { ask, notify } from './store/uiStore';
 import { saveDocument } from './lib/saveDocument';
 import { installPrintCleanup } from './lib/print';
 import { parseCpd, parseSmXml, type ImportResult } from './lib/importDoc';
+import { parseDocxFile, type DocxParseResult } from './lib/docxImport';
 import { parseMathcadFile } from './lib/mathcadFile';
 import { parseTable } from './lib/tableIO';
 import {
@@ -36,6 +38,7 @@ const DROP_EXTS = new Set([
   '.xmcd',
   '.xmcdz',
   '.mcdx',
+  '.docx',
 ]);
 const MAX_IMPORT_BYTES = 16 * 1024 * 1024;
 
@@ -57,6 +60,9 @@ export default function App() {
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [problemsOpen, setProblemsOpen] = useState(false);
+  const [docxPending, setDocxPending] = useState<{ name: string; parsed: DocxParseResult } | null>(
+    null,
+  );
   const fileRef = useRef<HTMLInputElement>(null);
   // вкладки, вытянутые в отдельные окна (показываем только включённые источники)
   const detachedTabs = useCanvasStore((s) => s.detachedTabs);
@@ -295,6 +301,16 @@ export default function App() {
         return;
       }
       try {
+        if (ext === '.docx') {
+          const bytes = new Uint8Array(await f.arrayBuffer());
+          const parsed = await parseDocxFile(bytes);
+          if (!parsed.items.length) {
+            notify(t('import.empty', { notes: notesText(parsed.notes) }));
+            return;
+          }
+          setDocxPending({ name: f.name, parsed });
+          return;
+        }
         if (ext === '.csv' || ext === '.tsv' || ext === '.txt') {
           const text = await f.text();
           const rows = parseTable(text);
@@ -402,7 +418,7 @@ export default function App() {
       <input
         ref={fileRef}
         type="file"
-        accept=".json,.sm,.cpd,.csv,.tsv,.txt,.xmcd,.xmcdz,.mcdx,application/json,text/plain,text/csv"
+        accept=".json,.sm,.cpd,.csv,.tsv,.txt,.xmcd,.xmcdz,.mcdx,.docx,application/json,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         className="hidden"
         aria-hidden="true"
         tabIndex={-1}
@@ -445,6 +461,13 @@ export default function App() {
         <WelcomeModal onClose={closeWelcome} onOpenFile={() => fileRef.current?.click()} />
       )}
       {updateInfo && <UpdateModal info={updateInfo} onClose={closeUpdate} />}
+      {docxPending && (
+        <DocxImportDialog
+          fileName={docxPending.name}
+          parsed={docxPending.parsed}
+          onClose={() => setDocxPending(null)}
+        />
+      )}
       <UiOverlays />
     </div>
   );

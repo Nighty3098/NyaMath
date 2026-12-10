@@ -199,7 +199,7 @@ const ru = {
 
   'app.badJson': 'Не удалось прочитать файл: это не корректный JSON',
 
-  'drop.hint': 'Перетащите файл листа сюда (.json, .sm, .cpd, .xmcd, .xmcdz, .mcdx)',
+  'drop.hint': 'Перетащите файл листа сюда (.json, .sm, .cpd, .xmcd, .xmcdz, .mcdx, .docx)',
   'drop.active': 'Отпустите, чтобы импортировать',
   'import.ok': 'Импортировано блоков: {n}.{notes}',
   'import.notes': '\n\nЗамечания:\n{notes}',
@@ -207,6 +207,26 @@ const ru = {
   'import.failed': 'Не удалось импортировать {name}: {error}',
   'import.empty': 'В файле не найдено блоков.{notes}',
   'import.tooMany': 'Слишком много блоков ({n} > 500)',
+
+  'docx.title': 'Импорт из Word',
+  'docx.subtitle': 'Выберите, что перенести в NyaMath. Порядок блоков сохранится.',
+  'docx.headings': 'Заголовки',
+  'docx.headingsHint': 'Разделы и подразделы отчёта',
+  'docx.text': 'Обычный текст',
+  'docx.textHint': 'Абзацы, пояснения, подписи к рисункам',
+  'docx.lists': 'Списки',
+  'docx.listsHint': 'Маркированные и нумерованные пункты',
+  'docx.formulas': 'Формулы',
+  'docx.formulasHint': 'OMML: {omml} · из текста: {text}',
+  'docx.tables': 'Таблицы',
+  'docx.tablesHint': 'Строки таблиц как текстовые блоки',
+  'docx.images': 'Картинок: {n} — не импортируются',
+  'docx.objects': 'OLE-объектов: {n} — не читаются',
+  'docx.resultHint':
+    'Готовые результаты после «=» удаляются — NyaMath пересчитает формулы сам и покажет результат.',
+  'docx.preview': 'К импорту: {n} блоков',
+  'docx.import': 'Импортировать',
+  'docx.imported': 'Импортировано блоков: {n}.{notes}',
 
   'doc.notArray': 'Файл не похож на проект NyaMath (ожидается массив блоков)',
   'doc.tooMany': 'Слишком много блоков (>5000)',
@@ -801,7 +821,7 @@ const en: Record<StrKey, string> = {
 
   'app.badJson': 'Could not read the file: not valid JSON',
 
-  'drop.hint': 'Drop a worksheet file here (.json, .sm, .cpd, .xmcd, .xmcdz, .mcdx)',
+  'drop.hint': 'Drop a worksheet file here (.json, .sm, .cpd, .xmcd, .xmcdz, .mcdx, .docx)',
   'drop.active': 'Release to import',
   'import.ok': 'Imported blocks: {n}.{notes}',
   'import.notes': '\n\nNotes:\n{notes}',
@@ -809,6 +829,26 @@ const en: Record<StrKey, string> = {
   'import.failed': 'Could not import {name}: {error}',
   'import.empty': 'No blocks found in the file.{notes}',
   'import.tooMany': 'Too many blocks ({n} > 500)',
+
+  'docx.title': 'Import from Word',
+  'docx.subtitle': 'Choose what to bring into NyaMath. Block order is preserved.',
+  'docx.headings': 'Headings',
+  'docx.headingsHint': 'Report sections and subsections',
+  'docx.text': 'Body text',
+  'docx.textHint': 'Paragraphs, explanations, figure captions',
+  'docx.lists': 'Lists',
+  'docx.listsHint': 'Bulleted and numbered items',
+  'docx.formulas': 'Formulas',
+  'docx.formulasHint': 'OMML: {omml} · from text: {text}',
+  'docx.tables': 'Tables',
+  'docx.tablesHint': 'Table rows as text blocks',
+  'docx.images': 'Images: {n} — not imported',
+  'docx.objects': 'OLE objects: {n} — not read',
+  'docx.resultHint':
+    'Ready results after “=” are removed — NyaMath recalculates the formulas itself and shows the result.',
+  'docx.preview': 'To import: {n} blocks',
+  'docx.import': 'Import',
+  'docx.imported': 'Imported blocks: {n}.{notes}',
 
   'doc.notArray': 'File does not look like a NyaMath project (expected an array of blocks)',
   'doc.tooMany': 'Too many blocks (>5000)',

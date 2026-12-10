@@ -33,7 +33,7 @@ export interface ImportBlock {
 export interface ImportResult {
   blocks: ImportBlock[];
   notes: string[];
-  format: 'sm' | 'cpd' | 'xmcd';
+  format: 'sm' | 'cpd' | 'xmcd' | 'docx';
 }
 
 /** Не_support functions are kept verbatim, but must never disappear silently. */

@@ -74,8 +74,12 @@ and the app via _View → Live sync_ see the same document in real time.
 - **Project files**: save/open JSON, print/PDF, undo/redo, themes, RU/EN interface.
 - **Import of foreign worksheets**: drop a file anywhere onto the app (or use
   _File → Open_) to import Mathcad `.xmcd`/`.xmcdz` (Mathcad 15 XML / gzip) and
-  Prime `.mcdx` (ZIP → `mathcad/worksheet.xml`), plus SMath `.sm` and Calcpad
-  `.cpd`/`.txt`. Mathcad expressions are translated to NyaMath syntax (`define → :=`,
+  Prime `.mcdx` (ZIP → `mathcad/worksheet.xml`), SMath `.sm`, Calcpad
+  `.cpd`/`.txt` and Word `.docx` reports. DOCX import is zero-dependency (ZIP +
+  XML): a dialog lets you pick headings, body text, lists, formulas and tables,
+  OMML (`m:oMath`) and text-style formulas are converted to NyaMath syntax, and
+  precomputed values after `=` are dropped so the sheet recalculates them
+  (images/OLE are reported as skipped). Mathcad expressions are translated to NyaMath syntax (`define → :=`,
   `eval → =`, named function calls, `numsum`/`numprod`/`nint`, matrices, units,
   programs → `for … in …` / `if … else … end`); blocks are snapped to the grid
   and appended below the current sheet. A compatibility catalog of 776 Mathcad
