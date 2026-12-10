@@ -36,6 +36,12 @@ Actions run. macOS uses the native application menu; Windows and Linux use the
 React menu bar and its custom minimize, maximize/restore, and close controls
 instead of the native window frame.
 
+Electron enables Chromium's SwiftShader WebGL fallback (`--enable-unsafe-swiftshader`):
+if the system GPU driver cannot provide WebGL2 (blocklisted or mismatched), 3D
+plots keep working in software instead of failing; a healthy GPU is still used
+first. If even software rendering fails, the 3D block shows a localized error
+instead of crashing the sheet.
+
 `npm run dev` first builds `mcp/dist`, then starts the MCP service
 (`--port=$NYAMATH_PORT`, default `3777`) alongside Vite: the agent over stdio
 and the app via _View → Live sync_ see the same document in real time.

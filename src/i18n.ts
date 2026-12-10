@@ -519,6 +519,8 @@ const ru = {
   'p3.noDataHint':
     'Нет 3D-данных: f(x,y) → поверхность • матрица N×3 → точки • матрица M×N — высоты • X; Y; Z → точки',
   'p3.needRange': 'Нужно xmin < xmax и ymin < ymax',
+  'p3.webglFailed':
+    'WebGL2 недоступен: обновите/перезагрузите драйвер видеокарты. В приложении включён программный рендеринг — попробуйте перезапустить NyaMath.',
   'p3.aria': '3D-график {fn}, режим {mode}. {sub}',
   'p3.points': 'точек: {n} • z ∈ [{lo}, {hi}]',
   'p3.grid': 'сетка {c}×{r} • z ∈ [{lo}, {hi}]',
@@ -1140,6 +1142,8 @@ const en: Record<StrKey, string> = {
   'p3.noDataHint':
     'No 3D data: f(x,y) → surface • N×3 matrix — points • M×N matrix — heights • X; Y; Z — points',
   'p3.needRange': 'Need xmin < xmax and ymin < ymax',
+  'p3.webglFailed':
+    'WebGL2 is unavailable: update or reboot the graphics driver. Software rendering is enabled — try restarting NyaMath.',
   'p3.aria': '3D plot {fn}, mode {mode}. {sub}',
   'p3.points': 'points: {n} • z ∈ [{lo}, {hi}]',
   'p3.grid': 'grid {c}×{r} • z ∈ [{lo}, {hi}]',

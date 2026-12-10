@@ -3,6 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
 import { checkForUpdate, downloadUpdate, launchUpdate } from './updater.mjs';
 
+// Chromium 128+ no longer falls back to SwiftShader automatically. On Linux with a
+// broken/mismatched GPU driver WebGL2 is blocklisted, which leaves 3D plots blank.
+// Allow the software fallback: hardware is still preferred when it works.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+
 const APP_SCHEME = 'app';
 const APP_HOST = 'bundle';
 const DIST_DIR = resolve(app.getAppPath(), 'dist');

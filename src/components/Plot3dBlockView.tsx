@@ -67,6 +67,7 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
   const pw = block.w ?? W;
   // Замер хрома вместо магической константы (см. PlotBlockView): иначе зазор внизу.
   const [chromeH, setChromeH] = useState(HEADER);
+  const [glError, setGlError] = useState<string | null>(null);
   const ph = Math.max(240, (block.h ?? W) - chromeH);
   // Scope последнего пересчёта стора (#2): без повторного recalculateAll.
   const base = useDocScope(blocks);
@@ -110,7 +111,18 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
     const w = host.clientWidth || pw;
     const h = host.clientHeight || ph;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = (() => {
+      try {
+        return new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch {
+        return null;
+      }
+    })();
+    if (!renderer) {
+      setGlError(t('p3.webglFailed'));
+      return;
+    }
+    setGlError(null);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(w, h);
     host.appendChild(renderer.domElement);
@@ -380,7 +392,7 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
         left: block.x,
         top: block.y,
         width: pw,
-        height: err || !sample ? 'auto' : ph + chromeH,
+        height: err || !sample || glError ? 'auto' : ph + chromeH,
       }}
       data-visibility={block.visibility ?? 'show'}
     >
@@ -529,9 +541,9 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
           </div>
         </div>
 
-        {err || !sample ? (
+        {err || !sample || glError ? (
           <div className="flex items-center gap-1.5 text-[var(--danger)] text-[12px]" role="alert">
-            <IWarn /> {err ?? t('p3.noData')}
+            <IWarn /> {glError ?? err ?? t('p3.noData')}
           </div>
         ) : (
           <div
