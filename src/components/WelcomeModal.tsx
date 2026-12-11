@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { t } from '../i18n';
-import { IFormula, IPlot, IPlot3d, IProgram, ISim, IZap, IDemo, IOpen, IBlank, IX } from './Icon';
+import { IFormula, IPlot, IPlot3d, IProgram, ISim, IZap, IOpen, IX } from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 
 interface WelcomeModalProps {
@@ -19,8 +19,6 @@ export default function WelcomeModal({ onClose, onOpenFile }: WelcomeModalProps)
   const addPlotBlock = useCanvasStore((s) => s.addPlotBlock);
   const addPlot3dBlock = useCanvasStore((s) => s.addPlot3dBlock);
   const addProgramBlock = useCanvasStore((s) => s.addProgramBlock);
-  const loadTestScenario = useCanvasStore((s) => s.loadTestScenario);
-  const loadAdvancedDemo = useCanvasStore((s) => s.loadAdvancedDemo);
   const loadQuickstart = useCanvasStore((s) => s.loadQuickstart);
   const addSimBlock = useCanvasStore((s) => s.addSimBlock);
   // подписка ради перерендера при смене языка
@@ -88,9 +86,6 @@ export default function WelcomeModal({ onClose, onOpenFile }: WelcomeModalProps)
         fn: () => addSimBlock(420, 300),
       },
     ];
-
-  const ghostBtn =
-    'inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg border border-[var(--chrome-line)] text-[13px] text-[var(--chrome-soft)] hover:text-[var(--chrome-ink)] cursor-pointer transition-colors duration-150 ease-out active:scale-[0.97]';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
