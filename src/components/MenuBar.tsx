@@ -5,8 +5,9 @@ import { ask, notify, openShare } from '../store/uiStore';
 import { saveDocument } from '../lib/saveDocument';
 import { printDocument } from '../lib/print';
 import { downloadLatexReport, downloadMarkdown } from '../lib/report';
-import { downloadWordDoc } from '../lib/wordExport';
-import { downloadScopeCsv, downloadScopeXls, parseTable } from '../lib/tableIO';
+import { downloadDocx } from '../lib/docxExport';
+import { downloadScopeCsv, parseTable } from '../lib/tableIO';
+import { downloadScopeXlsx } from '../lib/xlsxExport';
 import { formatSnapTime, readSnapshots } from '../lib/snapshots';
 import { SHARE_WARN_CHARS, shareDocument } from '../lib/share';
 import { THEMES } from '../theme';
@@ -540,7 +541,7 @@ export default function MenuBar({
           id: 'export-doc',
           icon: <ICopy />,
           label: t('menu.exportDoc'),
-          action: run(() => downloadWordDoc(blocks, lang)),
+          action: run(() => downloadDocx(blocks, lang)),
         },
         { sep: true },
         {
@@ -559,7 +560,7 @@ export default function MenuBar({
           id: 'export-scope-xls',
           icon: <ICopy />,
           label: t('menu.exportScopeXls'),
-          action: run(() => downloadScopeXls(blocks, lang)),
+          action: run(() => downloadScopeXlsx(blocks, lang)),
         },
         {
           id: 'snaps-sub',
