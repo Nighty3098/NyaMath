@@ -255,6 +255,7 @@ const ru = {
   'w.openFile': 'Открыть файл…',
   'w.blank': 'Чистый лист',
   'w.creator': 'Создатель:',
+  'w.download': 'Скачать для Windows/Mac/Linux',
 
   'update.aria': 'Доступно обновление NyaMath',
   'update.title': 'Доступно обновление',
@@ -879,6 +880,7 @@ const en: Record<StrKey, string> = {
   'w.openFile': 'Open file…',
   'w.blank': 'Blank sheet',
   'w.creator': 'Creator:',
+  'w.download': 'Download for Windows/Mac/Linux',
 
   'update.aria': 'NyaMath update available',
   'update.title': 'Update available',
