@@ -37,6 +37,7 @@ import {
   loadGridSize,
   loadNumFmt,
   loadPageMode,
+  loadInspector,
   loadUnitSys,
   saveAngleMode,
   loadCalcPrecision,
@@ -47,6 +48,7 @@ import {
   saveGridSize,
   saveNumFmt,
   savePageMode,
+  saveInspector,
   saveUnitSys,
 } from './persist';
 import { engineMismatch, parseDocFile } from '../lib/docFile';
@@ -71,6 +73,10 @@ export interface CanvasState {
   pageMode: boolean;
   setPageMode: (v: boolean) => void;
   togglePageMode: () => void;
+  /** Панель-инспектор свойств выделенного блока. */
+  inspectorOpen: boolean;
+  setInspectorOpen: (v: boolean) => void;
+  toggleInspector: () => void;
   theme: ThemeName;
   setTheme: (t: ThemeName) => void;
   toggleTheme: () => void;
@@ -884,6 +890,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   // чистый лист — сетка по желанию (выбор хранится в localStorage)
   showGrid: loadGrid(),
   pageMode: loadPageMode(),
+  inspectorOpen: loadInspector(),
   gridSize: loadGridSize(),
   theme: loadTheme(),
   setTheme: (t) =>
@@ -1662,6 +1669,18 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
       const pageMode = !s.pageMode;
       savePageMode(pageMode);
       return { pageMode };
+    }),
+
+  setInspectorOpen: (v) => {
+    saveInspector(v);
+    set({ inspectorOpen: v });
+  },
+
+  toggleInspector: () =>
+    set((s) => {
+      const inspectorOpen = !s.inspectorOpen;
+      saveInspector(inspectorOpen);
+      return { inspectorOpen };
     }),
 
   numFmt: loadNumFmt(),

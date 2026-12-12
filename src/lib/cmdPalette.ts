@@ -26,6 +26,7 @@ export type CmdId =
   | 'theme'
   | 'grid'
   | 'pages'
+  | 'inspector'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -139,6 +140,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Страницы A4',
     en: 'A4 page view',
     keywords: ['pages', 'page', 'a4', 'страницы', 'печать', 'print', 'layout'],
+  },
+  {
+    id: 'inspector',
+    ru: 'Инспектор свойств',
+    en: 'Property inspector',
+    keywords: ['inspector', 'properties', 'свойства', 'инспектор', 'panel', 'панель'],
   },
   {
     id: 'report-preview',

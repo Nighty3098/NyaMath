@@ -68,6 +68,7 @@ import {
   IDemo,
   IScale,
   IChip,
+  ITune,
 } from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 
@@ -178,6 +179,8 @@ export default function MenuBar({
   const gridSize = useCanvasStore((s) => s.gridSize);
   const pageMode = useCanvasStore((s) => s.pageMode);
   const setPageMode = useCanvasStore((s) => s.setPageMode);
+  const inspectorOpen = useCanvasStore((s) => s.inspectorOpen);
+  const setInspectorOpen = useCanvasStore((s) => s.setInspectorOpen);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
   const numFmt = useCanvasStore((s) => s.numFmt);
@@ -696,6 +699,13 @@ export default function MenuBar({
           label: t('menu.pages'),
           checked: pageMode,
           action: run(() => setPageMode(!pageMode)),
+        },
+        {
+          id: 'inspector',
+          icon: <ITune />,
+          label: t('menu.inspector'),
+          checked: inspectorOpen,
+          action: run(() => setInspectorOpen(!inspectorOpen)),
         },
         {
           id: 'fmt-sub',

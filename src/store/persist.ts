@@ -29,6 +29,7 @@ const GRID_KEY = 'nyamath-show-grid';
 const GRID_KEY_LEGACY = 'wengineering-show-grid';
 const GRID_SIZE_KEY = 'nyamath-grid-size';
 const PAGE_MODE_KEY = 'nyamath-page-mode';
+const INSPECTOR_KEY = 'nyamath-inspector';
 const ELEM_OPEN_KEY = 'nyamath-elem-open';
 const NUMFMT_KEY = 'nyamath-num-fmt';
 const UNITSYS_KEY = 'nyamath-unit-sys';
@@ -95,6 +96,22 @@ export function loadPageMode(): boolean {
 export function savePageMode(v: boolean): void {
   try {
     localStorage.setItem(PAGE_MODE_KEY, v ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadInspector(): boolean {
+  try {
+    return localStorage.getItem(INSPECTOR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveInspector(v: boolean): void {
+  try {
+    localStorage.setItem(INSPECTOR_KEY, v ? '1' : '0');
   } catch {
     /* ignore */
   }

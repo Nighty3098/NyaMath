@@ -18,6 +18,7 @@ import {
   IRecalc,
   ISignal,
   ISim,
+  ITune,
   IX,
   IZap,
 } from './Icon';
@@ -77,6 +78,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   theme: IMoon,
   grid: IGrid,
   pages: IGrid,
+  inspector: ITune,
   'report-preview': IPrint,
 };
 
@@ -146,6 +148,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'pages':
       st.togglePageMode();
+      break;
+    case 'inspector':
+      st.toggleInspector();
       break;
     case 'report-preview':
       st.setReportPreview(!st.reportPreview);
