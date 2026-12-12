@@ -124,6 +124,7 @@ export function normalizeBlock(raw: unknown): MathBlockData | null {
     // иначе давал вечный push-loop в live sync
     disabled: b.disabled === true,
     visibility,
+    comment: strOrUndef(b.comment),
     plotPreview: null,
     resultTable: null,
     simResult: null,

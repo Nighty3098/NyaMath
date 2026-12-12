@@ -170,6 +170,8 @@ export interface CanvasState {
   setReportPreview: (v: boolean) => void;
   /** Видимость блока в отчёте (один блок / всё выделение — один undo-шаг) */
   setBlockVisibility: (id: string, v: BlockVisibility) => void;
+  /** Локальная заметка к блоку (пустая строка удаляет). */
+  setBlockComment: (id: string, comment: string) => void;
   setSelectedVisibility: (v: BlockVisibility) => void;
   /** TimeTravel: ручной/авто-снапшот текущего листа в кольцо localStorage */
   snapshotNow: (manual?: boolean) => void;
@@ -1163,6 +1165,19 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     if ((cur.visibility ?? 'show') === v) return;
     pushHistory(get, set as SetFn, true);
     const next = { ...get().blocks, [id]: { ...cur, visibility: v } };
+    persist(next);
+    set({ blocks: next });
+  },
+  setBlockComment: (id, comment) => {
+    const cur = get().blocks[id];
+    if (!cur) return;
+    const trimmed = comment.trim();
+    if ((cur.comment ?? '') === trimmed) return;
+    pushHistory(get, set as SetFn, true);
+    const next = {
+      ...get().blocks,
+      [id]: { ...cur, comment: trimmed || undefined },
+    };
     persist(next);
     set({ blocks: next });
   },

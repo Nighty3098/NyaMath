@@ -108,6 +108,15 @@ describe('visibility', () => {
     expect(slimBlock(b).visibility).toBe('input');
   });
 
+  it('normalizeBlock сохраняет комментарий и отбрасывает не-строку', () => {
+    expect(normalizeBlock({ x: 1, y: 2, rawInput: 'a', comment: 'заметка' })?.comment).toBe(
+      'заметка',
+    );
+    expect(
+      normalizeBlock({ x: 1, y: 2, rawInput: 'a', comment: 42 as never })?.comment,
+    ).toBeUndefined();
+  });
+
   it('normalizeBlock сохраняет plotY2/paper (P1 multi-axis + paper)', () => {
     const b = normalizeBlock({
       x: 1,

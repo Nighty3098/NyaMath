@@ -173,7 +173,14 @@ function documentXml(blocks: Record<string, MathBlockData>, lang: 'ru' | 'en'): 
   const links = new Map(
     outline.map((e, i) => [e.id, { anchor: `_Toc_${900001 + i}`, bookmarkId: 900001 + i }]),
   );
-  for (const b of sortedBlocks(blocks)) body.push(...blockParagraphs(b, lang, outline, links));
+  for (const b of sortedBlocks(blocks)) {
+    body.push(...blockParagraphs(b, lang, outline, links));
+    if ((b.comment ?? '').trim()) {
+      body.push(
+        para(run(`💬 ${b.comment!.trim()}`, { italic: true, color: '6B6B6B', size: 18 })),
+      );
+    }
+  }
   return [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     `<w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}" xmlns:r="${R_NS}">`,

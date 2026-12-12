@@ -81,9 +81,10 @@ export interface MathBlockData {
    * - result: только результат, без ввода (чистый отчёт для экспертизы)
    */
   visibility?: BlockVisibility;
+  /** Локальная заметка к блоку: показывается на листе и в панели Problems. */
+  comment?: string;
   /** Слайдер: имя переменной, диапазон, шаг и текущее значение */
-  sliderVar?: string;
-  sliderMin?: number;
+  sliderVar?: string;  sliderMin?: number;
   sliderMax?: number;
   sliderStep?: number;
   sliderVal?: number;

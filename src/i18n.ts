@@ -167,6 +167,7 @@ const ru = {
   'tplsec.probability': 'Вероятность и статистика',
 
   'prob.empty': 'Ошибок нет — расчёт чист',
+  'prob.notes': 'Заметки',
   'prob.close': 'Закрыть панель',
   'menu.liveSync': 'Синхронизация Live',
   'menu.welcome': 'Показать приветствие',
@@ -404,6 +405,11 @@ const ru = {
   'm.visualize': 'Визуализировать',
   'm.actions': 'Действия с блоком',
   'm.ctxEdit': 'Редактировать',
+  'm.comment': 'Комментарий',
+  'm.commentEdit': 'Изменить комментарий',
+  'm.notePh': 'Комментарий к блоку',
+  'm.commentSave': 'Сохранить',
+  'm.commentCancel': 'Отмена',
   'm.ctxInsertBelow': 'Вставить блок ниже',
 
   'kb.title': 'Математическая клавиатура',
@@ -799,6 +805,7 @@ const en: Record<StrKey, string> = {
   'tplsec.probability': 'Probability & statistics',
 
   'prob.empty': 'No errors — calculation is clean',
+  'prob.notes': 'Notes',
   'prob.close': 'Close panel',
   'menu.liveSync': 'Live sync',
   'menu.welcome': 'Show welcome dialog',
@@ -1035,6 +1042,11 @@ const en: Record<StrKey, string> = {
   'm.visualize': 'Visualize',
   'm.actions': 'Block actions',
   'm.ctxEdit': 'Edit',
+  'm.comment': 'Comment',
+  'm.commentEdit': 'Edit comment',
+  'm.notePh': 'Block comment',
+  'm.commentSave': 'Save',
+  'm.commentCancel': 'Cancel',
   'm.ctxInsertBelow': 'Insert block below',
 
   'kb.title': 'Math keyboard',

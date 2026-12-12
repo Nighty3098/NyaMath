@@ -15,6 +15,7 @@ import {
   faCheck,
   faChevronRight,
   faCode,
+  faComment,
   faCopy,
   faCube,
   faDownload,
@@ -117,6 +118,8 @@ export const ITable = () => <Fa icon={faFileCsv} />;
 export const IPrint = () => <Fa icon={faPrint} />;
 /** Вычислительная техника: чип */
 export const IChip = () => <Fa icon={faMicrochip} />;
+
+export const IComment = () => <Fa icon={faComment} />;
 /** Параметры (ползунки настройки) */
 export const ITune = () => <Fa icon={faSliders} />;
 /** ЭМ поля: атом */

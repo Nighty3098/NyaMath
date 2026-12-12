@@ -5,7 +5,7 @@ import type { MathBlockData } from '../engine/dependencies';
 import { useCanvasStore } from '../store/canvasStore';
 import { t, type Lang } from '../i18n';
 import { useRegionDrag, useRegionResize } from './useRegionDrag';
-import { IGrip, ICheck, ICopy, IPause, IPlay, IPlot, IPlot3d, IWarn, IX } from './Icon';
+import { IGrip, ICheck, IComment, ICopy, IPause, IPlay, IPlot, IPlot3d, IWarn, IX } from './Icon';
 import StaleChip from './StaleChip';
 import { copyTextToClipboard } from '../lib/exportFiles';
 import { applyColonShortcut } from '../lib/canvasLayout';
@@ -75,6 +75,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   const removeBlock = useCanvasStore((s) => s.removeBlock);
   const toggleBlockDisabled = useCanvasStore((s) => s.toggleBlockDisabled);
   const setBlockVisibility = useCanvasStore((s) => s.setBlockVisibility);
+  const setBlockComment = useCanvasStore((s) => s.setBlockComment);
   const addBlock = useCanvasStore((s) => s.addBlock);
   const addPlotBlock = useCanvasStore((s) => s.addPlotBlock);
   const select = useCanvasStore((s) => s.select);
@@ -90,6 +91,8 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   const [draft, setDraft] = useState(block.rawInput);
   const [curPos, setCurPos] = useState(0);
   const [copied, setCopied] = useState(false);
+  /** Открытый редактор заметки: null — закрыт, строка — черновик. */
+  const [commentDraft, setCommentDraft] = useState<string | null>(null);
   /** Dynamic Assistant: варианты под префиксом + активная строка */
   const [assist, setAssist] = useState<{
     items: AssistItem[];
@@ -116,6 +119,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   }, [ctx]);
 
   useGlobalEscape(() => setCtx(null), !!ctx);
+  useGlobalEscape(() => setCommentDraft(null), commentDraft !== null);
 
   const { onGripDown, onGripMove, onGripUp } = useRegionDrag(block.id, scale, editing);
   const { onResizeDown, onResizeMove, onResizeUp } = useRegionResize(block.id, scale, regionRef);
@@ -240,6 +244,12 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 1200);
     });
+  };
+
+  /** Сохранить заметку к блоку (пустая строка удаляет её). */
+  const saveComment = () => {
+    if (commentDraft !== null) setBlockComment(block.id, commentDraft);
+    setCommentDraft(null);
   };
 
   // Инлайн-результат Calcpad-стиля: `expr = subst = result` одной строкой KaTeX
@@ -446,6 +456,24 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               ) : (
                 <ICopy />
               )}
+            </button>
+            <button
+              type="button"
+              className={`p-1 leading-none cursor-pointer ${
+                block.comment
+                  ? 'text-[var(--accent-line)]'
+                  : 'text-[var(--faint)] hover:text-[var(--accent-line)]'
+              }`}
+              title={t('m.comment')}
+              aria-label={t('m.comment')}
+              aria-expanded={commentDraft !== null}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCommentDraft(block.comment ?? '');
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <IComment />
             </button>
             {block.visualize && (
               <button
@@ -818,6 +846,71 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               </div>
             )}
             <StaleChip id={block.id} />
+            {block.comment && commentDraft === null && (
+              <button
+                type="button"
+                role="note"
+                className="mt-1 flex w-full items-start gap-1.5 rounded-lg px-1 py-0.5 text-left text-[12px] leading-5 text-[var(--ink-soft)] hover:bg-[var(--accent-soft)] cursor-pointer"
+                title={t('m.commentEdit')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCommentDraft(block.comment ?? '');
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <span className="mt-0.5 shrink-0 text-[var(--faint)]" aria-hidden="true">
+                  <IComment />
+                </span>
+                <span className="break-words">{block.comment}</span>
+              </button>
+            )}
+            {commentDraft !== null && (
+              <div
+                className="mt-1 flex items-center gap-1"
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <span className="shrink-0 text-[var(--faint)]" aria-hidden="true">
+                  <IComment />
+                </span>
+                <input
+                  autoFocus
+                  value={commentDraft}
+                  onChange={(e) => setCommentDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      saveComment();
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault();
+                      setCommentDraft(null);
+                    }
+                    e.stopPropagation();
+                  }}
+                  placeholder={t('m.notePh')}
+                  aria-label={t('m.comment')}
+                  className="min-w-0 flex-1 min-h-[28px] rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-2 text-[12px] text-[var(--ink)] outline-none focus:border-[var(--accent-line)] select-text"
+                />
+                <button
+                  type="button"
+                  className="p-1 text-[var(--ok)] cursor-pointer"
+                  onClick={saveComment}
+                  title={t('m.commentSave')}
+                  aria-label={t('m.commentSave')}
+                >
+                  <ICheck />
+                </button>
+                <button
+                  type="button"
+                  className="p-1 text-[var(--faint)] hover:text-[var(--danger)] cursor-pointer"
+                  onClick={() => setCommentDraft(null)}
+                  title={t('m.commentCancel')}
+                  aria-label={t('m.commentCancel')}
+                >
+                  <IX />
+                </button>
+              </div>
+            )}
             {/* шаговый лог решателей (nlsolve/root/nint/…) — и при ошибке сходимости */}
             {block.solverTrace && block.solverTrace.length > 0 && (
               <div className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--input-bg)] px-1.5 py-1">
@@ -921,6 +1014,13 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                 onRun={() => {
                   setCtx(null);
                   startEdit();
+                }}
+              />
+              <CtxItem
+                label={t('m.comment')}
+                onRun={() => {
+                  setCtx(null);
+                  setCommentDraft(block.comment ?? '');
                 }}
               />
               {block.plotPreview && !block.error && (

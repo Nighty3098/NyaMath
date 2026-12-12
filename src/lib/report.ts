@@ -107,6 +107,7 @@ export function blocksToMarkdown(blocks: Record<string, MathBlockData>): string 
       else if (input) out.push(`$$${name}$$\n`);
       else if (result) out.push(`$$= ${b.resultStr || '—'}$$\n`);
     }
+    if ((b.comment ?? '').trim()) out.push(`> 💬 ${b.comment!.trim()}`, '');
   }
   return (
     out
@@ -166,6 +167,7 @@ export function blocksToLatex(blocks: Record<string, MathBlockData>): string {
     } else if (b.kind === 'sim') {
       out.push(`% simulation: ${esc((b.simStates ?? 'sim').slice(0, 160))}`, '');
     }
+    if ((b.comment ?? '').trim()) out.push(`% 💬 ${esc(b.comment!.trim())}`, '');
   }
   out.push('\\end{document}', '');
   return out.join('\n');
