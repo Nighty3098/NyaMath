@@ -48,7 +48,9 @@ function noteUnsupportedFunctions(blocks: ImportBlock[], notes: string[]): void 
     }
   }
   for (const name of [...found].sort()) {
-    notes.push(`Mathcad function ${name}() has no NyaMath equivalent — call preserved, check result`);
+    notes.push(
+      `Mathcad function ${name}() has no NyaMath equivalent — call preserved, check result`,
+    );
   }
 }
 
@@ -680,34 +682,131 @@ const MX_UNITS: Record<string, string> = {
 };
 
 const MX_GREEK: Record<string, string> = {
-  'π': 'pi',
+  π: 'pi',
   '∞': 'Infinity',
-  'τ': 'tau',
+  τ: 'tau',
   '✓': 'sqrt',
 };
 
 /** Буквы греческого алфавита в идентификаторах (`λ1` → `lambda1`). */
 const MX_GREEK_LETTERS: Record<string, string> = {
-  α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', ζ: 'zeta',
-  η: 'eta', θ: 'theta', ι: 'iota', κ: 'kappa', λ: 'lambda', μ: 'mu',
-  ν: 'nu', ξ: 'xi', ο: 'omicron', ρ: 'rho', σ: 'sigma', ς: 'sigma',
-  τ: 'tau', υ: 'upsilon', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega',
-  Α: 'Alpha', Β: 'Beta', Γ: 'Gamma', Δ: 'Delta', Ε: 'Epsilon', Ζ: 'Zeta',
-  Η: 'Eta', Θ: 'Theta', Ι: 'Iota', Κ: 'Kappa', Λ: 'Lambda', Μ: 'Mu',
-  Ν: 'Nu', Ξ: 'Xi', Ο: 'Omicron', Ρ: 'Rho', Σ: 'Sigma', Τ: 'Tau',
-  Υ: 'Upsilon', Φ: 'Phi', Χ: 'Chi', Ψ: 'Psi', Ω: 'Omega',
+  α: 'alpha',
+  β: 'beta',
+  γ: 'gamma',
+  δ: 'delta',
+  ε: 'epsilon',
+  ζ: 'zeta',
+  η: 'eta',
+  θ: 'theta',
+  ι: 'iota',
+  κ: 'kappa',
+  λ: 'lambda',
+  μ: 'mu',
+  ν: 'nu',
+  ξ: 'xi',
+  ο: 'omicron',
+  ρ: 'rho',
+  σ: 'sigma',
+  ς: 'sigma',
+  τ: 'tau',
+  υ: 'upsilon',
+  φ: 'phi',
+  χ: 'chi',
+  ψ: 'psi',
+  ω: 'omega',
+  Α: 'Alpha',
+  Β: 'Beta',
+  Γ: 'Gamma',
+  Δ: 'Delta',
+  Ε: 'Epsilon',
+  Ζ: 'Zeta',
+  Η: 'Eta',
+  Θ: 'Theta',
+  Ι: 'Iota',
+  Κ: 'Kappa',
+  Λ: 'Lambda',
+  Μ: 'Mu',
+  Ν: 'Nu',
+  Ξ: 'Xi',
+  Ο: 'Omicron',
+  Ρ: 'Rho',
+  Σ: 'Sigma',
+  Τ: 'Tau',
+  Υ: 'Upsilon',
+  Φ: 'Phi',
+  Χ: 'Chi',
+  Ψ: 'Psi',
+  Ω: 'Omega',
 };
 
 /** Кириллические имена из импортируемых листов (`длина` → `dlina`). */
 const MX_CYRILLIC: Record<string, string> = {
-  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z',
-  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
-  с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh',
-  щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
-  А: 'A', Б: 'B', В: 'V', Г: 'G', Д: 'D', Е: 'E', Ё: 'E', Ж: 'Zh', З: 'Z',
-  И: 'I', Й: 'Y', К: 'K', Л: 'L', М: 'M', Н: 'N', О: 'O', П: 'P', Р: 'R',
-  С: 'S', Т: 'T', У: 'U', Ф: 'F', Х: 'H', Ц: 'C', Ч: 'Ch', Ш: 'Sh',
-  Щ: 'Sch', Ъ: '', Ы: 'Y', Ь: '', Э: 'E', Ю: 'Yu', Я: 'Ya',
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  д: 'd',
+  е: 'e',
+  ё: 'e',
+  ж: 'zh',
+  з: 'z',
+  и: 'i',
+  й: 'y',
+  к: 'k',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'h',
+  ц: 'c',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'sch',
+  ъ: '',
+  ы: 'y',
+  ь: '',
+  э: 'e',
+  ю: 'yu',
+  я: 'ya',
+  А: 'A',
+  Б: 'B',
+  В: 'V',
+  Г: 'G',
+  Д: 'D',
+  Е: 'E',
+  Ё: 'E',
+  Ж: 'Zh',
+  З: 'Z',
+  И: 'I',
+  Й: 'Y',
+  К: 'K',
+  Л: 'L',
+  М: 'M',
+  Н: 'N',
+  О: 'O',
+  П: 'P',
+  Р: 'R',
+  С: 'S',
+  Т: 'T',
+  У: 'U',
+  Ф: 'F',
+  Х: 'H',
+  Ц: 'C',
+  Ч: 'Ch',
+  Ш: 'Sh',
+  Щ: 'Sch',
+  Ъ: '',
+  Ы: 'Y',
+  Ь: '',
+  Э: 'E',
+  Ю: 'Yu',
+  Я: 'Ya',
 };
 
 /** Привести идентификатор Mathcad к синтаксису NyaMath (греческие/кириллица → ASCII). */
@@ -752,10 +851,8 @@ function renameIdent(src: string, from: string, to: string): string {
  * аргументы функций и литеральные массивы `[1, 2, 3]`.
  */
 function mxShiftIndices(src: string): string {
-  const isIdentStart = (ch: string | undefined): boolean =>
-    !!ch && /[A-Za-z_]/.test(ch);
-  const isIdentPart = (ch: string | undefined): boolean =>
-    !!ch && /[\w]/.test(ch);
+  const isIdentStart = (ch: string | undefined): boolean => !!ch && /[A-Za-z_]/.test(ch);
+  const isIdentPart = (ch: string | undefined): boolean => !!ch && /[\w]/.test(ch);
   const shiftPart = (part: string): string => {
     const t = part.trim();
     if (!t) return t;
@@ -763,8 +860,7 @@ function mxShiftIndices(src: string): string {
     if (range.length > 1) return range.map((p) => `(${p.trim()}) + 1`).join(':');
     return `(${t}) + 1`;
   };
-  const shiftInner = (inner: string): string =>
-    splitTopLevel(inner, ',').map(shiftPart).join(', ');
+  const shiftInner = (inner: string): string => splitTopLevel(inner, ',').map(shiftPart).join(', ');
 
   let out = '';
   let i = 0;
@@ -819,9 +915,7 @@ function convertIndexedAssignments(blocks: ImportBlock[]): void {
     const m = re.exec(b.body.trim());
     if (!m) continue;
     const [, name, idx, rhs] = m as unknown as [string, string, string, string];
-    const idents = [...new Set(idx.match(/[A-Za-z_]\w*/g) ?? [])].filter((v) =>
-      vectorVars.has(v),
-    );
+    const idents = [...new Set(idx.match(/[A-Za-z_]\w*/g) ?? [])].filter((v) => vectorVars.has(v));
     if (idents.length !== 1) continue;
     const loopVar = idents[0] as string;
     const alias = `k_${loopVar}`;
@@ -831,6 +925,41 @@ function convertIndexedAssignments(blocks: ImportBlock[]): void {
     // листа, иначе следующие блоки не увидят массив.
     b.exportName = name;
     b.body = `for ${alias} in ${loopVar}\n${name}[${idx.replace(ident, alias)}] := ${rhs.replace(ident, alias)}\nend\nreturn ${name}`;
+  }
+}
+
+/**
+ * Mathcad различает функцию `X(t, D) := …` и переменную `X := …`, а NyaMath
+ * хранит одно имя. Если имя занято обоими, переименовываем переменную в `X_val`
+ * (и её «голые» использования) — функция остаётся, графики `X(t, D)` работают.
+ */
+function renameFunctionVariableCollisions(blocks: ImportBlock[]): void {
+  const funcs = new Set<string>();
+  const vars = new Set<string>();
+  for (const b of blocks) {
+    if (b.kind !== 'math') continue;
+    const body = b.body.trim();
+    const fm = /^([A-Za-z_]\w*)\s*\(([^)]*)\)\s*:=/.exec(body);
+    if (fm) funcs.add(fm[1] as string);
+    else {
+      const vm = /^([A-Za-z_]\w*)\s*:=/.exec(body);
+      if (vm) vars.add(vm[1] as string);
+    }
+  }
+  const used = new Set<string>();
+  for (const b of blocks) {
+    for (const m of b.body.matchAll(/[A-Za-z_]\w*/g)) used.add(m[0]);
+  }
+  for (const name of funcs) {
+    if (!vars.has(name)) continue;
+    let vname = `${name}_val`;
+    for (let k = 2; used.has(vname); k++) vname = `${name}_val${k}`;
+    used.add(vname);
+    const bare = new RegExp(`(?<![\\w.])${name}(?!\\s*\\()`, 'g');
+    for (const b of blocks) {
+      if (b.kind === 'text') continue;
+      b.body = b.body.replace(bare, vname);
+    }
   }
 }
 
@@ -917,7 +1046,9 @@ function mxRender(n: XNode, ctx = 0): string {
     const rhsNode = kids[1];
     const rhs =
       rhsNode && X_LOCAL(rhsNode.name) === 'sequence'
-        ? `[${mxExprChildren(rhsNode).map((k) => mxRender(k, 0)).join(', ')}]`
+        ? `[${mxExprChildren(rhsNode)
+            .map((k) => mxRender(k, 0))
+            .join(', ')}]`
         : rhsNode
           ? mxRender(rhsNode, 0)
           : '';
@@ -929,9 +1060,7 @@ function mxRender(n: XNode, ctx = 0): string {
   if (name === 'function') {
     const f = kids[0] ? mxRender(kids[0], 0) : '';
     const argsNode = kids[1];
-    const args = argsNode
-      ? argsNode.children.map((a) => mxRender(a, 0)).join(', ')
-      : '';
+    const args = argsNode ? argsNode.children.map((a) => mxRender(a, 0)).join(', ') : '';
     return `${f}(${args})`;
   }
   if (name === 'boundVars' || name === 'sequence')
@@ -944,8 +1073,7 @@ function mxRender(n: XNode, ctx = 0): string {
     const unit = kids[1] ? mxRender(kids[1], 5) : '';
     return val && unit ? wrap(`${val} * ${unit}`) : val || unit;
   }
-  if (name === 'unitMonomial')
-    return kids.map((k) => mxRender(k, 5)).join(' * ');
+  if (name === 'unitMonomial') return kids.map((k) => mxRender(k, 5)).join(' * ');
   if (name === 'unitReference') {
     const raw = n.attrs['unit'] ?? '';
     let s = MX_UNITS[raw] ?? raw;
@@ -1042,7 +1170,10 @@ function mxRender(n: XNode, ctx = 0): string {
       case 'indexer': {
         const a = at(0);
         if (!a) return '';
-        return `${mxRender(a, 8)}[${args.slice(1).map((x) => mxRender(x, 0)).join(', ')}]`;
+        return `${mxRender(a, 8)}[${args
+          .slice(1)
+          .map((x) => mxRender(x, 0))
+          .join(', ')}]`;
       }
       case 'factorial': {
         const a = at(0);
@@ -1119,7 +1250,7 @@ function mxProgram(n: XNode): string {
         // `otherwise` — соседний сиблинг, а не ребёнок: собираем if/else/end вместе.
         const otherwise =
           i + 1 < list.length && X_LOCAL((list[i + 1] as XNode).name) === 'otherwise'
-            ? ((list[++i] as XNode))
+            ? (list[++i] as XNode)
             : null;
         lines.push(`${pad}if ${cond}`);
         statements(kids.slice(1), indent + 1);
@@ -1171,7 +1302,9 @@ export interface XmcdPlotSource {
 export function xmcdPlotSources(xml: string): XmcdPlotSource[] {
   const nodes = parseXmlTree(xml);
   const sheet = findFirst(nodes, 'regions');
-  const regions = sheet ? sheet.children.filter((c) => c.name === 'region') : findAllNodes(nodes, 'region');
+  const regions = sheet
+    ? sheet.children.filter((c) => c.name === 'region')
+    : findAllNodes(nodes, 'region');
   const binary = findFirst(nodes, 'binaryContent');
   const items = new Map<string, XNode>();
   for (const it of binary?.children ?? []) {
@@ -1200,7 +1333,9 @@ export function parseXmcd(xml: string): ImportResult {
   const blocks: ImportBlock[] = [];
   const nodes = parseXmlTree(xml);
   const sheet = findFirst(nodes, 'regions');
-  const regions = sheet ? sheet.children.filter((c) => c.name === 'region') : findAllNodes(nodes, 'region');
+  const regions = sheet
+    ? sheet.children.filter((c) => c.name === 'region')
+    : findAllNodes(nodes, 'region');
   if (!regions.length) {
     return { blocks, notes: ['<regions> не найдены — не похоже на Mathcad .xmcd'], format: 'xmcd' };
   }
@@ -1316,6 +1451,7 @@ export function parseXmcd(xml: string): ImportResult {
     }
   }
   convertIndexedAssignments(blocks);
+  renameFunctionVariableCollisions(blocks);
   // Пустые/заготовочные регионы (`→`, `=`) не считаем: иначе символьный движок
   // получает пустое выражение и падает.
   for (let k = blocks.length - 1; k >= 0; k--) {

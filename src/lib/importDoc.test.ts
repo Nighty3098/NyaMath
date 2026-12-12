@@ -47,13 +47,13 @@ function plotNode(
   ref: number,
   marker: number,
   text: string,
-  opts: { utf16?: boolean; numeric?: boolean } = {},
+  opts: { utf16?: boolean; numeric?: boolean; flag?: number } = {},
 ): number[] {
   const units = [...text].flatMap((ch) =>
     opts.utf16 ? [ch.charCodeAt(0), 0] : [ch.charCodeAt(0)],
   );
   const len = Math.ceil(units.length / 2) + 1;
-  const flag = opts.utf16 ? 3 : 1;
+  const flag = opts.flag ?? (opts.utf16 ? 3 : 1);
   return [
     index,
     0x32,
@@ -300,10 +300,7 @@ describe('importDoc: Mathcad .xmcd', () => {
         <ml:apply><ml:id>last</ml:id><ml:id>X</ml:id></ml:apply>
       </ml:eval></math></region>
     </regions>`;
-    expect(parseXmcd(xml).blocks.map((b) => b.body)).toEqual([
-      'k := log(K, 2)',
-      'last(X) =',
-    ]);
+    expect(parseXmcd(xml).blocks.map((b) => b.body)).toEqual(['k := log(K, 2)', 'last(X) =']);
   });
 
   it('функции Mathcad переименовываются в equivalents NyaMath', () => {
@@ -467,6 +464,32 @@ describe('importDoc: Mathcad .xmcd', () => {
         ),
       ),
     ).toEqual(['X(t, SIG)']);
+  });
+
+  it('Mathcad: UTF-16 с флагом 5 и аргумент напрямую под apply', () => {
+    expect(
+      xmcdPlotExpressions(
+        plotBytes(
+          plotNode(5, 4, 0x64, 'X', { utf16: true, flag: 5 }),
+          plotApply(6, 4),
+          plotNode(7, 6, 0x64, 't', { utf16: true, flag: 5 }),
+        ),
+      ),
+    ).toEqual(['X(t)']);
+  });
+
+  it('Mathcad: голое имя массива без apply → векторная кривая', () => {
+    expect(xmcdPlotExpressions(plotBytes(plotNode(5, 4, 0x64, 'v')))).toEqual(['v']);
+  });
+
+  it('Mathcad: скалярная переменная не становится векторным графиком', async () => {
+    const base64 = Buffer.from(plotBytes(plotNode(5, 4, 0x64, 'q'))).toString('base64');
+    const xml = `<regions>
+      <region left="12" top="10"><math><ml:define><ml:id>q</ml:id><ml:real>1</ml:real></ml:define></math></region>
+      <region left="12" top="200"><plot item-idref="9"/></region>
+    </regions><binaryContent><item item-id="9">${base64}</item></binaryContent>`;
+    const r = await importXmcdPlots(xml, parseXmcd(xml));
+    expect(r.blocks.some((b) => b.kind === 'plot')).toBe(false);
   });
 
   it('Mathcad: лишние аргументы кривой делятся по арности функции', async () => {

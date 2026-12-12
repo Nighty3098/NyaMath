@@ -34,9 +34,8 @@ interface DecompressStreamLike {
 type DecompressCtor = new (format: string) => DecompressStreamLike;
 
 function getDecompressor(format: string): DecompressStreamLike {
-  const Ctor = (
-    globalThis as unknown as { DecompressionStream?: DecompressCtor }
-  ).DecompressionStream;
+  const Ctor = (globalThis as unknown as { DecompressionStream?: DecompressCtor })
+    .DecompressionStream;
   if (!Ctor) throw new Error('DecompressionStream недоступен в этой среде');
   return new Ctor(format);
 }
@@ -89,11 +88,12 @@ function le16(b: Uint8Array, p: number): number {
 }
 function le32(b: Uint8Array, p: number): number {
   return (
-    (b[p] as number) |
-    ((b[p + 1] as number) << 8) |
-    ((b[p + 2] as number) << 16) |
-    ((b[p + 3] as number) << 24)
-  ) >>> 0;
+    ((b[p] as number) |
+      ((b[p + 1] as number) << 8) |
+      ((b[p + 2] as number) << 16) |
+      ((b[p + 3] as number) << 24)) >>>
+    0
+  );
 }
 
 /** Достаём `mathcad/worksheet.xml` из ZIP (Prime .mcdx). ZIP64 не нужен. */
@@ -135,10 +135,7 @@ async function readZipWorksheet(bytes: Uint8Array): Promise<string> {
 }
 
 /** Файл → XML-текст worksheets. */
-export async function readMathcadXml(
-  bytes: Uint8Array,
-  name = '',
-): Promise<MathcadXmlRead> {
+export async function readMathcadXml(bytes: Uint8Array, name = ''): Promise<MathcadXmlRead> {
   const notes: string[] = [];
   const isGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
   const isZip =
@@ -200,13 +197,14 @@ interface PlotTrace {
 
 function decodePlotText(bytes: Uint8Array, start: number, len: number, flag: number): string {
   const units = Math.max(0, len - 1);
-  if (flag === 3) {
+  // Mathcad пишет UTF-16LE с разными флагами (2/3/5), ASCII — с флагом 1.
+  if (flag === 1) {
+    return String.fromCharCode(...bytes.subarray(start, start + units)).replace(/\0+$/u, '');
+  }
+  if (flag === 2 || flag === 3 || flag === 5) {
     let out = '';
     for (let i = 0; i < units; i++) out += String.fromCharCode(le16(bytes, start + i * 2));
     return out.replace(/\0+$/u, '');
-  }
-  if (flag === 1) {
-    return String.fromCharCode(...bytes.subarray(start, start + units)).replace(/\0+$/u, '');
   }
   return '';
 }
@@ -215,7 +213,11 @@ function decodePlotText(bytes: Uint8Array, start: number, len: number, flag: num
  * Достать выражения кривых из бинарного описания графика Mathcad 15.
  * Формат — registry-дерево: имя → apply → args → аргументы (имена/числа).
  */
-function xmcdPlotTraces(bytes: Uint8Array): PlotTrace[] {
+function xmcdPlotTraces(
+  bytes: Uint8Array,
+  bareExclude?: ReadonlySet<string>,
+  knownFunctions?: ReadonlySet<string>,
+): PlotTrace[] {
   const tokens: PlotToken[] = [];
   const nodes: PlotNode[] = [];
 
@@ -275,32 +277,101 @@ function xmcdPlotTraces(bytes: Uint8Array): PlotTrace[] {
     }
   }
 
-  const byIndex = <T extends PlotNode | PlotToken>(items: T[], ref: number): T[] =>
-    items.filter((n) => n.ref === ref).sort((a, b) => a.index - b.index);
-  const out: PlotTrace[] = [];
-  const seen = new Set<string>();
-  for (const name of tokens.filter((t) => t.marker === 0x64)) {
-    const apply = byIndex(nodes.filter((n): n is PlotNode & { kind: 'apply' } => n.kind === 'apply'), name.ref)[0];
-    if (!apply) continue;
-    const args = byIndex(nodes.filter((n): n is PlotNode & { kind: 'args' } => n.kind === 'args'), apply.index)[0];
-    if (!args) continue;
-
-    const argParts: string[] = [];
-    for (const child of byIndex(
-      [...tokens, ...nodes.filter((n) => n.kind === 'group')],
-      args.index,
-    )) {
-      if (child.kind === 'token') {
-        argParts.push(child.text);
-      } else {
-        for (const inner of byIndex(tokens, child.index)) argParts.push(inner.text);
+  const all: Array<PlotToken | PlotNode> = [...tokens, ...nodes];
+  const childrenOf = (parent: number): Array<PlotToken | PlotNode> =>
+    all.filter((n) => n.ref === parent).sort((a, b) => a.index - b.index);
+  /** Все листья-токены под узлом (через group/args/apply), в порядке обхода. */
+  const collectUnder = (parent: number): string[] => {
+    const out: string[] = [];
+    const queue = [parent];
+    const seen = new Set<number>();
+    while (queue.length) {
+      const p = queue.shift() as number;
+      if (seen.has(p)) continue;
+      seen.add(p);
+      for (const child of childrenOf(p)) {
+        if (child.kind === 'token') out.push(child.text);
+        else queue.push(child.index);
       }
     }
+    return out;
+  };
+  const out: PlotTrace[] = [];
+  const seen = new Set<string>();
+  const hasPlotVar = (expr: string): boolean =>
+    /(?<![\p{L}\p{N}_])(?:t|x|θ|theta)(?![\p{L}\p{N}_])/u.test(expr);
+  for (const name of tokens.filter((t) => t.marker === 0x64)) {
+    const apply = childrenOf(name.ref).find(
+      (n): n is PlotNode & { kind: 'apply' } => n.kind === 'apply',
+    );
+    if (!apply) continue;
+    // Классическая раскладка: apply → args → (токены/группы). Порядок аргументов
+    // берём из args, как Mathcad его и хранит.
+    const argsNode = childrenOf(apply.index).find(
+      (n): n is PlotNode & { kind: 'args' } => n.kind === 'args',
+    );
+    const argParts = argsNode
+      ? childrenOf(argsNode.index).flatMap((child) =>
+          child.kind === 'token' ? [child.text] : collectUnder(child.index),
+        )
+      : collectUnder(apply.index);
     if (!argParts.length) continue;
     const expr = `${name.text}(${argParts.join(', ')})`;
+    // Отсекаем служебные выражения осей (length(sig1), min(...)): кривая должна
+    // зависеть от переменной графика.
+    if (!hasPlotVar(expr)) continue;
     if (seen.has(expr)) continue;
     seen.add(expr);
     out.push({ name: name.text, args: argParts, expr });
+  }
+  // Векторные графики: Mathcad рисует просто массив `sig1` (без вызова).
+  // Берём имена верхнего уровня, не входящие в apply, и не служебные слова.
+  // Если уже нашёлся вызов настоящей функции листа (X(t, D)), голые имена —
+  // это оси/масштабы, а не кривые: не добавляем их.
+  const hasNamedTrace = out.some((o) => knownFunctions?.has(o.name));
+  if (!hasNamedTrace && (!out.length || knownFunctions)) {
+    const skip = new Set([
+      't',
+      'x',
+      'y',
+      'z',
+      'θ',
+      'theta',
+      'length',
+      'min',
+      'max',
+      'sum',
+      'if',
+      'otherwise',
+      'pi',
+      'e',
+      'j',
+      'i',
+    ]);
+    const hasApplyAncestor = (token: PlotToken): boolean => {
+      const seenIds = new Set<number>();
+      let cur: PlotToken | PlotNode = token;
+      for (;;) {
+        if (seenIds.has(cur.index)) return false;
+        seenIds.add(cur.index);
+        const parent = all.find((n) => n.index === cur.ref);
+        if (!parent) return false;
+        if (parent.kind === 'apply') return true;
+        cur = parent;
+      }
+    };
+    for (const name of tokens.filter((t) => t.marker === 0x64)) {
+      if (
+        skip.has(name.text) ||
+        knownFunctions?.has(name.text) ||
+        bareExclude?.has(name.text) ||
+        hasApplyAncestor(name)
+      )
+        continue;
+      if (seen.has(name.text)) continue;
+      seen.add(name.text);
+      out.push({ name: name.text, args: [], expr: name.text });
+    }
   }
   return out;
 }
@@ -331,13 +402,8 @@ function splitArgs(s: string): string[] {
   return out;
 }
 
-function rangeOf(
-  blocks: ImportBlock[],
-  variable: string,
-): { start: string; end: string } | null {
-  const re = new RegExp(
-    `^\\s*${escapeRe(variable)}\\s*:=\\s*seq\\(([^,]+),\\s*([^,]+),`,
-  );
+function rangeOf(blocks: ImportBlock[], variable: string): { start: string; end: string } | null {
+  const re = new RegExp(`^\\s*${escapeRe(variable)}\\s*:=\\s*seq\\(([^,]+),\\s*([^,]+),`);
   for (const b of blocks) {
     if (b.kind !== 'math') continue;
     const m = b.body.match(re);
@@ -392,8 +458,9 @@ function combinations<T>(items: T[], k: number): T[][] {
  * По арности возвращаем отдельные выражения `V(t, I)` и `V(t, S)`.
  */
 function traceVariants(trace: PlotTrace, arities: Map<string, number>): string[] {
-  const arity =
-    arities.get(trace.name) ?? PLOT_NATIVE_ARITY.get(trace.name.toLowerCase());
+  // Векторный график: Mathcad показывает массив целиком, без вызова.
+  if (!trace.args.length) return [trace.name];
+  const arity = arities.get(trace.name) ?? PLOT_NATIVE_ARITY.get(trace.name.toLowerCase());
   if (!arity || trace.args.length < arity) return [];
   if (trace.args.length === arity) return [trace.expr];
   const first = trace.args[0] as string;
@@ -409,9 +476,7 @@ function traceVariants(trace: PlotTrace, arities: Map<string, number>): string[]
 
 /** `X(t, D)` → `X(x*(length(D)*tau), D)`: ось X в NyaMath всегда 0..1. */
 function adaptPlotExpr(expr: string, blocks: ImportBlock[]): string {
-  const call = expr.match(
-    new RegExp(`^(${PLOT_NAME_SOURCE})\\s*\\((.*)\\)$`, 'u'),
-  );
+  const call = expr.match(new RegExp(`^(${PLOT_NAME_SOURCE})\\s*\\((.*)\\)$`, 'u'));
   if (!call) return expr;
   const name = call[1] as string;
   const args = splitArgs(call[2] ?? '');
@@ -435,6 +500,17 @@ export async function importXmcdPlots(xml: string, parsed: ImportResult): Promis
   if (!sources.length) return parsed;
   const blocks = [...parsed.blocks];
   const arities = functionArities(blocks);
+  // Явно скалярные определения (`Td := 1 / Fd`) не считаем массивами:
+  // иначе голое имя в бинарнике графика станет пустым plot-блоком.
+  const scalarNames = new Set<string>();
+  for (const b of blocks) {
+    if (b.kind !== 'math') continue;
+    const m = /^([A-Za-z_]\w*)\s*:=\s*([\s\S]+)$/.exec(b.body.trim());
+    if (!m) continue;
+    const rhs = (m[2] ?? '').trim();
+    if (/\.\.|seq\(|\[|[A-Za-z_]\w*\s*\(/.test(rhs)) continue;
+    if (/^[\d\s+\-*/^().A-Za-z_]+$/.test(rhs)) scalarNames.add(m[1] as string);
+  }
   let notes = [...parsed.notes];
   let imported = 0;
   for (const src of sources) {
@@ -448,9 +524,14 @@ export async function importXmcdPlots(xml: string, parsed: ImportResult): Promis
     }
     const exprs = [
       ...new Set(
-        xmcdPlotTraces(raw)
+        xmcdPlotTraces(raw, scalarNames, new Set(arities.keys()))
           .flatMap((t) => traceVariants(t, arities))
-          .map((e) => adaptPlotExpr(e, blocks)),
+          .map((e) =>
+            // Голое имя массива → график по индексу на оси 0..1.
+            /^[A-Za-z_]\w*$/.test(e)
+              ? `${e}[1 + floor(x * (length(${e}) - 1))]`
+              : adaptPlotExpr(e, blocks),
+          ),
       ),
     ];
     if (!exprs.length) {
