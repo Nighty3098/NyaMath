@@ -3,6 +3,25 @@
 > Дата: 19.09.2026. Объект: NyaMath — инженерный лист в браузере: формулы как на бумаге (`x := 5`, `f(x) := ...`, trailing `=`), live-пересчёт сверху-вниз, units, 2D/3D-графики, program-блоки (`if/for/while`), ODE/FDTD, infinite canvas, share-ссылка без бэкенда.
 > Метод: G2 / Capterra / Trustpilot / App Store / Google Play отзывы, Reddit (r/engineering, r/StructuralEngineering, r/matlab, r/math, r/learnpython, r/Julia), PTC Community, SMath Forum, Hacker News, Engineering.com, CalcTree/IndustrialMonitor сравнения, официальные доки. В скобках `(тех.: ...)` — пометки для инженера-программиста (как это устроено / что это значит для нас).
 
+## 0. Обновление ресёрча: декабрь 2026
+
+С момента первичного разбора (19.09.2026) у конкурентов вышла новая волна релизов. Ключевое:
+
+- **Mathcad Prime 12.0.1.0** (09.09.2026; 12.0.0.0 — 08.04.2026): производительность и 2D-графики, но **требуется Windows 11 23H2+**. Планка ОС у конкурента растёт — «лёгкий браузерный лист» выигрывает на старых машинах.
+- **SMath Studio 1.5.0.9678** (01.07.2026): стабильная 1.5-линейка и документационный портал. Парадигма не изменилась.
+- **Calcpad 7.7.2** (31.08.2026) + **VM Pro 8** (строки, таблицы, графики) + **CalcpadCE 7.6.5** (MIT, 28.06.2026). Коммерческая линия уходит вперёд, открытая догоняет.
+- **Maple 2026** (11.03.2026, обновление 2026.1) и **Maple Flow 2026**: AI Assistant, темы графиков, доступность. AI прямо в canvas стал нормой.
+- **Mathematica 15.0** (16.06.2026) и **15.0.1** (07.2026): «полезный встроенный AI» + новые ядровые функции.
+- **MATLAB R2026b** (осень 2026; R2026a — 21.04.2026): App Designer в plain-text (git), гибкая раскладка desktop, Markdown/LaTeX в Command Window, Google Sheets, Time Series Modeler, co-execution с PyTorch.
+- **GNU Octave 11.3.0** (01.06.2026), **Scilab 2027.0.0** (15.10.2026), **Maxima 5.50.0** (17.08.2026), **SageMath 10.10** (28.09.2026; Windows-бинарники прекращены).
+- **Julia 1.13 + Pluto 1.0**, **JupyterLab 4.6.6** (06.11.2026) и 4.7 в бете.
+- **Desmos 2026**: матрицы, параметрические 3D-цвета, `and/or`, actions, запуск **Notebook**, beta-геометрия, AP Stats. **GeoGebra 6.0.925.3** (15.05.2026): быстрый spreadsheet, динамические цвета, Notes.
+- **OriginPro 2026b (10.35)** и 2027, **LabPlot 2.12.1**, **Numbat 1.24.0**, **HiPER 12.2.1**, **Soulver 3**, **CalcTree Templates 2.0**.
+
+**Что это значит для нас:** AI-разрыв с коммерческими CAS сохраняется, но закрывается снаружи через MCP. Наши дифференциаторы в 2026: serverless/offline, честные units, один canvas без подписок, настоящие Office-форматы (`.docx`/`.xlsx`/`.mcdx`) и MCP-стриминг «агент печатает на листе в реальном времени».
+
+---
+
 Охват: 18 позиций — от прямых клонов Mathcad-парадигмы до смежных ниш (CAS, численные среды, notebook'и, граф-калькуляторы, решатели-«шпаргалки», плоттеры для статей).
 
 Прямые аналоги (whiteboard «живой лист»): **1. PTC Mathcad Prime / 15, 2. SMath Studio, 3. Calcpad / CalcpadCE, 4. Maple Flow, 5. CalcTree, 6. fxSolver**.

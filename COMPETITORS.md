@@ -3,6 +3,39 @@
 > Дата: 22.09.2026. Цель: зафиксировать, чем сильны/слабы лидеры рынка, что из этого уже есть в NyaMath, а чего не хватает.
 > Метод: веб-поиск (G2/Capterra/Trustpilot, Reddit r/engineering r/matlab r/math, PTC Community, SMath Forum, Maplesoft/Wolfram/MathWorks-доки, сравнения IndustrialMonitor/EAC) + сверка с кодом `src/` и `mcp/`.
 > Связанные файлы: `DOC.md` — полный ресёрч 19.09.2026 (18+ позиций с техпометками), `DESIGN.md` — разбор дизайна/UX 20.09.2026. Этот файл — короткая выжимка + честный статус.
+>
+> **Обновление 12.12.2026:** линейка релизов освежена (см. §0.1), статус NyaMath в §3 и бэклог в §4 пересобраны по текущему main (NyaMath 1.2.0, 803 теста).
+
+---
+
+## 0.1 Обновление релизов (декабрь 2026)
+
+| Программа | Актуальный релиз | Что изменилось по сути |
+| --- | --- | --- |
+| PTC Mathcad Prime | **12.0.1.0** (09.09.2026); 12.0.0.0 — 08.04.2026 | Prime 12: упор на производительность и 2D-графики; **требует Windows 11 23H2+** — новый барьер для старых парков. |
+| SMath Studio | **1.5.0.9678** (01.07.2026) | Стабильная 1.5-линейка, обновления «Open with», документационный портал (10.2026). По-прежнему маленький и бесплатный. |
+| Calcpad | **7.7.2** (31.08.2026); **CalcpadCE 7.6.5** (28.06.2026, MIT); **VM Pro 8** | Коммерческая Pro-линия: строки/таблицы, графики, спецфункции. CE-форк развивает открытую ветку 7.6.x. |
+| Maple / Maple Flow | **Maple 2026** (11.03.2026) + 2026.1; **Maple Flow 2026** | AI Assistant, темы графиков, доступность, доработки ядра. Flow 2026 делает ставку на AI и связность листов. |
+| Wolfram Mathematica / WL | **15.0** (16.06.2026), **15.0.1** (07.2026) | «Полезный встроенный AI» + много новых ядровых функций. |
+| MATLAB / Simulink | **R2026b** (осень 2026); R2026a — 21.04.2026 | App Designer в plain-text для git, гибкая раскладка desktop, Markdown/LaTeX в Command Window, Google Sheets, Time Series Modeler, co-execution с PyTorch. |
+| GNU Octave | **11.3.0** (01.06.2026) | Линия 11.x: серия минорных релизов, пакеты обновляются отдельно. |
+| Scilab / Xcos | **2027.0.0** (15.10.2026); 2026.1.0 — 19.05.2026 | Годовой релиз-цикл Dassault; Xcos остаётся бесплатным Simulink-лайт. |
+| Maxima | **5.50.0** (17.08.2026) | Продолжение 5.49-линии, исправления и документация. |
+| SageMath / CoCalc | **10.10** (28.09.2026) | **Windows-бинарники прекращены**; дальше WSL/контейнеры. |
+| Julia + Pluto | **Julia 1.13**, **Pluto 1.0** | Pluto 1.0: поддержка Julia 1.13, стабильный API реактивного notebook. |
+| JupyterLab | **4.6.6** (06.11.2026), 4.7 в бете | Кастомизация интерфейса, файловый менеджер, отладчик, переход между недавними ячейками. |
+| Desmos Studio | Постоянные обновления 2026 | **Матрицы**, параметрические цвета в 3D, операторы `and/or`, actions для анимаций, запуск **Notebook**, beta-геометрия, встраивание в AP Stats. |
+| GeoGebra | **6.0.925.3** (15.05.2026) | Быстрый spreadsheet-код, динамические цвета, Notes-приложение, autocomplete в нативных приложениях. |
+| Symbolab / Photomath | 2026-приложения | AI-шаги и камера; базовая модель «ответ бесплатно, шаги по подписке» сохранилась. |
+| Origin / OriginPro | **2026b (10.35)** (06.2026) + SR2 (09.2026); **2027** | Новые приложения по статистике/DOE, релиз 2027 уже в линейке. |
+| LabPlot | **2.12.1** (08.2025, актуальна в 2026) | Крупный минор 2.12 без нового мажора в 2026. |
+| Numbat | **1.24.0** (15.10.2026) | Развитие unit-aware калькулятора. |
+| HiPER Calc | **12.2.1** (11.2026) | Обновления граф-калькулятора и Pro-версии. |
+| Soulver | **Soulver 3** ($59, one-time) | Notepad-калькулятор без изменений парадигмы. |
+| CalcTree | 2026: **Templates 2.0**, AI-проверка расчётов | Business ~$24/user/мес; платформа управления расчётами, а не только редактор. |
+| fxSolver | Обновление 11.06.2026 | Без крупного релиза: библиотека формул и старый UI. |
+
+_Источники: ptc.com/whats-new, smath.com, maplesoft.com, wolfram.com, mathworks.com, octave.org, scilab.org, maxima.sourceforge.io, sagemath.org, Pluto.jl, jupyter.org, help.desmos.com, geogebra.github.io, originlab.com, labplot.org, numbat.dev, calctree.com, hiperlabs.eu, soulver.app._
 
 ---
 
@@ -67,7 +100,7 @@
 
 ---
 
-## 3. Что у нас УЖЕ реализовано (честно по коду, `nyamath 0.0.0`, движок `0.1.0`)
+## 3. Что у нас УЖЕ реализовано (честно по коду, `nyamath 1.2.0`, движок `0.1.0`)
 
 Стек: React 19 + TS + Vite + Tailwind, mathjs, KaTeX, three.js, zustand, sql.js, MCP на Node. Проверено по `src/engine/*`, `src/components/*`, `src/store/*`, `src/lib/*`, `mcp/src/*`.
 
@@ -106,6 +139,19 @@
 - Пересчёт: Web Worker + timeout 30с + cancel (ответ Maple-зависаниям), инкрементальный dirty-recalc видимых + upstream (Calculate Now из Prime 11, режимы auto/manual, `StaleChip`), кэши parse/compile/deps/LaTeX LRU-2000, перф-тест 300 блоков.
 - MCP + Live Sync: 20+ инструментов (`status/list/get/add/update/move/resize/remove/clear/evaluate/scope/plot_data/plot3d_data/open/save/load_example/recalc/diff/import/ask/answer/sync_pull/sync_push`), ресурс `nya://document`, SSE `/events` + `POST /push` + `/snapshot|/status`, `rev` last-writer-wins, echo-suppression, импорт `.sm` (XML/RPN→infix) и `.cpd` (`nya_import`), git-friendly `nya_diff` (JSONL + unified hunks).
 
+**Новое в 1.1.2 → 1.2.0 (декабрь 2026):**
+
+- **Настоящие Office-форматы:** `.docx` (OOXML + OMML-формулы, закладки/TOC-гиперссылки), `.xlsx` (inlineStr/числа/стили), `.mcdx` (Mathcad Prime-подмножество) — своим ZIP-writer без зависимостей; старые Word-HTML `.doc` и HTML-`.xls` больше не используются в меню.
+- **Word `.docx` импорт** отчётов: ZIP/XML/OMML-парсер, диалог категорий (заголовки/текст/списки/формулы/таблицы), формулы OMML → NyaMath, отбрасывание уже посчитанных значений после `=`.
+- **Страницы A4** поверх бесконечного холста: бесконечная сетка листов, без полей и номеров, включается в «Вид».
+- **Оглавление и перекрёстные ссылки:** text-блок `[[toc]]`, заголовки `#/##/###`, ссылки `[[#Название]]` / `[[@blockId]]`; в Markdown/LaTeX/DOCX разворачиваются, в Word кликабельны.
+- **Комментарии к блокам:** заметка на блоке, редактирование из блока и из панели Problems для любого типа, выгрузка в отчёты.
+- **Умная вставка:** LaTeX, OMML из Word-HTML, CSV/TSV и Markdown-таблицы → формула/матрица/текст.
+- **Show Code** для 3D/contour/program-блоков (копирование + дублирование), в дополнение к 2D-графику.
+- **Импорт Mathcad:** 33 из 38 графиков из 11 присланных lab-файлов теперь строятся; разобрано бинарное дерево `mcObject`, UTF-16-флаги, векторные графики, конфликты «функция/переменная», `i`-циклы, `Τ`, индексированные присваивания → program.
+- **MCP-стриминг:** `nya_stream_write/begin/append/replace/end/cancel`, `nya_wait_result`, `nya_focus`; CRDT-лайт merge в Live Sync.
+- **Качество:** 803 теста, `tsc`/сборка/линт в CI-привычном состоянии.
+
 ## 4. Чего НЕ хватает (бэклог по приоритетам)
 
 **P0 — быстрые победы (1–3 дня каждая):**
@@ -113,7 +159,7 @@
 - [x] Phasor-вид `|Z|∠φ` для комплексных (электрики просят везде — Flow-фича). ✅ Готово 22.09.2026: `ComplexFmt rect|polar|both` в `mathEngine.ts` (текст + KaTeX `5\angle 53.13^{\circ}`), `envTag` + воркер-протокол + стор с персистом + подменю Вид → Комплексные; `phasor.test.ts` (6 шт).
 - [x] Режим «Отчёт» + флаги видимости `show|hide|input|result` (Calcpad-паттерн `#hide/#pre/#post` для экспертизы; print-CSS фильтр + превью на холсте). ✅ Готово 04.10.2026: `BlockVisibility` в `dependencies.ts`, `visibilityOf/isReportVisible` + `normalizeBlock` (`blocks.ts`), стор `reportPreview/setBlockVisibility/setSelectedVisibility`, `report.ts/wordExport.ts/print.ts` уважают флаги, `data-visibility` во всех 7 видах блоков, Вид → Отчёт + правый клик + `Ctrl+K`, RU/EN.
 - [x] Автосейв-снапшоты/TimeTravel поверх undo/redo (ответ no-autosave Mathematica и corrupt Maple). ✅ Готово 04.10.2026: `lib/snapshots.ts` (кольцо 20 в localStorage, авто раз в минуту из `App.tsx`, ручные), Файл → Снапшоты (восстановление за 1 undo-шаг), `snapshots.test.ts`.
-- [x] Excel двусторонний: импорт CSV/TSV (SheetJS не понадобился — свой парсер с `;`/таб/десятичной запятой) в матрицы `M := [...]` + экспорт scope → CSV/XLS (Excel-открываемый `.xls` как Word-HTML, zero-deps). ✅ Готово 04.10.2026: `lib/tableIO.ts` + Файл → Импорт/Экспорт + `tableIO.test.ts` (17 шт). Настоящий бинарный `.xlsx` (нужен zip) — бэклог.
+- [x] Excel двусторонний: импорт CSV/TSV (SheetJS не понадобился — свой парсер с `;`/таб/десятичной запятой) в матрицы `M := [...]` + экспорт scope → CSV/XLS (Excel-открываемый `.xls` как Word-HTML, zero-deps). ✅ Готово 04.10.2026: `lib/tableIO.ts` + Файл → Импорт/Экспорт + `tableIO.test.ts` (17 шт). ✅ 12.12.2026: настоящий бинарный `.xlsx` (свой ZIP-writer, inlineStr/числа/стили) вместо HTML-`.xls`.
 - [x] Markdown/LaTeX-экспорт документа (`report.ts` уже генерирует — допилить до `.md/.tex`). ✅ Готово 04.10.2026: учёт видимости, подстановки, подписи графиков/моделей, `input/result`-режимы.
 - [x] Стили плотов «для статьи» + SVG-экспорт без артефактов + multi-axis (Origin-урок; PNG/CSV уже есть). ✅ Готово 04.10.2026: `exportSvgElementToFile` + кнопка SVG в plot-блоке, флаг `plotPaper` (белый фон/чёрные оси/serif), вторая ось `plotY2Fn/plotY2Label` с правой шкалой + легендой, всё в `plotBlockToCode/patch` (дублирование 1:1).
 
@@ -124,7 +170,16 @@
 - [x] PWA + offline + touch-палитра + планшетный history-lane (Desmos/HiPER-уроки). ✅ Готово 22.09.2026 (частично): `manifest.webmanifest` + `sw.js` (stale-while-revalidate, навигация network-first) + регистрация только в production (`pwa.ts`, `pwa.test.ts`); touch-палитра/экранная клавиатура уже была (`MathKeyboard`), history-lane — бэклог.
 - [x] Property Inspector + «Show Code» для плота (MATLAB-паттерн: покрутил мышью → получил код). ✅ Готово 22.09.2026: панель «Показать код» в plot-блоке (настройки текстом 1:1 + копирование + «Дублировать график», `plotCode.ts`, 5 тестов + `plotDup.test.ts`). ➕ 04.10.2026: полный набор инспектора — бумажный стиль, вторая ось Y2 и SVG-экспорт тоже в коде/патче. Полный Property Inspector-сайдбар — бэклог.
 - [x] Малая FEA-демо (плоская рама 8-DOF как у CalcpadCE; `solveLinear` уже есть). ✅ Готово 22.09.2026: `beamKe/beamFe/barKe` в паках + шаблон `fea-cantilever-1el` (МКЭ = аналитике −FL³/3EJ с невязкой < 1e-9, `fea.test.ts`, 5 шт).
-- [x] Экспорт `.docx` через `docx` npm + MathML→OMML (Calcpad-фича для проектных записок). ✅ Готово 22.09.2026 — без зависимостей: Word-HTML `.doc` (открывает Word/LibreOffice; формулы `raw = result`, секции, программы, подписи фигур, `wordExport.ts`, 4 теста + пункт Файл → Отчёт Word). Настоящий `.docx`/OMML (нужен zip) — бэклог.
+- [x] Экспорт `.docx` через `docx` npm + MathML→OMML (Calcpad-фича для проектных записок). ✅ Готово 22.09.2026 — без зависимостей: Word-HTML `.doc` (открывает Word/LibreOffice; формулы `raw = result`, секции, программы, подписи фигур, `wordExport.ts`, 4 теста + пункт Файл → Отчёт Word). ✅ 12.12.2026: настоящий `.docx` (OOXML + OMML, закладки/TOC-гиперссылки) и `.mcdx`-экспорт на своём ZIP-writer.
+
+**Сделано в декабре 2026 (после 1.2.0):**
+
+- [x] Страницы A4 поверх холста (бесконечная сетка, без полей/номеров, тумблер в «Вид»).
+- [x] Оглавление `[[toc]]` + перекрёстные ссылки `[[#Заголовок]]`/`[[@id]]` с разворотом в отчётах и закладками в DOCX.
+- [x] Комментарии к блокам + секция заметок в Problems, редактирование для любого типа блока.
+- [x] Умная вставка из буфера: LaTeX, OMML, CSV/TSV, Markdown-таблицы.
+- [x] Show Code для 3D/contour/program + дублирование любого блока.
+- [x] Mathcad-импорт: разбор бинарного дерева графиков, UTF-16-флаги, векторные кривые, `i`→`iLoop`, `Τ`→`Tau`, индексированные присваивания → program, конфликты «функция/переменная».
 
 **P2 — дорого, но возможно (1–2 мес.):**
 
@@ -132,6 +187,8 @@
 - [ ] OCR с фото (Tesseract.js) + handwriting — только nice-to-have, точность ниже Photomath-native.
 - [ ] Tauri/Capacitor-десктоп для air-gap enterprise (тот же React-код, но пайплайн подписи/обновлений).
 - [ ] Дотянуть `simplify/sderiv/expand/sfactor` (честный максимум numeric-first; полный CAS — см. ниже «нельзя»).
+- [ ] Полный бинарный формат Mathcad-графиков: остались 5 из 38 на lab-файлах; 3D/contour в `.xmcd` — отдельный формат.
+- [ ] Топологический порядок при импорте Mathcad (или импорт сохранённых результатов), чтобы не всплывали use-before-def ошибки.
 
 **Не берём (принципиально не в нашем стеке):**
 
