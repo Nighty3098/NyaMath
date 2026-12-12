@@ -40,6 +40,68 @@ export function plotBlockToCode(b: MathBlockData, lang: 'ru' | 'en' = 'ru'): str
   return lines.join('\n') + '\n';
 }
 
+/**
+ * Show Code для 3D-блока: параметры поверхности/точек текстом.
+ * Вставил в новый 3D-блок (или использовал как чек-лист) — получил ту же сцену.
+ */
+export function plot3dBlockToCode(b: MathBlockData, lang: 'ru' | 'en' = 'ru'): string {
+  const L = lang === 'ru';
+  const fn = (b.plotFn ?? 'sin(sqrt(x^2+y^2))').trim() || 'sin(sqrt(x^2+y^2))';
+  return (
+    [
+      L
+        ? '// NyaMath plot3d: вставь выражение в новый 3D-блок и выставь диапазоны'
+        : '// NyaMath plot3d: paste into a new 3D block and set the ranges',
+      `expression: ${fn}`,
+      `x: [${b.plotXmin ?? -5}, ${b.plotXmax ?? 5}]`,
+      `y: [${b.plotYmin ?? -5}, ${b.plotYmax ?? 5}]`,
+      `mode: ${b.plotMode ?? 'auto'} | resolution: ${b.plotResolution ?? 48} | wireframe: ${b.plotWireframe === true ? 'on' : 'off'}`,
+      `size: ${b.w ?? 560}×${b.h ?? 560}`,
+    ].join('\n') + '\n'
+  );
+}
+
+/** Show Code для контурного графика: выражение, диапазоны, разрешение, оформление. */
+export function contourBlockToCode(b: MathBlockData, lang: 'ru' | 'en' = 'ru'): string {
+  const L = lang === 'ru';
+  const fn = (b.plotFn ?? 'sin(sqrt(x^2+y^2))').trim() || 'sin(sqrt(x^2+y^2))';
+  const lines = [
+    L
+      ? '// NyaMath contour: вставь выражение в новый contour-блок'
+      : '// NyaMath contour: paste into a new contour block',
+    `expression: ${fn}`,
+    `x: [${b.plotXmin ?? -5}, ${b.plotXmax ?? 5}]`,
+    `y: [${b.plotYmin ?? -5}, ${b.plotYmax ?? 5}]`,
+    `resolution: ${b.plotResolution ?? 48} | grid: ${(b.plotGrid ?? true) ? 'on' : 'off'}`,
+  ];
+  const title = (b.plotTitle ?? '').trim();
+  if (title) lines.push(`title: ${title}`);
+  lines.push(`size: ${b.w ?? 460}×${b.h ?? 300}`);
+  return lines.join('\n') + '\n';
+}
+
+/** Show Code для program-блока: сигнатура экспорта, исходник и результат. */
+export function programBlockToCode(b: MathBlockData, lang: 'ru' | 'en' = 'ru'): string {
+  const L = lang === 'ru';
+  const params = (b.programParams ?? []).join(', ');
+  const head = b.exportName
+    ? `${b.exportName}(${params}) :=`
+    : L
+      ? '// exportName не задан: результат остаётся локальным'
+      : '// no exportName: the result stays local';
+  const lines = [
+    L
+      ? '// NyaMath program: вставь в новый program-блок'
+      : '// NyaMath program: paste into a new program block',
+    head,
+    b.rawInput.trim(),
+  ];
+  if ((b.resultStr ?? '').trim()) {
+    lines.push(`// ${L ? 'результат' : 'result'}: ${b.resultStr.trim()}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
 function traceOf(b: MathBlockData): string {
   return b.plotTrace === 'bar' ||
     b.plotTrace === 'stem' ||

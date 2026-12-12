@@ -8,6 +8,8 @@ import { t } from '../i18n';
 import { useRegionDrag, useRegionResize } from './useRegionDrag';
 import { IBug, IGrip, IPause, IPlay, IWarn, IX } from './Icon';
 import StaleChip from './StaleChip';
+import BlockCodePanel from './BlockCodePanel';
+import { programBlockToCode } from '../lib/plotCode';
 
 interface Props {
   block: MathBlockData;
@@ -24,6 +26,7 @@ interface Props {
 function ProgramBlockView({ block, scale, lateDeps }: Props) {
   const updateInput = useCanvasStore((s) => s.updateInput);
   const setExportName = useCanvasStore((s) => s.setExportName);
+  const duplicateBlock = useCanvasStore((s) => s.duplicateBlock);
   const removeBlock = useCanvasStore((s) => s.removeBlock);
   const toggleBlockDisabled = useCanvasStore((s) => s.toggleBlockDisabled);
   const select = useCanvasStore((s) => s.select);
@@ -211,6 +214,12 @@ function ProgramBlockView({ block, scale, lateDeps }: Props) {
             <IX />
           </button>
         </div>
+
+        <BlockCodePanel
+          code={programBlockToCode(block, useCanvasStore.getState().lang)}
+          onDuplicate={() => duplicateBlock(block.id)}
+          className="mb-0.5 print:hidden"
+        />
 
         {editing ? (
           <textarea

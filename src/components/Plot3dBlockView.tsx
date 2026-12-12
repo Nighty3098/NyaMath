@@ -12,6 +12,8 @@ import { t } from '../i18n';
 import { useRegionDrag, useRegionResize } from './useRegionDrag';
 import { IGrip, IWarn, IX } from './Icon';
 import { formatTick } from '../lib/plotTicks';
+import BlockCodePanel from './BlockCodePanel';
+import { plot3dBlockToCode } from '../lib/plotCode';
 
 const W = 560;
 /** Стартовая оценка высоты шапки — точное значение замеряем (см. chromeH ниже) */
@@ -33,6 +35,7 @@ function colorFor(t: number, out: THREE.Color): THREE.Color {
 function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number }) {
   const removeBlock = useCanvasStore((s) => s.removeBlock);
   const updatePlot = useCanvasStore((s) => s.updatePlot);
+  const duplicateBlock = useCanvasStore((s) => s.duplicateBlock);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
   const selectedIds = useCanvasStore((s) => s.selectedIds);
@@ -539,6 +542,11 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
               {t('p3.wireLabel')}
             </label>
           </div>
+          <BlockCodePanel
+            code={plot3dBlockToCode(block, useCanvasStore.getState().lang)}
+            onDuplicate={() => duplicateBlock(block.id)}
+            className="mb-1 print:hidden"
+          />
         </div>
 
         {err || !sample || glError ? (

@@ -267,6 +267,8 @@ export interface CanvasState {
   updatePlot: (id: string, patch: Partial<MathBlockData>) => void;
   /** Дублировать plot-блок ниже (Show Code: воспроизвести фигуру 1:1). */
   duplicatePlot: (id: string) => void;
+  /** Дублировать блок любого типа ниже (Show Code для 3D/contour/program). */
+  duplicateBlock: (id: string) => void;
   /** История undo/redo (снапшоты blocks, без persist) */
   past: Record<string, MathBlockData>[];
   future: Record<string, MathBlockData>[];
@@ -2021,6 +2023,34 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     const { plotPreview: _pp, ...rest } = cur;
     void _pp;
     const next = { ...get().blocks, [nid]: { ...rest, id: nid, y: below } };
+    persist(next);
+    set({ blocks: next, selectedIds: [nid] });
+  },
+
+  duplicateBlock: (id) => {
+    const cur = get().blocks[id];
+    if (!cur) return;
+    pushHistory(get, set as SetFn, true);
+    const nid = uuid();
+    const fallbackH =
+      cur.kind === 'plot' || cur.kind === 'contour'
+        ? 520
+        : cur.kind === 'plot3d'
+          ? 600
+          : cur.kind === 'sim'
+            ? 900
+            : cur.kind === 'program'
+              ? 420
+              : 160;
+    const below = cur.y + (typeof cur.h === 'number' ? cur.h : fallbackH) + 40;
+    const { plotPreview: _pp, resultTable: _rt, simResult: _sr, ...rest } = cur;
+    void _pp;
+    void _rt;
+    void _sr;
+    const next = {
+      ...get().blocks,
+      [nid]: { ...rest, id: nid, y: below, plotPreview: null, resultTable: null, simResult: null },
+    };
     persist(next);
     set({ blocks: next, selectedIds: [nid] });
   },

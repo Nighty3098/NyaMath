@@ -11,6 +11,8 @@ import { ISave, IWarn, IX } from './Icon';
 import { t } from '../i18n';
 import { exportSvgElementToPng, safeFilename } from '../lib/exportFiles';
 import { formatTick as fmtTick } from '../lib/plotTicks';
+import BlockCodePanel from './BlockCodePanel';
+import { contourBlockToCode } from '../lib/plotCode';
 
 const W = 460;
 const H = 300;
@@ -138,6 +140,7 @@ function ContourBlockView({ block, scale }: { block: MathBlockData; scale: numbe
     maxH: 1400,
   });
   const updatePlot = useCanvasStore((s) => s.updatePlot);
+  const duplicateBlock = useCanvasStore((s) => s.duplicateBlock);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
   const selectedIds = useCanvasStore((s) => s.selectedIds);
@@ -381,6 +384,11 @@ function ContourBlockView({ block, scale }: { block: MathBlockData; scale: numbe
               {title}
             </div>
           )}
+          <BlockCodePanel
+            code={contourBlockToCode(block, useCanvasStore.getState().lang)}
+            onDuplicate={() => duplicateBlock(block.id)}
+            className="mb-1 print:hidden"
+          />
         </div>
         {data.err ? (
           <div className="flex items-center gap-1.5 text-[var(--danger)] text-[12px]" role="alert">

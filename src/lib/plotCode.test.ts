@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MathBlockData } from '../engine/dependencies';
-import { plotBlockPatch, plotBlockToCode } from './plotCode';
+import { plotBlockPatch, plotBlockToCode, plot3dBlockToCode, contourBlockToCode, programBlockToCode } from './plotCode';
 
 let n = 0;
 function plotBlock(patch: Partial<MathBlockData> = {}): MathBlockData {
@@ -87,5 +87,54 @@ describe('plotCode', () => {
     expect(p.plotY2Fn).toBe('0.001*sin(x)');
     expect(p.plotY2Label).toBe('psi');
     expect(p.plotPaper).toBe(true);
+  });
+});
+
+describe('blockCode: 3D / contour / program', () => {
+  it('3D: выражение, диапазоны, режим, разрешение, каркас', () => {
+    const code = plot3dBlockToCode(
+      plotBlock({
+        kind: 'plot3d',
+        plotXmin: -1,
+        plotXmax: 1,
+        plotYmin: -2,
+        plotYmax: 2,
+        plotMode: 'surface',
+        plotResolution: 64,
+        plotWireframe: true,
+      }),
+    );
+    expect(code).toContain('expression: sin(x); cos(x/2)');
+    expect(code).toContain('x: [-1, 1]');
+    expect(code).toContain('y: [-2, 2]');
+    expect(code).toContain('mode: surface | resolution: 64 | wireframe: on');
+  });
+
+  it('contour: диапазоны, разрешение, сетка и заголовок', () => {
+    const code = contourBlockToCode(
+      plotBlock({ kind: 'contour', plotGrid: false, plotTitle: 'Поле', plotResolution: 32 }),
+    );
+    expect(code).toContain('resolution: 32 | grid: off');
+    expect(code).toContain('title: Поле');
+  });
+
+  it('program: сигнатура экспорта, исходник и результат', () => {
+    const code = programBlockToCode(
+      plotBlock({
+        kind: 'program',
+        rawInput: 'x := 2\nx^3',
+        exportName: 'cube',
+        programParams: ['x'],
+        resultStr: '8',
+      }),
+    );
+    expect(code).toContain('cube(x) :=');
+    expect(code).toContain('x := 2\nx^3');
+    expect(code).toContain('результат: 8');
+  });
+
+  it('program без exportName подсказывает про локальный результат', () => {
+    const code = programBlockToCode(plotBlock({ kind: 'program', rawInput: '1+1' }), 'en');
+    expect(code).toContain('no exportName');
   });
 });
