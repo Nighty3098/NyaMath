@@ -846,6 +846,52 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               </div>
             )}
             <StaleChip id={block.id} />
+            {/* шаговый лог решателей (nlsolve/root/nint/…) — и при ошибке сходимости */}
+            {block.solverTrace && block.solverTrace.length > 0 && (
+              <div className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--input-bg)] px-1.5 py-1">
+                <div className="text-[10px] uppercase tracking-wider text-[var(--faint)]">
+                  {t('m.solveTrace')}
+                </div>
+                {block.solverTrace.map((line, k) => (
+                  <TraceLine key={k} line={line} prominent={k === 0} />
+                ))}
+              </div>
+            )}
+            {block.plotPreview && !block.error && (
+              <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+                {block.plotPreview.source === 'vector' && (
+                  <div className="mt-1">
+                    <MiniPlot sample={block.plotPreview} />
+                  </div>
+                )}
+                <div className="flex items-center gap-2 mt-1">
+                  <button
+                    type="button"
+                    className="ml-auto text-[11px] px-2 min-h-[28px] rounded-lg border border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--accent-line)] hover:text-[var(--ink)] cursor-pointer"
+                    title={t('m.expandTitle')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (block.plotPreview)
+                        addPlotBlock(
+                          block.x,
+                          block.y + 260,
+                          block.plotPreview.expr,
+                          block.plotPreview.source === 'vector'
+                            ? { plotTrace: 'arrow' }
+                            : undefined,
+                        );
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    {t('m.expandPlot')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {!editing && (
+          <>
             {block.comment && commentDraft === null && (
               <button
                 type="button"
@@ -911,49 +957,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                 </button>
               </div>
             )}
-            {/* шаговый лог решателей (nlsolve/root/nint/…) — и при ошибке сходимости */}
-            {block.solverTrace && block.solverTrace.length > 0 && (
-              <div className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--input-bg)] px-1.5 py-1">
-                <div className="text-[10px] uppercase tracking-wider text-[var(--faint)]">
-                  {t('m.solveTrace')}
-                </div>
-                {block.solverTrace.map((line, k) => (
-                  <TraceLine key={k} line={line} prominent={k === 0} />
-                ))}
-              </div>
-            )}
-            {block.plotPreview && !block.error && (
-              <div className="mt-1" onClick={(e) => e.stopPropagation()}>
-                {block.plotPreview.source === 'vector' && (
-                  <div className="mt-1">
-                    <MiniPlot sample={block.plotPreview} />
-                  </div>
-                )}
-                <div className="flex items-center gap-2 mt-1">
-                  <button
-                    type="button"
-                    className="ml-auto text-[11px] px-2 min-h-[28px] rounded-lg border border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--accent-line)] hover:text-[var(--ink)] cursor-pointer"
-                    title={t('m.expandTitle')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (block.plotPreview)
-                        addPlotBlock(
-                          block.x,
-                          block.y + 260,
-                          block.plotPreview.expr,
-                          block.plotPreview.source === 'vector'
-                            ? { plotTrace: 'arrow' }
-                            : undefined,
-                        );
-                    }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                  >
-                    {t('m.expandPlot')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          </>
         )}
       </div>
       {ctx &&
