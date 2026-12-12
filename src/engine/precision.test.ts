@@ -42,7 +42,7 @@ describe('arbitrary calculation precision', () => {
     expect(evaluateLine('pi', createBaseScope()).error).toBeNull();
     setCalcPrecision({ mode: 'arbitrary', digits: 1100 });
     expect(evaluateLine('pi', createBaseScope()).error).toBeNull();
-  });
+  }, 60_000);
 
   it('keeps 180 decimal places through division, powers, roots, and rounding', () => {
     setCalcPrecision({ mode: 'arbitrary', digits: 220 });

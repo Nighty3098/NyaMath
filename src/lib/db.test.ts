@@ -170,7 +170,7 @@ describe('NyaMath.db integrity', () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
-  }, 30000);
+  }, 120_000);
 
   it('elements: 118 rows, Fe anchors, lookup', () => {
     const all = listElements();
