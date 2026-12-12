@@ -817,7 +817,7 @@ export default function Canvas() {
           transformOrigin: '0 0',
         }}
       >
-        {pageMode && <PageOverlay blocks={list} view={view} size={size} />}
+        {pageMode && <PageOverlay view={view} size={size} />}
         {/* курсор-прицел */}
         <div
           className="absolute z-0 pointer-events-none print:hidden"
