@@ -691,11 +691,11 @@ const MX_GREEK_LETTERS: Record<string, string> = {
   α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', ζ: 'zeta',
   η: 'eta', θ: 'theta', ι: 'iota', κ: 'kappa', λ: 'lambda', μ: 'mu',
   ν: 'nu', ξ: 'xi', ο: 'omicron', ρ: 'rho', σ: 'sigma', ς: 'sigma',
-  υ: 'upsilon', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega',
+  τ: 'tau', υ: 'upsilon', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega',
   Α: 'Alpha', Β: 'Beta', Γ: 'Gamma', Δ: 'Delta', Ε: 'Epsilon', Ζ: 'Zeta',
   Η: 'Eta', Θ: 'Theta', Ι: 'Iota', Κ: 'Kappa', Λ: 'Lambda', Μ: 'Mu',
-  Ν: 'Nu', Ξ: 'Xi', Ο: 'Omicron', Ρ: 'Rho', Σ: 'Sigma', Υ: 'Upsilon',
-  Φ: 'Phi', Χ: 'Chi', Ψ: 'Psi', Ω: 'Omega',
+  Ν: 'Nu', Ξ: 'Xi', Ο: 'Omicron', Ρ: 'Rho', Σ: 'Sigma', Τ: 'Tau',
+  Υ: 'Upsilon', Φ: 'Phi', Χ: 'Chi', Ψ: 'Psi', Ω: 'Omega',
 };
 
 /** Кириллические имена из импортируемых листов (`длина` → `dlina`). */
@@ -731,6 +731,19 @@ function splitTopLevel(text: string, sep: string): string[] {
   }
   out.push(text.slice(start));
   return out;
+}
+
+/**
+ * Переименовать идентификатор вне строковых литералов.
+ * Нужно для `i`: в mathjs это мнимая единица, а Mathcad-циклы пишут `i := 0..N`.
+ */
+function renameIdent(src: string, from: string, to: string): string {
+  const safe = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(?<![\\p{L}\\p{N}_])${safe}(?![\\p{L}\\p{N}_])`, 'gu');
+  return src
+    .split(/("(?:[^"\\]|\\.)*")/)
+    .map((part, k) => (k % 2 ? part : part.replace(re, to)))
+    .join('');
 }
 
 /**
@@ -785,6 +798,40 @@ function mxShiftIndices(src: string): string {
     i = k;
   }
   return out;
+}
+
+/**
+ * Mathcad-присваивание элементу вектора `x[i] := …` в math-регионе → program-блок
+ * с циклом (в NyaMath элемент массива меняется только оператором программы).
+ * Конвертируем, когда индекс зависит ровно от одной переменной-вектора:
+ * `for k in i` + подстановка k вместо i в индексе и правой части.
+ */
+function convertIndexedAssignments(blocks: ImportBlock[]): void {
+  const vectorVars = new Set<string>();
+  for (const b of blocks) {
+    if (b.kind !== 'math') continue;
+    const m = /^([A-Za-z_]\w*)\s*:=\s*([\s\S]+)$/.exec(b.body.trim());
+    if (m && /(seq\(|\.\.|^\s*\[)/.test(m[2] ?? '')) vectorVars.add(m[1] as string);
+  }
+  const re = /^([A-Za-z_]\w*)\s*\[([^\]]+)\]\s*:=\s*([\s\S]+)$/;
+  for (const b of blocks) {
+    if (b.kind !== 'math') continue;
+    const m = re.exec(b.body.trim());
+    if (!m) continue;
+    const [, name, idx, rhs] = m as unknown as [string, string, string, string];
+    const idents = [...new Set(idx.match(/[A-Za-z_]\w*/g) ?? [])].filter((v) =>
+      vectorVars.has(v),
+    );
+    if (idents.length !== 1) continue;
+    const loopVar = idents[0] as string;
+    const alias = `k_${loopVar}`;
+    const ident = new RegExp(`(?<![\\p{L}\\p{N}_])${loopVar}(?![\\p{L}\\p{N}_])`, 'gu');
+    b.kind = 'program';
+    // exportName + return: результат программы (вектор) должен попасть в scope
+    // листа, иначе следующие блоки не увидят массив.
+    b.exportName = name;
+    b.body = `for ${alias} in ${loopVar}\n${name}[${idx.replace(ident, alias)}] := ${rhs.replace(ident, alias)}\nend\nreturn ${name}`;
+  }
 }
 
 /** `<ml:range>` → `seq(start, end)` или `seq(start, end, step)` (все аргументы — выражения). */
@@ -1243,12 +1290,37 @@ export function parseXmcd(xml: string): ImportResult {
   if (skipped) notes.push(`пропущено регионов Mathcad: ${skipped} (графики/картинки/пустые)`);
   // Mathcad ORIGIN=0 → mathjs accessor 1-based; `j` — мнимая единица в NyaMath,
   // поэтому цикловую переменную `j` из Mathcad-программ переименовываем.
+  // `i` в mathjs тоже мнимая единица: если лист её определяет (обычно цикл),
+  // переименовываем i → iLoop по всему документу до сдвига индексов.
+  const definesI = blocks.some(
+    (b) => b.kind !== 'text' && /(^|[^\p{L}\p{N}_])i\s*:=/u.test(b.body),
+  );
+  if (definesI) {
+    for (const b of blocks) {
+      if (b.kind === 'text') continue;
+      // numsum/numprod принимают имя переменной строкой: "i" → "iLoop",
+      // иначе внутри суммы снова мнимая единица.
+      b.body = b.body.replace(
+        /num(sum|prod)\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"i"/g,
+        (_m, fn: string, inner: string) =>
+          `num${fn}("${renameIdent(inner, 'i', 'iLoop')}", "iLoop"`,
+      );
+      b.body = renameIdent(b.body, 'i', 'iLoop');
+    }
+  }
   for (const b of blocks) {
     if (b.kind === 'text') continue;
     b.body = mxShiftIndices(b.body);
     if (b.kind === 'program' && /\bfor\s+j\s+in\b/.test(b.body)) {
       b.body = b.body.replace(/\bj\b/g, 'jLoop');
     }
+  }
+  convertIndexedAssignments(blocks);
+  // Пустые/заготовочные регионы (`→`, `=`) не считаем: иначе символьный движок
+  // получает пустое выражение и падает.
+  for (let k = blocks.length - 1; k >= 0; k--) {
+    const b = blocks[k] as ImportBlock;
+    if (b.kind !== 'text' && /^[=→\s]*$/.test(b.body)) blocks.splice(k, 1);
   }
   noteUnsupportedFunctions(blocks, notes);
   return { blocks, notes, format: 'xmcd' };

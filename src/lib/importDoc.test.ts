@@ -563,3 +563,67 @@ describe('importDoc: Prime .mcdx', () => {
     expect(r.notes.some((n) => n.includes('XAML'))).toBe(true);
   });
 });
+
+describe('importDoc: Mathcad → NyaMath совместимость', () => {
+  const sheet = (regions: string): string =>
+    `<worksheet xmlns="http://schemas.mathsoft.com/worksheet30" xmlns:ml="http://schemas.mathsoft.com/math30"><regions>${regions}</regions></worksheet>`;
+  const region = (top: number, math: string): string =>
+    `<region left="10" top="${top}"><math>${math}</math></region>`;
+
+  it('i-цикл переименовывается в iLoop (mathjs i — мнимая единица)', () => {
+    const r = parseXmcd(
+      sheet(
+        region(
+          10,
+          '<ml:define><ml:id>i</ml:id><ml:range><ml:real>0</ml:real><ml:real>3</ml:real></ml:range></ml:define>',
+        ) + region(80, '<ml:eval><ml:id>i</ml:id></ml:eval>'),
+      ),
+    );
+    expect(r.blocks.map((b) => b.body)).toEqual(['iLoop := seq(0, 3)', 'iLoop =']);
+  });
+
+  it('греческая Τ (Tau) не остаётся недопустимым идентификатором', () => {
+    const r = parseXmcd(
+      sheet(region(10, '<ml:define><ml:id>Τ</ml:id><ml:real>0.75</ml:real></ml:define>')),
+    );
+    expect(r.blocks[0]!.body).toBe('Tau := 0.75');
+  });
+
+  it('присваивание элементу вектора → program-блок с циклом', () => {
+    const r = parseXmcd(
+      sheet(
+        region(
+          10,
+          '<ml:define><ml:id>i</ml:id><ml:range><ml:real>0</ml:real><ml:real>3</ml:real></ml:range></ml:define>',
+        ) +
+          region(
+            80,
+            '<ml:define><ml:apply><ml:indexer/><ml:id>P</ml:id><ml:id>i</ml:id></ml:apply><ml:real>5</ml:real></ml:define>',
+          ),
+      ),
+    );
+    const prog = r.blocks.find((b) => b.kind === 'program');
+    expect(prog?.exportName).toBe('P');
+    expect(prog?.body).toContain('for k_iLoop in iLoop');
+    expect(prog?.body).toContain('P[(k_iLoop) + 1] := 5');
+    expect(prog?.body).toContain('return P');
+  });
+
+  it('numsum с i переписывается на iLoop и внутри строки-выражения', () => {
+    const r = parseXmcd(
+      sheet(
+        region(
+          10,
+          '<ml:define><ml:id>i</ml:id><ml:range><ml:real>0</ml:real><ml:real>3</ml:real></ml:range></ml:define>',
+        ) +
+          region(
+            80,
+            '<ml:eval><ml:apply><ml:id>numsum</ml:id><ml:str>i^2</ml:str><ml:str>i</ml:str><ml:real>0</ml:real><ml:real>3</ml:real></ml:apply></ml:eval>',
+          ),
+      ),
+    );
+    const sum = r.blocks.find((b) => b.body.includes('numsum'));
+    expect(sum?.body).toContain('"iLoop^2"');
+    expect(sum?.body).toContain('"iLoop"');
+  });
+});
