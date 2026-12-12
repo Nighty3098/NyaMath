@@ -54,6 +54,130 @@ export type { Scope } from './core';
 export type { CalculationPrecision, CalculationPrecisionMode } from './precision';
 
 export const math: MathJsInstance = create(all, {});
+
+/* ---------------- Mathcad-индексация и ORIGIN ---------------- */
+
+export type Origin = 0 | 1;
+
+/** ORIGIN листа: 0 или 1 (по умолчанию 1, как исторически в NyaMath). */
+let origin: Origin = 1;
+
+export function getOrigin(): Origin {
+  return origin;
+}
+
+/**
+ * Сменить ORIGIN. Кэши разбора зависят от индексации, поэтому чистим их:
+ * иначе `A[0]` вернул бы старое значение из кэша compiledPre.
+ */
+export function setOrigin(o: Origin): void {
+  const next: Origin = o === 0 ? 0 : 1;
+  if (next === origin) return;
+  origin = next;
+  compiledPreCache.clear();
+  plotExprCache.clear();
+  depsCache.clear();
+  latexCache.clear();
+}
+
+/** mathjs-индекс (0-based для subset) из пользовательского с учётом ORIGIN. */
+function shiftedIndex(raw: unknown): number | number[] | string {
+  if (typeof raw === 'number') return raw - origin;
+  if (Array.isArray(raw)) return raw.flat(Infinity).map((v) => Number(v) - origin);
+  if (raw && typeof raw === 'object') {
+    if ((raw as { isRange?: boolean }).isRange) {
+      const out: number[] = [];
+      for (const v of raw as unknown as Iterable<number>) out.push(v - origin);
+      return out;
+    }
+    if ('toArray' in raw) {
+      const a = (raw as { toArray: () => unknown }).toArray();
+      if (Array.isArray(a)) return a.flat(Infinity).map((v) => Number(v) - origin);
+    }
+  }
+  return String(raw);
+}
+
+/**
+ * Mathcad-семантика индексов: один индекс у вектора-столбца/строки даёт
+ * элемент (mathjs на 2D-матрице вернул бы подматрицу или ошибку), у матрицы —
+ * строку; два индекса — обычный subset. Плюс сдвиг на ORIGIN.
+ */
+export function mcIndex(value: unknown, ...dims: unknown[]): unknown {
+  const parts = dims.map(shiftedIndex);
+  if (parts.some((p) => typeof p === 'string')) {
+    return (value as Record<string, unknown>)[parts[0] as string];
+  }
+  let size: number[] = [];
+  try {
+    size = math.size(value as never) as number[];
+  } catch {
+    size = [];
+  }
+  if (parts.length === 1 && size.length === 2) {
+    const [rows, cols] = size as [number, number];
+    const p = parts[0];
+    if (typeof p === 'number') {
+      if (cols === 1) return math.subset(value as never, math.index(p, 0));
+      if (rows === 1) return math.subset(value as never, math.index(0, p));
+      return math.row(value as never, p);
+    }
+    // Диапазон/список индексов: Mathcad возвращает вектор, а не матрицу-столбец.
+    if (Array.isArray(p)) {
+      const col = (v: unknown): unknown => {
+        try {
+          const m = v as { isMatrix?: boolean; size?: () => number[]; toArray?: () => unknown[][] };
+          const s = m.size?.() ?? [];
+          if (m.isMatrix && s.length === 2 && s[1] === 1) {
+            return (m.toArray?.() ?? []).map((row) => row[0]);
+          }
+        } catch {
+          /* оставляем как есть */
+        }
+        return v;
+      };
+      if (cols === 1) return col(math.subset(value as never, math.index(p, 0)));
+      if (rows === 1) return math.subset(value as never, math.index(0, p));
+      return math.subset(value as never, math.index(p, [...Array(cols).keys()]));
+    }
+  }
+  const index = math.index(...(parts as never[]));
+  return math.subset(value as never, index);
+}
+
+/**
+ * Переписать все AccessorNode (`A[i]`, `M[i, j]`) в вызов `mcIndex(...)`.
+ * Делается один раз при разборе выражения; компилятор mathjs дальше работает
+ * как обычно. Так индексация везде одна: лист, программы, графики, MCP.
+ */
+function rewriteIndexing(node: MathNode): MathNode {
+  const FunctionNode = (
+    math as unknown as {
+      FunctionNode: new (fn: MathNode, args: MathNode[]) => MathNode;
+    }
+  ).FunctionNode;
+  const SymbolNode = (math as unknown as { SymbolNode: new (name: string) => MathNode }).SymbolNode;
+  // Сначала дети, потом узел: вложенный `M[2][1]` должен стать
+  // `mcIndex(mcIndex(M, 2), 1)`, а не `mcIndex(M[2], 1)`.
+  const mapped = (node as MathNode & { map: (cb: (child: MathNode) => MathNode) => MathNode }).map(
+    (child) => rewriteIndexing(child),
+  );
+  const acc = mapped as unknown as {
+    isAccessorNode?: boolean;
+    object?: MathNode;
+    index?: { dimensions?: MathNode[] };
+  };
+  if (!acc.isAccessorNode || !acc.object || !acc.index?.dimensions?.length) return mapped;
+  return new FunctionNode(new SymbolNode('mcIndex'), [acc.object, ...acc.index.dimensions]);
+}
+
+const nativeParse = math.parse.bind(math) as typeof math.parse;
+(math as unknown as { parse: typeof math.parse }).parse = ((expr: string, options?: unknown) =>
+  rewriteIndexing(
+    options === undefined ? nativeParse(expr) : nativeParse(expr, options as never),
+  )) as typeof math.parse;
+
+math.import({ mcIndex }, { override: true });
 const nativeMathFns = math as unknown as Record<string, (...args: unknown[]) => unknown>;
 const nativeLog = nativeMathFns['log'];
 const nativeLog10 = nativeMathFns['log10'];
@@ -630,6 +754,8 @@ export function createBaseScope(): Scope {
     // Мнимая единица под двумя именами
     i: math.complex(0, 1),
     j: math.complex(0, 1),
+    // Mathcad-индексация (ORIGIN, векторы) для всех вычислений
+    mcIndex,
     ...(calcPrecision.mode === 'arbitrary'
       ? {
           pi: getArbitraryPi(),

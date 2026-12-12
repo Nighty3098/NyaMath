@@ -8,6 +8,7 @@ import {
   type CalculationPrecision,
   type ComplexFmt,
   type NumFmt,
+  type Origin,
   type Scope,
   type UnitSys,
 } from './mathEngine';
@@ -341,6 +342,8 @@ export interface WorkerReq {
   angleMode?: AngleMode;
   /** Арифметический режим и значащие цифры для BigNumber. */
   calcPrecision?: CalculationPrecision;
+  /** ORIGIN индексации (0/1). */
+  origin?: Origin;
   blocks: SlimBlock[];
   /** Calculate Now: только эти + upstream (пусто/нет = полный пересчёт) */
   only?: string[];

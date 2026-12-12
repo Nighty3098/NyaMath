@@ -181,6 +181,8 @@ export default function MenuBar({
   const setPageMode = useCanvasStore((s) => s.setPageMode);
   const inspectorOpen = useCanvasStore((s) => s.inspectorOpen);
   const setInspectorOpen = useCanvasStore((s) => s.setInspectorOpen);
+  const origin = useCanvasStore((s) => s.origin);
+  const setOrigin = useCanvasStore((s) => s.setOrigin);
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
@@ -707,6 +709,25 @@ export default function MenuBar({
           label: t('menu.inspector'),
           checked: inspectorOpen,
           action: run(() => setInspectorOpen(!inspectorOpen)),
+        },
+        {
+          id: 'origin-sub',
+          icon: <IFx />,
+          label: t('menu.origin'),
+          children: [
+            {
+              id: 'origin-0',
+              label: t('menu.origin0'),
+              checked: origin === 0,
+              action: run(() => setOrigin(0)),
+            },
+            {
+              id: 'origin-1',
+              label: t('menu.origin1'),
+              checked: origin === 1,
+              action: run(() => setOrigin(1)),
+            },
+          ],
         },
         {
           id: 'fmt-sub',

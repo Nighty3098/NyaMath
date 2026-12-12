@@ -2,10 +2,12 @@ import { recalculateAllAsync, setLastScope, type MathBlockData } from '../engine
 import type { Scope } from '../engine/mathEngine';
 import {
   setCalcPrecision,
+  setOrigin,
   type AngleMode,
   type CalculationPrecision,
   type ComplexFmt,
   type NumFmt,
+  type Origin,
   type UnitSys,
 } from '../engine/mathEngine';
 import {
@@ -58,6 +60,8 @@ export interface RecalcJobOpts {
   /** Режим углов тригонометрии (по умолчанию — из модуля движка). */
   angleMode?: AngleMode;
   calcPrecision?: CalculationPrecision;
+  /** ORIGIN индексации (0/1, по умолчанию из модуля движка). */
+  origin?: Origin;
   timeoutMs?: number;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
@@ -137,6 +141,7 @@ async function fallbackMain(
   timeoutMs: number,
 ): Promise<RecalcJobOutcome> {
   if (opts.calcPrecision) setCalcPrecision(opts.calcPrecision);
+  setOrigin(opts.origin ?? 1);
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
@@ -228,6 +233,7 @@ export async function recalcInWorker(
   const timeoutMs = opts.timeoutMs ?? RECALC_TIMEOUT_MS;
   if (opts.signal?.aborted) return { status: 'cancelled' };
   if (opts.calcPrecision) setCalcPrecision(opts.calcPrecision);
+  setOrigin(opts.origin ?? 1);
   if (!worker) worker = createWorker();
   if (!worker) return fallbackMain(blocks, opts, timeoutMs);
   // настоящий воркер (не тестовая подмена): сначала снапшот БД, иначе движок
@@ -252,6 +258,7 @@ export async function recalcInWorker(
     complexFmt: opts.complexFmt,
     angleMode: opts.angleMode,
     calcPrecision: opts.calcPrecision,
+    origin: opts.origin,
     blocks: slim,
     only: opts.only,
   };

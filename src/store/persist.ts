@@ -13,6 +13,8 @@ import {
   setComplexFmt as setEngineComplexFmt,
   setAngleMode as setEngineAngleMode,
   setCalcPrecision as setEngineCalcPrecision,
+  setOrigin as setEngineOrigin,
+  type Origin,
   type AngleMode,
   type CalculationPrecision,
   type ComplexFmt,
@@ -30,6 +32,7 @@ const GRID_KEY_LEGACY = 'wengineering-show-grid';
 const GRID_SIZE_KEY = 'nyamath-grid-size';
 const PAGE_MODE_KEY = 'nyamath-page-mode';
 const INSPECTOR_KEY = 'nyamath-inspector';
+const ORIGIN_KEY = 'nyamath-origin';
 const ELEM_OPEN_KEY = 'nyamath-elem-open';
 const NUMFMT_KEY = 'nyamath-num-fmt';
 const UNITSYS_KEY = 'nyamath-unit-sys';
@@ -112,6 +115,26 @@ export function loadInspector(): boolean {
 export function saveInspector(v: boolean): void {
   try {
     localStorage.setItem(INSPECTOR_KEY, v ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
+/** ORIGIN индексации (0/1). При загрузке сразу применяется к движку. */
+export function loadOrigin(): Origin {
+  try {
+    const raw = localStorage.getItem(ORIGIN_KEY);
+    const o: Origin = raw === '0' ? 0 : 1;
+    setEngineOrigin(o);
+    return o;
+  } catch {
+    return 1;
+  }
+}
+
+export function saveOrigin(v: Origin): void {
+  try {
+    localStorage.setItem(ORIGIN_KEY, String(v));
   } catch {
     /* ignore */
   }

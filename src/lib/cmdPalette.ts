@@ -28,6 +28,8 @@ export type CmdId =
   | 'pages'
   | 'inspector'
   | 'reference'
+  | 'origin-0'
+  | 'origin-1'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -153,6 +155,18 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Справочник функций и шаблонов',
     en: 'Function and template reference',
     keywords: ['reference', 'help', 'справка', 'справочник', 'функции', 'шаблоны', 'functions'],
+  },
+  {
+    id: 'origin-0',
+    ru: 'ORIGIN = 0',
+    en: 'ORIGIN = 0',
+    keywords: ['origin', 'index', 'индекс', 'нумерация', 'с нуля'],
+  },
+  {
+    id: 'origin-1',
+    ru: 'ORIGIN = 1',
+    en: 'ORIGIN = 1',
+    keywords: ['origin', 'index', 'индекс', 'нумерация'],
   },
   {
     id: 'report-preview',

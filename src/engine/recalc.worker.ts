@@ -23,6 +23,7 @@ type Engine = {
   setComplexFmt: typeof import('./mathEngine').setComplexFmt;
   setAngleMode: typeof import('./mathEngine').setAngleMode;
   setCalcPrecision: typeof import('./mathEngine').setCalcPrecision;
+  setOrigin: typeof import('./mathEngine').setOrigin;
 };
 let enginePromise: Promise<Engine> | null = null;
 function ensureEngine(): Promise<Engine> {
@@ -39,6 +40,7 @@ function ensureEngine(): Promise<Engine> {
       setComplexFmt: me.setComplexFmt,
       setAngleMode: me.setAngleMode,
       setCalcPrecision: me.setCalcPrecision,
+      setOrigin: me.setOrigin,
     }));
   }
   return enginePromise;
@@ -95,12 +97,14 @@ export async function runWorkerJob(
       setComplexFmt,
       setAngleMode,
       setCalcPrecision,
+      setOrigin,
     } = await ensureEngine();
     setNumFmt(req.fmt ?? { mode: 'auto', digits: 6 });
     setUnitSys(req.unitSys ?? 'none');
     setComplexFmt(req.complexFmt ?? 'rect');
     setAngleMode(req.angleMode ?? 'rad');
     setCalcPrecision(req.calcPrecision ?? { mode: 'standard', digits: 50 });
+    setOrigin(req.origin ?? 1);
     const list = req.blocks.map(toFull);
     const outcome = await recalculateAllAsync(
       list,

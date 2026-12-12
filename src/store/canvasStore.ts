@@ -19,6 +19,8 @@ import {
   setComplexFmt as setEngineComplexFmt,
   setAngleMode as setEngineAngleMode,
   setCalcPrecision as setEngineCalcPrecision,
+  setOrigin as setEngineOrigin,
+  type Origin,
   type NumFmt,
   type NumFmtMode,
   type UnitSys,
@@ -38,6 +40,7 @@ import {
   loadNumFmt,
   loadPageMode,
   loadInspector,
+  loadOrigin,
   loadUnitSys,
   saveAngleMode,
   loadCalcPrecision,
@@ -49,6 +52,7 @@ import {
   saveNumFmt,
   savePageMode,
   saveInspector,
+  saveOrigin,
   saveUnitSys,
 } from './persist';
 import { engineMismatch, parseDocFile } from '../lib/docFile';
@@ -77,6 +81,9 @@ export interface CanvasState {
   inspectorOpen: boolean;
   setInspectorOpen: (v: boolean) => void;
   toggleInspector: () => void;
+  /** ORIGIN индексации листа: 0 или 1. */
+  origin: Origin;
+  setOrigin: (o: Origin) => void;
   /** Встроенный справочник функций/формул/шаблонов. */
   referenceOpen: boolean;
   setReferenceOpen: (v: boolean) => void;
@@ -784,6 +791,7 @@ async function runRecalcJob(only?: Set<string>): Promise<void> {
         complexFmt: st0.complexFmt,
         angleMode: st0.angleMode,
         calcPrecision: st0.calcPrecision,
+        origin: st0.origin,
         timeoutMs: RECALC_TIMEOUT_MS,
         signal: ctrl.signal,
         only: attemptOnly ? [...attemptOnly] : undefined,
@@ -895,6 +903,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   showGrid: loadGrid(),
   pageMode: loadPageMode(),
   inspectorOpen: loadInspector(),
+  origin: loadOrigin(),
   referenceOpen: false,
   gridSize: loadGridSize(),
   theme: loadTheme(),
@@ -1687,6 +1696,15 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
       saveInspector(inspectorOpen);
       return { inspectorOpen };
     }),
+
+  setOrigin: (o) => {
+    const origin: Origin = o === 0 ? 0 : 1;
+    if (get().origin === origin) return;
+    saveOrigin(origin);
+    setEngineOrigin(origin);
+    set({ origin });
+    scheduleRecalcAsync(60);
+  },
 
   setReferenceOpen: (v) => {
     if (get().referenceOpen !== v) set({ referenceOpen: v });
