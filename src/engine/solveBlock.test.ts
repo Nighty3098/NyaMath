@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { blockDefs, recalculateAll, type MathBlockData } from './dependencies';
+import { parseSolveBlock } from './solveBlock';
+
+function block(id: string, y: number, rawInput: string): MathBlockData {
+  return {
+    id,
+    x: 80,
+    y,
+    rawInput,
+    displayLatex: '',
+    resultStr: '',
+    resultLatex: '',
+    resultValue: null,
+    error: null,
+    dependencies: [],
+    definedVar: null,
+    isOutput: false,
+    kind: 'math',
+    plotPreview: null,
+  };
+}
+
+function sheet(lines: string[]) {
+  return recalculateAll(lines.map((raw, k) => block(`b${k}`, k * 64, raw)));
+}
+
+/** Прелюдия отдельными блоками + один многострочный solve-блок. */
+function solveSheet(prelude: string[], solve: string) {
+  return sheet([...prelude, solve]);
+}
+
+describe('solve blocks: разбор', () => {
+  it('Find с ограничениями', () => {
+    const pb = parseSolveBlock('Given\nx^2 + y^2 = 4\nx - y = 1\nFind(x, y)');
+    expect(pb).toMatchObject({ kind: 'find', vars: ['x', 'y'] });
+    expect(pb?.constraints).toHaveLength(2);
+  });
+
+  it('Minimize: цель и переменные', () => {
+    const pb = parseSolveBlock('Given\nx + y = 3\nMinimize(x^2 + y^2, x, y)');
+    expect(pb).toMatchObject({ kind: 'minimize', objective: 'x^2 + y^2', vars: ['x', 'y'] });
+  });
+
+  it('Odesolve с присваиванием', () => {
+    const pb = parseSolveBlock("Given\ny' = 1\ny(0) = 1\ny := Odesolve(t, 5)");
+    expect(pb).toMatchObject({ kind: 'odesolve', vars: ['y'], odeVar: 't', odeEnd: '5' });
+  });
+
+  it('обычная формула → null', () => {
+    expect(parseSolveBlock('x := 5')).toBeNull();
+    expect(parseSolveBlock('Givenness := 1')).toBeNull();
+  });
+});
+
+describe('solve blocks: расчёт', () => {
+  it('Find решает систему', () => {
+    const res = solveSheet(['x := 1', 'y := 1'], 'Given\nx^2 + y^2 = 4\nx - y = 1\nFind(x, y)');
+    const x = res.scope.x as number;
+    const y = res.scope.y as number;
+    console.log('FD', res.blocks['b2']?.error, res.blocks['b2']?.resultStr, x, y);
+    expect(x - y).toBeCloseTo(1, 6);
+    expect(x * x + y * y).toBeCloseTo(4, 6);
+  });
+
+  it('Minimize находит минимум', () => {
+    const res = solveSheet(['x := 0', 'y := 0'], 'Given\nMinimize((x - 2)^2 + (y + 1)^2, x, y)');
+    console.log(
+      'MD',
+      res.blocks['b2']?.error,
+      res.blocks['b2']?.resultStr,
+      res.scope.x,
+      res.scope.y,
+    );
+    expect(res.scope.x as number).toBeCloseTo(2, 3);
+    expect(res.scope.y as number).toBeCloseTo(-1, 3);
+  });
+
+  it('неравенства как ограничения', () => {
+    const res = solveSheet(
+      ['x := 0', 'y := 0'],
+      'Given\nx + y <= 2\nx >= 1\ny >= 1\nMinimize(x + y, x, y)',
+    );
+    const x = res.scope.x as number;
+    const y = res.scope.y as number;
+    expect(x).toBeGreaterThanOrEqual(1 - 1e-6);
+    expect(y).toBeGreaterThanOrEqual(1 - 1e-6);
+    expect(x + y).toBeLessThanOrEqual(2 + 1e-6);
+  });
+
+  it('solve-блок определяет все переменные для порядка блоков', () => {
+    const b = block('s', 0, 'Given\nx + y = 3\nFind(x, y)');
+    expect(blockDefs(b)).toEqual(['x', 'y']);
+  });
+
+  it('Odesolve честно сообщает, что не поддержан', () => {
+    const res = solveSheet(['y := 1'], "Given\ny' = 1\ny(0) = 1\ny := Odesolve(t, 5)");
+    expect(res.blocks['b1']?.error).toContain('Odesolve');
+  });
+});

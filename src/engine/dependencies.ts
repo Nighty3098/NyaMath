@@ -37,6 +37,7 @@ import {
   type SimSolver,
   type SimMode,
 } from './simEngine';
+import { parseSolveBlock, runSolveBlock, solveBlockDependencies } from './solveBlock';
 import { t } from '../i18n';
 
 /** Режим видимости блока в отчёте. Вынесен сюда, чтобы его видели движок, стор и экспорт. */
@@ -336,6 +337,10 @@ export function blockDefs(b: MathBlockData): string[] {
 }
 
 function computeBlockDeps(b: MathBlockData): string[] {
+  if (b.kind === 'math') {
+    const solve = parseSolveBlock(b.rawInput);
+    if (solve) return solveBlockDependencies(solve);
+  }
   if (b.kind === 'program') {
     try {
       return analyzeProgram(b.rawInput, new Set(b.programParams ?? [])).dependencies;
@@ -368,6 +373,10 @@ function computeBlockDeps(b: MathBlockData): string[] {
 }
 
 function computeBlockDefs(b: MathBlockData): string[] {
+  if (b.kind === 'math') {
+    const solve = parseSolveBlock(b.rawInput);
+    if (solve) return solve.vars.filter(isValidVarName);
+  }
   if (b.kind === 'program') {
     return b.exportName && isValidVarName(b.exportName) ? [b.exportName] : [];
   }
@@ -1048,6 +1057,36 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
       cur.solverTrace = sst.length ? sst : null;
     }
     cur.displayLatex = '';
+    snapBlock(cur, key);
+    return;
+  }
+
+  // ---------- solve-блок Mathcad: Given … Find/Minerr/Minimize ----------
+  const solve = parseSolveBlock(b.rawInput);
+  if (solve) {
+    resetSolverTrace(scope);
+    const outcome = runSolveBlock(solve, scope);
+    const st = takeSolverTrace(scope);
+    cur.solverTrace = st.length ? st : null;
+    cur.dependencies = outcome.dependencies;
+    cur.isOutput = true;
+    cur.displayLatex = '';
+    cur.plotPreview = null;
+    cur.programTrace = null;
+    cur.definedVar = solve.vars.length === 1 ? solve.vars[0] : null;
+    if (outcome.error) {
+      cur.error = outcome.error;
+      cur.resultStr = '';
+      cur.resultLatex = '';
+      cur.resultValue = null;
+      cur.resultTable = null;
+    } else {
+      cur.error = null;
+      cur.resultValue = outcome.result;
+      cur.resultStr = outcome.resultStr;
+      cur.resultLatex = valueToLatex(outcome.result);
+      cur.resultTable = valueToTable(outcome.result);
+    }
     snapBlock(cur, key);
     return;
   }
