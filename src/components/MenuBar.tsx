@@ -6,6 +6,7 @@ import { saveDocument } from '../lib/saveDocument';
 import { printDocument } from '../lib/print';
 import { downloadLatexReport, downloadMarkdown } from '../lib/report';
 import { downloadDocx } from '../lib/docxExport';
+import { downloadMcdx } from '../lib/mcdxExport';
 import { downloadScopeCsv, parseTable } from '../lib/tableIO';
 import { downloadScopeXlsx } from '../lib/xlsxExport';
 import { formatSnapTime, readSnapshots } from '../lib/snapshots';
@@ -546,6 +547,12 @@ export default function MenuBar({
           icon: <ICopy />,
           label: t('menu.exportDoc'),
           action: run(() => downloadDocx(blocks, lang)),
+        },
+        {
+          id: 'export-mcdx',
+          icon: <ICopy />,
+          label: t('menu.exportMcdx'),
+          action: run(() => downloadMcdx(blocks)),
         },
         { sep: true },
         {
