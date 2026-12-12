@@ -61,6 +61,7 @@ const KIND_ICON: Record<MathBlockData['kind'], () => React.JSX.Element> = {
 const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   'ins-math': IFormula,
   'ins-text': IChip,
+  'ins-toc': IChip,
   'ins-plot': IPlot,
   'ins-contour': IContour,
   'ins-3d': IPlot3d,
@@ -97,6 +98,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'ins-text':
       put((x, y) => st.addTextBlock(x, y));
+      break;
+    case 'ins-toc':
+      put((x, y) => st.addTocBlock(x, y));
       break;
     case 'ins-plot':
       put((x, y) => st.addPlotBlock(x, y));

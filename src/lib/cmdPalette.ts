@@ -10,6 +10,7 @@ import { fuzzyScore } from './assistant';
 export type CmdId =
   | 'ins-math'
   | 'ins-text'
+  | 'ins-toc'
   | 'ins-plot'
   | 'ins-contour'
   | 'ins-3d'
@@ -47,6 +48,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Новый текстовый блок',
     en: 'New text block',
     keywords: ['text', 'текст', 'заголовок', 'heading'],
+  },
+  {
+    id: 'ins-toc',
+    ru: 'Оглавление',
+    en: 'Table of contents',
+    keywords: ['toc', 'contents', 'оглавление', 'содержание', 'раздел'],
   },
   {
     id: 'ins-plot',

@@ -10,6 +10,13 @@ import type { MathBlockData } from '../engine/dependencies';
 import { isReportVisible, visibilityOf } from './blocks';
 import { downloadBlob } from './exportFiles';
 import { mathToOmml, xmlEscape } from './omml';
+import {
+  buildOutline,
+  headingOf,
+  isTocText,
+  renderRefText,
+  type OutlineEntry,
+} from './toc';
 import { zipStore } from './zipWrite';
 
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -71,13 +78,46 @@ function mathPara(b: MathBlockData): string {
   return para(`${formula}${tail}`);
 }
 
-function blockParagraphs(b: MathBlockData, lang: 'ru' | 'en'): string[] {
+function blockParagraphs(
+  b: MathBlockData,
+  lang: 'ru' | 'en',
+  outline: OutlineEntry[],
+  links: Map<string, { anchor: string; bookmarkId: number }>,
+): string[] {
   const L = lang === 'ru';
   const vis = visibilityOf(b);
   switch (b.kind) {
     case 'text': {
+      if (isTocText(b.rawInput)) {
+        if (!outline.length) {
+          return [
+            para(
+              run(L ? 'Оглавление пусто: добавьте заголовки #, ##, ###' : 'Contents is empty: add #, ##, ### headings', {
+                italic: true,
+                color: '595959',
+              }),
+            ),
+          ];
+        }
+        return outline.map((e) => {
+          const link = links.get(e.id);
+          const label = `${'    '.repeat(e.level - 1)}${e.number} ${e.title}`;
+          const r = run(label);
+          return para(link ? `<w:hyperlink w:anchor="${link.anchor}">${r}</w:hyperlink>` : r);
+        });
+      }
+      const h = headingOf(b.rawInput);
+      if (h) {
+        const link = links.get(b.id);
+        const size = h.level === 1 ? 30 : h.level === 2 ? 26 : 24;
+        const start = link
+          ? `<w:bookmarkStart w:id="${link.bookmarkId}" w:name="${link.anchor}"/>`
+          : '';
+        const end = link ? `<w:bookmarkEnd w:id="${link.bookmarkId}"/>` : '';
+        return [para(`${start}${run(renderRefText(h.title, outline), { bold: true, size })}${end}`)];
+      }
       const c = commentText(b.rawInput);
-      return c ? [para(run(c.slice(0, 300), { bold: true, size: 28 }))] : [];
+      return c ? [para(run(renderRefText(c, outline)))] : [];
     }
     case 'math':
       return [mathPara(b)];
@@ -129,7 +169,11 @@ function documentXml(blocks: Record<string, MathBlockData>, lang: 'ru' | 'en'): 
     para(run(title, { bold: true, size: 36 })),
     para(run(date, { color: '595959', size: 20 })),
   ];
-  for (const b of sortedBlocks(blocks)) body.push(...blockParagraphs(b, lang));
+  const outline = buildOutline(blocks);
+  const links = new Map(
+    outline.map((e, i) => [e.id, { anchor: `_Toc_${900001 + i}`, bookmarkId: 900001 + i }]),
+  );
+  for (const b of sortedBlocks(blocks)) body.push(...blockParagraphs(b, lang, outline, links));
   return [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     `<w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}" xmlns:r="${R_NS}">`,

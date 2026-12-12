@@ -13,6 +13,7 @@ import { hoverNameOf, isVarRelated } from '../lib/varHighlight';
 import { expandSelection, insertSnippet, skipCloser, wrapSelection } from '../lib/mathEdit';
 import { lookupFuncDoc, wordAt } from '../lib/funcDoc';
 import AssistantPopup from './AssistantPopup';
+import RichText from './RichText';
 import {
   ASSIST_ALL_LIMIT,
   ASSIST_LIMIT,
@@ -687,7 +688,15 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
             onClick={onBodyClick}
             title={t('ui.editHint')}
           >
-            {comment || <span className="text-[var(--faint)]">{t('m.commentPh')}</span>}
+            {comment ? (
+              /\[\[[^\]]+\]\]/.test(comment) ? (
+                <RichText raw={comment} />
+              ) : (
+                comment
+              )
+            ) : (
+              <span className="text-[var(--faint)]">{t('m.commentPh')}</span>
+            )}
           </div>
         ) : (
           <div className="cursor-text" onClick={onBodyClick} title={t('ui.editHint')}>

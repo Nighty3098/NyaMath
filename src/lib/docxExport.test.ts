@@ -30,7 +30,9 @@ function block(
 
 function doc(): Record<string, MathBlockData> {
   return {
-    t: block('text', 10, { rawInput: '// Раздел отчёта' }),
+    toc: block('text', 5, { rawInput: '[[toc]]' }),
+    t: block('text', 10, { rawInput: '# Раздел отчёта' }),
+    ref: block('text', 15, { rawInput: '// См. [[#Раздел отчёта]]' }),
     m: block('math', 20, {
       rawInput: 'x := 5',
       resultStr: '5',
@@ -66,6 +68,15 @@ describe('docxExport', () => {
     expect(xml).toContain('Раздел отчёта');
     expect(xml).toContain('Рисунок');
     expect(xml).toContain('w:pgSz w:w="11906"');
+  });
+
+  it('оглавление кликабельно: закладки у заголовков и гиперссылки', () => {
+    const xml = docxParts(doc(), 'ru')['word/document.xml'] as string;
+    expect(xml).toContain('<w:bookmarkStart w:id="900001" w:name="_Toc_900001"/>');
+    expect(xml).toContain('<w:hyperlink w:anchor="_Toc_900001">');
+    expect(xml).toContain('1 Раздел отчёта');
+    // перекрёстная ссылка развёрнута в §номер заголовок
+    expect(xml).toContain('См. §1 Раздел отчёта');
   });
 
   it('учитывает visibility: result скрывает ввод, hide убирает блок', () => {

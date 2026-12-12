@@ -240,6 +240,8 @@ export interface CanvasState {
   separateRegions: () => void;
   /** Текстовый блок в точке прицела */
   addTextBlock: (x: number, y: number) => void;
+  /** Text-блок-оглавление `[[toc]]` в точке прицела */
+  addTocBlock: (x: number, y: number) => void;
   /** Панель телеметрии переменных */
   scopeMonOpen: boolean;
   toggleScopeMon: () => void;
@@ -1287,6 +1289,18 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     };
     persist(next);
     set({ blocks: next, selectedIds: [id], pendingEditId: id });
+    scheduleRecalcAsync(60);
+  },
+
+  addTocBlock: (x, y) => {
+    pushHistory(get, set as SetFn, true);
+    const id = uuid();
+    const next: Record<string, MathBlockData> = {
+      ...get().blocks,
+      [id]: { ...blank(id, x, y), kind: 'text', rawInput: '[[toc]]' },
+    };
+    persist(next);
+    set({ blocks: next, selectedIds: [id] });
     scheduleRecalcAsync(60);
   },
 

@@ -66,6 +66,7 @@ import {
   ISignal,
   IDemo,
   IScale,
+  IChip,
 } from './Icon';
 import { useDialogFocus } from './useDialogFocus';
 
@@ -197,6 +198,7 @@ export default function MenuBar({
   const snapshotNow = useCanvasStore((s) => s.snapshotNow);
   const restoreSnapshot = useCanvasStore((s) => s.restoreSnapshot);
   const addTextBlock = useCanvasStore((s) => s.addTextBlock);
+  const addTocBlock = useCanvasStore((s) => s.addTocBlock);
   const scopeMonOpen = useCanvasStore((s) => s.scopeMonOpen);
   const toggleScopeMon = useCanvasStore((s) => s.toggleScopeMon);
   const paletteOpen = useCanvasStore((s) => s.paletteOpen);
@@ -597,6 +599,12 @@ export default function MenuBar({
           icon: <IFormula />,
           label: t('menu.insText'),
           action: run(insertAt((x, y) => addTextBlock(x, y))),
+        },
+        {
+          id: 'ins-toc',
+          icon: <IChip />,
+          label: t('menu.insToc'),
+          action: run(insertAt((x, y) => addTocBlock(x, y))),
         },
         {
           id: 'ins-plot',

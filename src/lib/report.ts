@@ -8,6 +8,13 @@
 import type { MathBlockData } from '../engine/dependencies';
 import { isReportVisible, visibilityOf } from './blocks';
 import { downloadTextFile } from './exportFiles';
+import {
+  buildOutline,
+  headingOf,
+  isTocText,
+  renderRefText,
+  tocLines,
+} from './toc';
 
 function sortedBlocks(blocks: Record<string, MathBlockData>): MathBlockData[] {
   return Object.values(blocks)
@@ -48,12 +55,21 @@ function plotCaption(b: MathBlockData): string {
 /** Лист → Markdown (формулы — $$LaTeX$$, программы — код). */
 export function blocksToMarkdown(blocks: Record<string, MathBlockData>): string {
   const out: string[] = ['# NyaMath report', ''];
+  const outline = buildOutline(blocks);
   for (const b of sortedBlocks(blocks)) {
     const input = showInput(b);
     const result = showResult(b);
     if (b.kind === 'text') {
+      if (isTocText(b.rawInput)) {
+        for (const line of tocLines(outline)) out.push(`- ${line}`);
+        out.push('');
+        continue;
+      }
       const c = commentText(b.rawInput);
-      if (c) out.push(`## ${c}`, '');
+      if (!c) continue;
+      const h = headingOf(b.rawInput);
+      if (h) out.push(`${'#'.repeat(h.level)} ${renderRefText(h.title, outline)}`, '');
+      else out.push(`## ${renderRefText(c, outline)}`, '');
     } else if (b.kind === 'math' || b.kind === 'program') {
       if (b.error) {
         out.push(`> ⚠ \`${b.rawInput.split('\n')[0]}\`: ${b.error}`, '');
@@ -110,12 +126,24 @@ export function blocksToLatex(blocks: Record<string, MathBlockData>): string {
     '',
   ];
   const esc = (s: string): string => s.replace(/([&%$#_{}])/g, '\\$1');
+  const outline = buildOutline(blocks);
   for (const b of sortedBlocks(blocks)) {
     const input = showInput(b);
     const result = showResult(b);
     if (b.kind === 'text') {
+      if (isTocText(b.rawInput)) {
+        out.push('\\tableofcontents', '');
+        continue;
+      }
       const c = commentText(b.rawInput);
-      if (c) out.push(`\\section*{${esc(c)}}`, '');
+      if (!c) continue;
+      const h = headingOf(b.rawInput);
+      if (h) {
+        const cmd = h.level === 1 ? 'section' : h.level === 2 ? 'subsection' : 'subsubsection';
+        out.push(`\\${cmd}{${esc(renderRefText(h.title, outline))}}`, '');
+      } else {
+        out.push(`\\section*{${esc(renderRefText(c, outline))}}`, '');
+      }
     } else if (b.kind === 'math') {
       if (b.error) {
         out.push(`% skipped (error): ${esc(b.rawInput.split('\n')[0])}`, '');
