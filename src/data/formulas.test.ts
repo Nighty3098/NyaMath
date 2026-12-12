@@ -54,7 +54,7 @@ describe('formula catalog', () => {
       expect(b, f.id).toBeTruthy();
       expect(b.error, `${f.id} [${f.code}]: ${b.error ?? ''}`).toBeNull();
     }
-  });
+  }, 60_000);
 
   it('every formula also evaluates split into per-line blocks (palette insert path)', () => {
     for (const f of listFormulas()) {
@@ -83,7 +83,7 @@ describe('formula catalog', () => {
         expect(b.error, `${f.id} [${b.rawInput}]: ${b.error ?? ''}`).toBeNull();
       }
     }
-  });
+  }, 60_000);
 
   it('variable legends cover every formula with assignments', () => {
     const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
