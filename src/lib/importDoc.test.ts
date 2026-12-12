@@ -478,6 +478,18 @@ describe('importDoc: Mathcad .xmcd', () => {
     ).toEqual(['X(t)']);
   });
 
+  it('Mathcad: UTF-16 с флагом 9 (старый .xmcd) тоже читается', () => {
+    expect(
+      xmcdPlotExpressions(
+        plotBytes(
+          plotNode(5, 4, 0x64, 'X', { utf16: true, flag: 9 }),
+          plotApply(6, 4),
+          plotNode(7, 6, 0x64, 't', { utf16: true, flag: 9 }),
+        ),
+      ),
+    ).toEqual(['X(t)']);
+  });
+
   it('Mathcad: голое имя массива без apply → векторная кривая', () => {
     expect(xmcdPlotExpressions(plotBytes(plotNode(5, 4, 0x64, 'v')))).toEqual(['v']);
   });

@@ -198,16 +198,13 @@ interface PlotTrace {
 
 function decodePlotText(bytes: Uint8Array, start: number, len: number, flag: number): string {
   const units = Math.max(0, len - 1);
-  // Mathcad пишет UTF-16LE с разными флагами (2/3/5), ASCII — с флагом 1.
+  // Mathcad пишет ASCII с флагом 1, остальные строки (флаги 2/3/5/9…) — UTF-16LE.
   if (flag === 1) {
     return String.fromCharCode(...bytes.subarray(start, start + units)).replace(/\0+$/u, '');
   }
-  if (flag === 2 || flag === 3 || flag === 5) {
-    let out = '';
-    for (let i = 0; i < units; i++) out += String.fromCharCode(le16(bytes, start + i * 2));
-    return out.replace(/\0+$/u, '');
-  }
-  return '';
+  let out = '';
+  for (let i = 0; i < units; i++) out += String.fromCharCode(le16(bytes, start + i * 2));
+  return out.replace(/\0+$/u, '');
 }
 
 /**
