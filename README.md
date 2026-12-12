@@ -78,6 +78,12 @@ and the app via _View → Live sync_ see the same document in real time.
   arbitrary-precision mode included);
   pristine examples share as tiny `#t=ex20` links. No backend involved.
 - **Project files**: save/open JSON, print/PDF, undo/redo, themes, RU/EN interface.
+- **Reports & export**: Markdown, LaTeX, real Word `.docx` with editable OMML
+  formulas, Excel `.xlsx`, Mathcad Prime `.mcdx`, plus SVG/PNG/CSV from plots.
+- **Authoring & navigation**: A4 page view over the infinite canvas, a `[[toc]]`
+  outline block, cross-references like `[[#Method]]` / `[[@blockId]]`, local block
+  comments listed in the Problems panel, smart clipboard paste (LaTeX, Word OMML,
+  CSV/TSV and Markdown tables), and "Show code" for 2D/3D/contour/program blocks.
 - **Import of foreign worksheets**: drop a file anywhere onto the app (or use
   _File → Open_) to import Mathcad `.xmcd`/`.xmcdz` (Mathcad 15 XML / gzip) and
   Prime `.mcdx` (ZIP → `mathcad/worksheet.xml`), SMath `.sm`, Calcpad
