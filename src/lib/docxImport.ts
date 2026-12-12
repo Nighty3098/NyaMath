@@ -1054,6 +1054,40 @@ export function normalizeDocxMath(input: string): string {
   return s;
 }
 
+/**
+ * OMML-фрагменты из HTML-буфера обмена (Word/OneNote) → строки NyaMath.
+ * Word кладёт в `text/html` настоящие `m:oMath`; берём все формулы по порядку.
+ * null — формул нет (обычная вставка продолжается как раньше).
+ */
+export function ommlHtmlToMath(html: string): string | null {
+  const fragments = html.match(/<m:oMath[\s>][\s\S]*?<\/m:oMath>/gi) ?? [];
+  if (!fragments.length) return null;
+  const out: string[] = [];
+  for (const frag of fragments) {
+    try {
+      const root = parseDocxXml(
+        `<root xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">${frag.replace(/&nbsp;/g, ' ')}</root>`,
+      );
+      const math: XmlNode[] = [];
+      const walk = (node: XmlNode): void => {
+        for (const c of node.children) {
+          if (typeof c === 'string') continue;
+          if (localName(c.name) === 'oMath') math.push(c);
+          else walk(c);
+        }
+      };
+      walk(root);
+      for (const node of math) {
+        const text = normalizeDocxMath(ommlToMath(node));
+        if (text) out.push(text);
+      }
+    } catch {
+      /* битый фрагмент пропускаем, остальные формулы читаем */
+    }
+  }
+  return out.length ? out.join('\n') : null;
+}
+
 /* ---------------- разбор абзаца ---------------- */
 
 interface ParagraphPart {

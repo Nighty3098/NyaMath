@@ -14,6 +14,7 @@ import { expandSelection, insertSnippet, skipCloser, wrapSelection } from '../li
 import { lookupFuncDoc, wordAt } from '../lib/funcDoc';
 import AssistantPopup from './AssistantPopup';
 import RichText from './RichText';
+import { classifyPaste } from '../lib/smartPaste';
 import {
   ASSIST_ALL_LIMIT,
   ASSIST_LIMIT,
@@ -645,6 +646,25 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                   onClick={(e) => e.stopPropagation()}
                   onKeyUp={(e) => setCurPos(e.currentTarget.selectionStart ?? draft.length)}
                   onSelect={(e) => setCurPos(e.currentTarget.selectionStart ?? draft.length)}
+                  onPaste={(e) => {
+                    const sp = classifyPaste(
+                      e.clipboardData.getData('text/plain'),
+                      e.clipboardData.getData('text/html'),
+                    );
+                    const insert = sp?.math;
+                    if (!insert) return;
+                    e.preventDefault();
+                    const el = e.currentTarget;
+                    const start = el.selectionStart ?? draft.length;
+                    const end = el.selectionEnd ?? start;
+                    const next = draft.slice(0, start) + insert + draft.slice(end);
+                    setDraft(next);
+                    updateInput(block.id, next);
+                    requestAnimationFrame(() => {
+                      el.setSelectionRange(start + insert.length, start + insert.length);
+                      el.focus();
+                    });
+                  }}
                   placeholder="f := 10*10^9"
                   aria-label={t('m.groupHint')}
                   aria-controls={assist?.items.length ? `assist-${block.id}-list` : undefined}

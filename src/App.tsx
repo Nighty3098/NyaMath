@@ -18,6 +18,7 @@ import { parseCpd, parseSmXml, type ImportResult } from './lib/importDoc';
 import { parseDocxFile, type DocxParseResult } from './lib/docxImport';
 import { parseMathcadFile } from './lib/mathcadFile';
 import { parseTable } from './lib/tableIO';
+import { classifyPaste } from './lib/smartPaste';
 import {
   clearShareParamFromUrl,
   decodeShareParam,
@@ -390,6 +391,46 @@ export default function App() {
       window.removeEventListener('drop', onDrop);
     };
   }, [importFile]);
+
+  // Умная вставка из буфера: LaTeX/OMML/таблица → блок в точке прицела.
+  // В полях ввода не вмешиваемся — там своя обработка (MathBlockView).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.('input, textarea, [contenteditable="true"]')) return;
+      const data = e.clipboardData;
+      if (!data) return;
+      const text = data.getData('text/plain');
+      const html = data.getData('text/html');
+      if (!text.trim() && !html.trim()) return;
+      const sp = classifyPaste(text, html);
+      const st = useCanvasStore.getState();
+      const { x, y } = st.cross;
+      if (!sp) {
+        if (!text.trim()) return;
+        e.preventDefault();
+        st.addTextBlock(x, y, text, false);
+        st.nudgeCross(0, 160);
+        return;
+      }
+      e.preventDefault();
+      const allNumeric =
+        sp.rows?.every((r) => r.every((c) => c === null || typeof c === 'number')) ?? false;
+      if (sp.source === 'latex' || sp.source === 'omml') {
+        if (sp.math) st.addBlock(x, y, sp.math, false);
+      } else if (sp.source === 'markdown-table') {
+        if (sp.math && allNumeric) st.addBlock(x, y, `M := ${sp.math}`, false);
+        else st.addTextBlock(x, y, sp.markdown ?? text, false);
+      } else if (sp.math) {
+        st.addBlock(x, y, `M := ${sp.math}`, false);
+      } else {
+        st.addTextBlock(x, y, text, false);
+      }
+      st.nudgeCross(0, 160);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
 
   const closeWelcome = () => {
     setWelcomeForced(false);

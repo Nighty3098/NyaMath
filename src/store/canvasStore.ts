@@ -239,7 +239,7 @@ export interface CanvasState {
   /** Separate Regions → Vertically : разнести наложенные блоки вниз */
   separateRegions: () => void;
   /** Текстовый блок в точке прицела */
-  addTextBlock: (x: number, y: number) => void;
+  addTextBlock: (x: number, y: number, raw?: string, edit?: boolean) => void;
   /** Text-блок-оглавление `[[toc]]` в точке прицела */
   addTocBlock: (x: number, y: number) => void;
   /** Панель телеметрии переменных */
@@ -1282,15 +1282,19 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     scheduleRecalcAsync(60);
   },
 
-  addTextBlock: (x, y) => {
+  addTextBlock: (x, y, raw = '// ', edit = true) => {
     pushHistory(get, set as SetFn, true);
     const id = uuid();
     const next: Record<string, MathBlockData> = {
       ...get().blocks,
-      [id]: { ...blank(id, x, y), kind: 'text', rawInput: '// ' },
+      [id]: { ...blank(id, x, y), kind: 'text', rawInput: raw },
     };
     persist(next);
-    set({ blocks: next, selectedIds: [id], pendingEditId: id });
+    set({
+      blocks: next,
+      selectedIds: [id],
+      pendingEditId: edit ? id : get().pendingEditId,
+    });
     scheduleRecalcAsync(60);
   },
 
