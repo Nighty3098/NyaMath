@@ -14,6 +14,7 @@ import SliderBlockView from './SliderBlockView';
 import MathKeyboard from './MathKeyboard';
 import InsertSheet from './InsertSheet';
 import EmptyStarter from './EmptyStarter';
+import PageOverlay from './PageOverlay';
 import { IMinus, IPlus } from './Icon';
 import { t } from '../i18n';
 
@@ -31,6 +32,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export default function Canvas() {
   const blocks = useCanvasStore((s) => s.blocks);
   const showGrid = useCanvasStore((s) => s.showGrid);
+  const pageMode = useCanvasStore((s) => s.pageMode);
   const gridSize = useCanvasStore((s) => s.gridSize);
   const addBlock = useCanvasStore((s) => s.addBlock);
   const recalc = useCanvasStore((s) => s.recalc);
@@ -815,6 +817,7 @@ export default function Canvas() {
           transformOrigin: '0 0',
         }}
       >
+        {pageMode && <PageOverlay blocks={list} view={view} size={size} />}
         {/* курсор-прицел */}
         <div
           className="absolute z-0 pointer-events-none print:hidden"

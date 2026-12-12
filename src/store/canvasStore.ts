@@ -36,6 +36,7 @@ import {
   loadGrid,
   loadGridSize,
   loadNumFmt,
+  loadPageMode,
   loadUnitSys,
   saveAngleMode,
   loadCalcPrecision,
@@ -45,6 +46,7 @@ import {
   saveGrid,
   saveGridSize,
   saveNumFmt,
+  savePageMode,
   saveUnitSys,
 } from './persist';
 import { engineMismatch, parseDocFile } from '../lib/docFile';
@@ -65,6 +67,10 @@ export interface CanvasState {
   hoveredVar: string | null;
   setHoveredVar: (name: string | null) => void;
   showGrid: boolean;
+  /** Режим страниц A4 поверх холста (ориентир для печати/отчёта). */
+  pageMode: boolean;
+  setPageMode: (v: boolean) => void;
+  togglePageMode: () => void;
   theme: ThemeName;
   setTheme: (t: ThemeName) => void;
   toggleTheme: () => void;
@@ -871,6 +877,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   hoveredVar: null,
   // чистый лист — сетка по желанию (выбор хранится в localStorage)
   showGrid: loadGrid(),
+  pageMode: loadPageMode(),
   gridSize: loadGridSize(),
   theme: loadTheme(),
   setTheme: (t) =>
@@ -1609,6 +1616,18 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     saveGrid(v);
     set({ showGrid: v });
   },
+
+  setPageMode: (v) => {
+    savePageMode(v);
+    set({ pageMode: v });
+  },
+
+  togglePageMode: () =>
+    set((s) => {
+      const pageMode = !s.pageMode;
+      savePageMode(pageMode);
+      return { pageMode };
+    }),
 
   numFmt: loadNumFmt(),
   setNumFmt: (f) => {

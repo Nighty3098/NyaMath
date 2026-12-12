@@ -174,6 +174,8 @@ export default function MenuBar({
   const computeActive = useCanvasStore((s) => s.computeActive);
   const showGrid = useCanvasStore((s) => s.showGrid);
   const gridSize = useCanvasStore((s) => s.gridSize);
+  const pageMode = useCanvasStore((s) => s.pageMode);
+  const setPageMode = useCanvasStore((s) => s.setPageMode);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
   const numFmt = useCanvasStore((s) => s.numFmt);
@@ -672,6 +674,13 @@ export default function MenuBar({
               action: run(separateRegions),
             },
           ],
+        },
+        {
+          id: 'pages',
+          icon: <IGrid />,
+          label: t('menu.pages'),
+          checked: pageMode,
+          action: run(() => setPageMode(!pageMode)),
         },
         {
           id: 'fmt-sub',

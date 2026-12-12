@@ -75,6 +75,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   'ex-advanced': IDemo,
   theme: IMoon,
   grid: IGrid,
+  pages: IGrid,
   'report-preview': IPrint,
 };
 
@@ -138,6 +139,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'grid':
       st.toggleGrid();
+      break;
+    case 'pages':
+      st.togglePageMode();
       break;
     case 'report-preview':
       st.setReportPreview(!st.reportPreview);

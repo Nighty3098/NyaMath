@@ -24,6 +24,7 @@ export type CmdId =
   | 'ex-advanced'
   | 'theme'
   | 'grid'
+  | 'pages'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -126,6 +127,12 @@ export const COMMANDS: CmdSpec[] = [
     keywords: ['theme', 'dark', 'тема', 'темная', 'тёмная'],
   },
   { id: 'grid', ru: 'Переключить сетку', en: 'Toggle grid', keywords: ['grid', 'сетка', 'snap'] },
+  {
+    id: 'pages',
+    ru: 'Страницы A4',
+    en: 'A4 page view',
+    keywords: ['pages', 'page', 'a4', 'страницы', 'печать', 'print', 'layout'],
+  },
   {
     id: 'report-preview',
     ru: 'Превью отчёта',
