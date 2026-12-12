@@ -54,6 +54,8 @@ export const MATHCAD_COMPAT_NAMES = [
   'last',
   'length',
   'vectorSum',
+  'magnitude',
+  'unitOf',
   'if',
   'xor',
   'submatrix',
@@ -614,8 +616,34 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
     /* ------------------------------ vectors ------------------------------ */
     last: (v: unknown) => toArr(v).length - 1,
     length: (v: unknown) => toArr(v).length,
-    /** Mathcad vectorSum — сумма элементов вектора/матрицы. */
-    vectorSum: (v: unknown) => toVec(v).reduce((s, x) => s + x, 0),
+    /** Mathcad vectorSum — сумма элементов вектора/матрицы (units сохраняются). */
+    vectorSum: (v: unknown) => {
+      const arr = toArr(v);
+      if (!arr.length) return 0;
+      return arr
+        .slice(1)
+        .reduce<unknown>((s, x) => math.add(s as never, x as never), arr[0]);
+    },
+    /** Явно снять единицу: magnitude(5 m) → 5 (для функций без units). */
+    magnitude: (v: unknown) => {
+      const one = (x: unknown): number => {
+        const u = x as { isUnit?: boolean; toNumber?: () => number };
+        if (u?.isUnit && typeof u.toNumber === 'function') return u.toNumber();
+        return asNum(x);
+      };
+      if (isArrayLike(v)) return mat(toArr(v).map(one));
+      return one(v);
+    },
+    /** Единица значения строкой: unitOf(5 m) → "m", unitOf(5) → "1". */
+    unitOf: (v: unknown) => {
+      const u = v as { isUnit?: boolean; toString?: () => string };
+      if (u?.isUnit) {
+        const s = u.toString?.() ?? '';
+        const m = /^[-+]?[\d.eE+-]+\s+(.+)$/.exec(s);
+        return m ? m[1] : '1';
+      }
+      return '1';
+    },
     /** Mathcad if(cond, yes, no) — в mathjs нет тернарной функции. */
     if: (cond: unknown, yes: unknown, no: unknown): unknown => {
       if (typeof cond === 'boolean') return cond ? yes : no;

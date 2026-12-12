@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { createBaseScope, evaluateLine } from './mathEngine';
+
+function calc(src: string): unknown {
+  const r = evaluateLine(src, createBaseScope());
+  if (r.error) throw new Error(`${src}: ${r.error}`);
+  return r.value;
+}
+
+describe('units: сохранение и явное снятие', () => {
+  it('vectorSum сохраняет единицы', () => {
+    expect(String(calc('vectorSum([1 m, 2 m])'))).toBe('3 m');
+    expect(calc('magnitude(vectorSum([10 cm, 20 cm]))')).toBeCloseTo(30, 10);
+    expect(calc('unitOf(vectorSum([10 cm, 20 cm]))')).toBe('cm');
+  });
+
+  it('mathjs-функции и матрицы сохраняют единицы', () => {
+    expect(String(calc('mean([1 m, 3 m])'))).toBe('2 m');
+    expect(String(calc('sum([1 m, 2 m])'))).toBe('3 m');
+    expect(String(calc('[1 m, 2 m] * 2'))).toContain('m');
+    expect(String(calc('2 m + 30 cm'))).toBe('2.3 m');
+    expect(String(calc('sqrt(4 m^2)'))).toBe('2 m');
+  });
+
+  it('magnitude/unitOf явно снимают единицу', () => {
+    expect(calc('magnitude(5 m)')).toBe(5);
+    expect(calc('unitOf(5 m)')).toBe('m');
+    expect(calc('unitOf(5)')).toBe('1');
+    expect(calc('unitOf(2 m / s)')).toBe('m / s');
+  });
+
+  it('несовместимые размерности → ошибка, а не тихое сложение', () => {
+    const r = evaluateLine('1 m + 1 kg =', createBaseScope());
+    expect(r.error).not.toBeNull();
+  });
+});
