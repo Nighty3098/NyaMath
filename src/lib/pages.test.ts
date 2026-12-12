@@ -88,7 +88,7 @@ describe('pages: видимость', () => {
   const pages = pagesForBounds({ maxX: 3000, maxY: 3000 }).pages;
 
   it('фильтрует листы вне вьюпорта', () => {
-    const vis = visiblePages(pages, { x: 0, y: 0, w: 800, h: 800 });
+    const vis = visiblePages(pages, { x: 0, y: 0, w: 700, h: 700 });
     expect(vis.map((p) => p.number)).toEqual([1]);
   });
 

@@ -10,8 +10,8 @@
 /** A4 при 96 dpi: 210×297 мм. */
 export const A4_PAGE_WIDTH = 794;
 export const A4_PAGE_HEIGHT = 1123;
-/** Зазор между листами на холсте (мир. px). */
-export const PAGE_GAP = 32;
+/** Зазор между листами на холсте (мир. px). 0 — листы стыкуются вплотную. */
+export const PAGE_GAP = 0;
 /** Поля страницы (мир. px) — ориентир для печати. */
 export const PAGE_MARGIN = 48;
 
