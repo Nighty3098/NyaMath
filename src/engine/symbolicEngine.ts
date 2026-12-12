@@ -91,17 +91,24 @@ export function restoreSymbolicDefinitions(
 }
 
 export function evaluateSymbolic(scope: Scope, expression: string, digits?: number): string {
+  if (!expression.trim()) return '';
   if (digits !== undefined && (!Number.isInteger(digits) || digits < 1 || digits > 1000)) {
     throw new Error('float precision must be an integer from 1 to 1000');
   }
 
   const values = scopeValues(scope);
-  if (digits === undefined) return nerdamer(expression, values).text();
+  const evaluate = (digits?: number): string => {
+    const out = nerdamer(expression, values);
+    const text = (digits === undefined ? out : out.numeric(digits))?.text?.();
+    if (text === undefined) throw new Error(`symbolic: cannot evaluate ${expression}`);
+    return text;
+  };
+  if (digits === undefined) return evaluate();
 
   const previousPrecision = nerdamer.get('PRECISION');
   try {
     nerdamer.set('PRECISION', digits);
-    return nerdamer(expression, values).numeric(digits).text();
+    return evaluate(digits);
   } finally {
     nerdamer.set('PRECISION', previousPrecision);
   }

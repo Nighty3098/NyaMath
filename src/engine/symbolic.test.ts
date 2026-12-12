@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recalculateAll, type MathBlockData } from './dependencies';
 import { createBaseScope, evaluateLine, parseLine, toLatex } from './mathEngine';
+import { evaluateSymbolic } from './symbolicEngine';
 
 function block(id: string, y: number, rawInput: string): MathBlockData {
   return {
@@ -21,6 +22,10 @@ function block(id: string, y: number, rawInput: string): MathBlockData {
 }
 
 describe('symbolic calculations', () => {
+  it('пустое выражение не роняет символьный движок', () => {
+    expect(evaluateSymbolic({}, '   ')).toBe('');
+  });
+
   it('parses symbolic output without changing numeric output syntax', () => {
     expect(parseLine('1/3 →')).toMatchObject({
       kind: 'output',
