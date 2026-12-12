@@ -15,6 +15,7 @@ import MathKeyboard from './MathKeyboard';
 import InsertSheet from './InsertSheet';
 import EmptyStarter from './EmptyStarter';
 import PageOverlay from './PageOverlay';
+import DependencyArrows from './DependencyArrows';
 import { IMinus, IPlus } from './Icon';
 import { t } from '../i18n';
 
@@ -818,6 +819,7 @@ export default function Canvas() {
         }}
       >
         {pageMode && <PageOverlay view={view} size={size} />}
+        <DependencyArrows />
         {/* курсор-прицел */}
         <div
           className="absolute z-0 pointer-events-none print:hidden"
