@@ -17,9 +17,7 @@ export function plotBlockToCode(b: MathBlockData, lang: 'ru' | 'en' = 'ru'): str
       : '// NyaMath plot: paste into a new plot block, set the range',
     `expression: ${fn}`,
     `x: [${xmin}, ${xmax}]`,
-    ...(traceOf(b) === 'field'
-      ? [`y: [${b.plotYmin ?? -5}, ${b.plotYmax ?? 5}]`]
-      : []),
+    ...(traceOf(b) === 'field' ? [`y: [${b.plotYmin ?? -5}, ${b.plotYmax ?? 5}]`] : []),
     `projection: ${b.plotProj === 'polar' ? 'polar' : 'xy'} | trace: ${traceOf(b)} | logx: ${b.plotLogx === true ? 'on' : 'off'}`,
     `grid: ${(b.plotGrid ?? true) ? 'on' : 'off'} | legend: ${(b.plotLegend ?? true) ? 'on' : 'off'}`,
   ];

@@ -55,8 +55,7 @@ export function buildOutline(blocks: Record<string, MathBlockData>): OutlineEntr
 }
 
 export type RefPart =
-  | { type: 'text'; text: string }
-  | { type: 'ref'; target: string; alias?: string; raw: string };
+  { type: 'text'; text: string } | { type: 'ref'; target: string; alias?: string; raw: string };
 
 /** Разбить текст на обычные куски и ссылки `[[...]]`. */
 export function splitRefs(text: string): RefPart[] {
@@ -113,9 +112,7 @@ export function refLabel(
 export function renderRefText(text: string, outline: OutlineEntry[]): string {
   return splitRefs(text)
     .map((p) =>
-      p.type === 'text'
-        ? p.text
-        : refLabel(p.target, p.alias, resolveRef(outline, p.target)),
+      p.type === 'text' ? p.text : refLabel(p.target, p.alias, resolveRef(outline, p.target)),
     )
     .join('');
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { MathBlockData } from '../engine/dependencies';
-import { plotBlockPatch, plotBlockToCode, plot3dBlockToCode, contourBlockToCode, programBlockToCode } from './plotCode';
+import {
+  plotBlockPatch,
+  plotBlockToCode,
+  plot3dBlockToCode,
+  contourBlockToCode,
+  programBlockToCode,
+} from './plotCode';
 
 let n = 0;
 function plotBlock(patch: Partial<MathBlockData> = {}): MathBlockData {

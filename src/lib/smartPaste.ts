@@ -105,7 +105,7 @@ function convertEnvironments(s: string): string {
 /** Рекурсивный конвертер LaTeX-подмножества в запись NyaMath. */
 function convertLatex(s: string): string {
   let out = '';
-  for (let i = 0; i < s.length; ) {
+  for (let i = 0; i < s.length;) {
     const ch = s[i] as string;
     if (ch === '\\') {
       const m = /^\\([a-zA-Z]+)\*?/.exec(s.slice(i));
@@ -161,9 +161,7 @@ function convertLatex(s: string): string {
         continue;
       }
       if (
-        /^(text|mathrm|mathit|operatorname|mathbf|overline|underline|vec|hat|bar|tilde)$/.test(
-          name,
-        )
+        /^(text|mathrm|mathit|operatorname|mathbf|overline|underline|vec|hat|bar|tilde)$/.test(name)
       ) {
         const g = readBraced(s, i);
         if (g) {

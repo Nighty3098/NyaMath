@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  classifyPaste,
-  delimitedTable,
-  latexToMath,
-  parseMarkdownTable,
-} from './smartPaste';
+import { classifyPaste, delimitedTable, latexToMath, parseMarkdownTable } from './smartPaste';
 
 describe('smartPaste: LaTeX', () => {
   it('дробь, степень и корень', () => {

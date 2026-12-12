@@ -137,10 +137,7 @@ class MxParser {
       } else if (tok?.v === '/') {
         this.next();
         left = apply('div', left, this.unary());
-      } else if (
-        tok &&
-        (tok.t === 'num' || tok.t === 'id' || tok.v === '(')
-      ) {
+      } else if (tok && (tok.t === 'num' || tok.t === 'id' || tok.v === '(')) {
         left = apply('mult', left, this.unary());
       } else break;
     }

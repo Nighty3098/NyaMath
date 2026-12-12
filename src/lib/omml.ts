@@ -111,9 +111,7 @@ function tokensToText(tokens: Token[]): string {
   for (const tok of tokens) {
     const prev = out[out.length - 1] ?? '';
     const needSpace =
-      out.length > 0 &&
-      /[\p{L}\p{N}]$/u.test(prev) &&
-      /^[\p{L}\p{N}]/u.test(tok.value);
+      out.length > 0 && /[\p{L}\p{N}]$/u.test(prev) && /^[\p{L}\p{N}]/u.test(tok.value);
     out += (needSpace ? ' ' : '') + tok.value;
   }
   return out;

@@ -10,13 +10,7 @@ import type { MathBlockData } from '../engine/dependencies';
 import { isReportVisible, visibilityOf } from './blocks';
 import { downloadBlob } from './exportFiles';
 import { mathToOmml, xmlEscape } from './omml';
-import {
-  buildOutline,
-  headingOf,
-  isTocText,
-  renderRefText,
-  type OutlineEntry,
-} from './toc';
+import { buildOutline, headingOf, isTocText, renderRefText, type OutlineEntry } from './toc';
 import { zipStore } from './zipWrite';
 
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -52,9 +46,7 @@ function run(
 /** Многострочный код: каждая строка через `w:br`. */
 function codeRun(text: string): string {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
-  const body = lines
-    .map((line, i) => `${i ? '<w:br/>' : ''}${xmlEscape(line)}`)
-    .join('');
+  const body = lines.map((line, i) => `${i ? '<w:br/>' : ''}${xmlEscape(line)}`).join('');
   return `<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${body}</w:t></w:r>`;
 }
 
@@ -92,10 +84,15 @@ function blockParagraphs(
         if (!outline.length) {
           return [
             para(
-              run(L ? 'Оглавление пусто: добавьте заголовки #, ##, ###' : 'Contents is empty: add #, ##, ### headings', {
-                italic: true,
-                color: '595959',
-              }),
+              run(
+                L
+                  ? 'Оглавление пусто: добавьте заголовки #, ##, ###'
+                  : 'Contents is empty: add #, ##, ### headings',
+                {
+                  italic: true,
+                  color: '595959',
+                },
+              ),
             ),
           ];
         }
@@ -114,7 +111,9 @@ function blockParagraphs(
           ? `<w:bookmarkStart w:id="${link.bookmarkId}" w:name="${link.anchor}"/>`
           : '';
         const end = link ? `<w:bookmarkEnd w:id="${link.bookmarkId}"/>` : '';
-        return [para(`${start}${run(renderRefText(h.title, outline), { bold: true, size })}${end}`)];
+        return [
+          para(`${start}${run(renderRefText(h.title, outline), { bold: true, size })}${end}`),
+        ];
       }
       const c = commentText(b.rawInput);
       return c ? [para(run(renderRefText(c, outline)))] : [];
@@ -125,7 +124,8 @@ function blockParagraphs(
       const out: string[] = [];
       if (vis !== 'result') out.push(para(codeRun(b.rawInput.slice(0, 4000))));
       if (vis !== 'input') {
-        if ((b.resultStr || '').trim()) out.push(para(run(`→ ${b.resultStr.trim().slice(0, 300)}`)));
+        if ((b.resultStr || '').trim())
+          out.push(para(run(`→ ${b.resultStr.trim().slice(0, 300)}`)));
         else if (b.error) out.push(para(run(`⚠ ${b.error.slice(0, 300)}`, { color: 'B00020' })));
       }
       return out;
@@ -176,9 +176,7 @@ function documentXml(blocks: Record<string, MathBlockData>, lang: 'ru' | 'en'): 
   for (const b of sortedBlocks(blocks)) {
     body.push(...blockParagraphs(b, lang, outline, links));
     if ((b.comment ?? '').trim()) {
-      body.push(
-        para(run(`💬 ${b.comment!.trim()}`, { italic: true, color: '6B6B6B', size: 18 })),
-      );
+      body.push(para(run(`💬 ${b.comment!.trim()}`, { italic: true, color: '6B6B6B', size: 18 })));
     }
   }
   return [

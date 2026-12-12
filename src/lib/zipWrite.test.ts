@@ -51,11 +51,7 @@ describe('zipWrite', () => {
     expect(bytes[0]).toBe(0x50);
     expect(bytes[1]).toBe(0x4b);
     const files = unzip(bytes);
-    expect([...files.keys()]).toEqual([
-      '[Content_Types].xml',
-      'word/document.xml',
-      'bin/data.bin',
-    ]);
+    expect([...files.keys()]).toEqual(['[Content_Types].xml', 'word/document.xml', 'bin/data.bin']);
     expect(files.get('word/document.xml')).toBe('<w:document>Привет</w:document>');
   });
 
