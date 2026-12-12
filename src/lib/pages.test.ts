@@ -6,6 +6,7 @@ import {
   contentBounds,
   pageGridSize,
   pagesForBounds,
+  pagesInView,
   visiblePages,
 } from './pages';
 
@@ -46,6 +47,40 @@ describe('pages: габариты и сетка', () => {
     expect(grid.cols).toBe(3);
     expect(grid.pages.map((p) => p.number)).toEqual([1, 2, 3]);
     expect(grid.pages[1]!.x).toBe(A4_PAGE_WIDTH + PAGE_GAP);
+  });
+});
+
+describe('pages: сетка во вьюпорте', () => {
+  it('покрывает видимую область, число листов зависит от размера', () => {
+    const two = pagesInView({ x: 0, y: 0, w: 900, h: 900 });
+    expect(two.map((p) => [p.col, p.row])).toEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+    const four = pagesInView({ x: 0, y: 0, w: 1200, h: 1400 });
+    expect(four).toHaveLength(4);
+  });
+
+  it('при панораме влево/вверх появляются листы с отрицательными индексами без номеров', () => {
+    const ps = pagesInView({ x: -1000, y: -1000, w: 200, h: 200 });
+    expect(ps.length).toBeGreaterThan(0);
+    expect(ps.every((p) => p.col < 0 && p.row < 0)).toBe(true);
+    expect(ps.every((p) => p.number === 0)).toBe(true);
+  });
+
+  it('нумерация идёт по строкам заданной ширины', () => {
+    const ps = pagesInView({ x: 0, y: 0, w: 2000, h: 1200 }, 2);
+    const byKey = new Map(ps.map((p) => [`${p.col}:${p.row}`, p.number]));
+    expect(byKey.get('0:0')).toBe(1);
+    expect(byKey.get('1:0')).toBe(2);
+    expect(byKey.get('0:1')).toBe(3);
+    expect(byKey.get('1:1')).toBe(4);
+  });
+
+  it('overscan добавляет листы за краем', () => {
+    const plain = pagesInView({ x: 0, y: 0, w: 500, h: 500 });
+    const wide = pagesInView({ x: 0, y: 0, w: 500, h: 500 }, 1, 900);
+    expect(wide.length).toBeGreaterThan(plain.length);
   });
 });
 

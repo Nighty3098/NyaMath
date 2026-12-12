@@ -103,6 +103,44 @@ export interface ViewRect {
   h: number;
 }
 
+/**
+ * Листы, покрывающие видимую область (сетка A4 без границ). В отличие от
+ * pagesForBounds не зависит от содержимого: панорама в любую сторону рисует
+ * новые листы. Номера есть только у листов правее/ниже начала координат
+ * (строка 0, колонка 0 = страница 1), ширина нумерации задаётся colsForNumbering.
+ */
+export function pagesInView(view: ViewRect, colsForNumbering = 1, overscan = 0): PageRect[] {
+  const stepX = A4_PAGE_WIDTH + PAGE_GAP;
+  const stepY = A4_PAGE_HEIGHT + PAGE_GAP;
+  const x0 = view.x - overscan;
+  const y0 = view.y - overscan;
+  const x1 = view.x + Math.max(1, view.w) + overscan;
+  const y1 = view.y + Math.max(1, view.h) + overscan;
+  const col0 = Math.floor(x0 / stepX);
+  const col1 = Math.floor((x1 - 1) / stepX);
+  const row0 = Math.floor(y0 / stepY);
+  const row1 = Math.floor((y1 - 1) / stepY);
+  const cols = Math.max(1, Math.floor(colsForNumbering) || 1);
+  const out: PageRect[] = [];
+  for (let row = row0; row <= row1; row++) {
+    for (let col = col0; col <= col1; col++) {
+      const numbered = row >= 0 && col >= 0;
+      const index = numbered ? row * cols + col : -1;
+      out.push({
+        col,
+        row,
+        index,
+        number: numbered ? index + 1 : 0,
+        x: col * stepX,
+        y: row * stepY,
+        w: A4_PAGE_WIDTH,
+        h: A4_PAGE_HEIGHT,
+      });
+    }
+  }
+  return out;
+}
+
 /** Только листы, пересекающие видимую область (+запас на полстраницы). */
 export function visiblePages(pages: PageRect[], view: ViewRect, overscan = 0): PageRect[] {
   const x0 = view.x - overscan;
