@@ -181,6 +181,7 @@ export default function MenuBar({
   const setPageMode = useCanvasStore((s) => s.setPageMode);
   const inspectorOpen = useCanvasStore((s) => s.inspectorOpen);
   const setInspectorOpen = useCanvasStore((s) => s.setInspectorOpen);
+  const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
   const numFmt = useCanvasStore((s) => s.numFmt);
@@ -991,7 +992,15 @@ export default function MenuBar({
       id: 'help',
       label: t('menu.help'),
       alignRight: true,
-      items: [{ id: 'welcome', label: t('menu.welcome'), action: run(onShowWelcome) }],
+      items: [
+        { id: 'welcome', label: t('menu.welcome'), action: run(onShowWelcome) },
+        {
+          id: 'reference',
+          icon: <IFormula />,
+          label: t('menu.reference'),
+          action: run(() => setReferenceOpen(true)),
+        },
+      ],
     },
   ];
 

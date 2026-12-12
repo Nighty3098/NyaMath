@@ -79,6 +79,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   grid: IGrid,
   pages: IGrid,
   inspector: ITune,
+  reference: IFormula,
   'report-preview': IPrint,
 };
 
@@ -151,6 +152,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'inspector':
       st.toggleInspector();
+      break;
+    case 'reference':
+      st.toggleReference();
       break;
     case 'report-preview':
       st.setReportPreview(!st.reportPreview);

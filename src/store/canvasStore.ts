@@ -77,6 +77,10 @@ export interface CanvasState {
   inspectorOpen: boolean;
   setInspectorOpen: (v: boolean) => void;
   toggleInspector: () => void;
+  /** Встроенный справочник функций/формул/шаблонов. */
+  referenceOpen: boolean;
+  setReferenceOpen: (v: boolean) => void;
+  toggleReference: () => void;
   theme: ThemeName;
   setTheme: (t: ThemeName) => void;
   toggleTheme: () => void;
@@ -891,6 +895,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   showGrid: loadGrid(),
   pageMode: loadPageMode(),
   inspectorOpen: loadInspector(),
+  referenceOpen: false,
   gridSize: loadGridSize(),
   theme: loadTheme(),
   setTheme: (t) =>
@@ -1682,6 +1687,12 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
       saveInspector(inspectorOpen);
       return { inspectorOpen };
     }),
+
+  setReferenceOpen: (v) => {
+    if (get().referenceOpen !== v) set({ referenceOpen: v });
+  },
+
+  toggleReference: () => set((s) => ({ referenceOpen: !s.referenceOpen })),
 
   numFmt: loadNumFmt(),
   setNumFmt: (f) => {

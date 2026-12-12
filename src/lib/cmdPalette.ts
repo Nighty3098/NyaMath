@@ -27,6 +27,7 @@ export type CmdId =
   | 'grid'
   | 'pages'
   | 'inspector'
+  | 'reference'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -146,6 +147,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Инспектор свойств',
     en: 'Property inspector',
     keywords: ['inspector', 'properties', 'свойства', 'инспектор', 'panel', 'панель'],
+  },
+  {
+    id: 'reference',
+    ru: 'Справочник функций и шаблонов',
+    en: 'Function and template reference',
+    keywords: ['reference', 'help', 'справка', 'справочник', 'функции', 'шаблоны', 'functions'],
   },
   {
     id: 'report-preview',
