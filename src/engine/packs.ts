@@ -3,6 +3,7 @@
  * Все функции/константы — чистый клиентский JS поверх mathjs, zero-latency.
  */
 import type { MathJsInstance, MathNode } from 'mathjs';
+import nerdamer from 'nerdamer';
 import { t, type LText, type PackId } from '../i18n';
 import {
   MAT_PROP_KEYS,
@@ -1668,36 +1669,67 @@ export function buildPackScope(math: MathJsInstance): Scope {
 
     // ---------- символьные ----------
     // simplify("x^2+2*x+1") → строка; sderiv("sin(x^2)", "x") → строка
+    // Сначала nerdamer (шире и умеет тригонометрические тождества), затем mathjs.
     simplify: (s: unknown) => {
+      const src = needStr(s);
       try {
-        return String(math.simplify(needStr(s)));
+        const out = nerdamer(src).simplify().text();
+        if (out) return out;
+      } catch {
+        /* fallback ниже */
+      }
+      try {
+        return String(math.simplify(src));
       } catch {
         throw new Error(t('e.calcArgs'));
       }
     },
     sderiv: (s: unknown, v: unknown) => {
+      const src = needStr(s);
+      const vr = needStr(v);
       try {
-        return String(math.derivative(needStr(s), needStr(v)));
+        const out = nerdamer(src).diff(vr).text();
+        if (out) return out;
+      } catch {
+        /* fallback ниже */
+      }
+      try {
+        return String(math.derivative(src, vr));
       } catch {
         throw new Error(t('e.calcArgs'));
       }
     },
-    // expand("(x+1)^2") → "x^2 + 2*x + 1" (раскрытие скобок)
+    // expand("(x+1)^2") → "1+2*x+x^2" (раскрытие скобок)
     expand: (s: unknown) => {
+      const src = needStr(s);
       try {
-        return String(math.rationalize(needStr(s)));
+        const out = nerdamer(src).expand().text();
+        if (out) return out;
+      } catch {
+        /* fallback ниже */
+      }
+      try {
+        return String(math.rationalize(src));
       } catch {
         throw new Error(t('e.calcArgs'));
       }
     },
-    // sfactor("x^2+3*x+2", "x") → "(x + 1)*(x + 2)": целочисленные корни + деление
+    // sfactor("x^2+3*x+2", "x") → "(1+x)*(2+x)": nerdamer, иначе целочисленные корни
     sfactor: (s: unknown, v: unknown) => {
+      const src = needStr(s);
+      const vr = needStr(v);
       try {
-        return factorPoly(needStr(s), needStr(v));
+        const out = nerdamer(src).factor().text();
+        if (out) return out;
+      } catch {
+        /* fallback ниже */
+      }
+      try {
+        return factorPoly(src, vr);
       } catch (e) {
         if (e instanceof Error && e.message.startsWith('Симуляция:')) throw e;
         if (e instanceof Error && e.message.startsWith('НЕТ-КОРНЕЙ:')) {
-          return String(math.rationalize(needStr(s)));
+          return String(math.rationalize(src));
         }
         throw new Error(t('e.calcArgs'));
       }
