@@ -85,7 +85,8 @@ export interface MathBlockData {
   /** Локальная заметка к блоку: показывается на листе и в панели Problems. */
   comment?: string;
   /** Слайдер: имя переменной, диапазон, шаг и текущее значение */
-  sliderVar?: string;  sliderMin?: number;
+  sliderVar?: string;
+  sliderMin?: number;
   sliderMax?: number;
   sliderStep?: number;
   sliderVal?: number;
@@ -1127,8 +1128,11 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
     }
     const r = evaluateLine(line, scope);
     if (r.error) {
-      lastError = r.error;
-      lastValue = null;
+      // Позиция в многострочном блоке + сохраняем последний удачный результат
+      // (partial result): ошибка не должна обнулять уже посчитанное.
+      // Показываем ПЕРВУЮ ошибку — она корневая, следующие часто её следствие.
+      const msg = lines.length > 1 ? `Строка ${li + 1}: ${r.error}` : r.error;
+      if (!lastError) lastError = msg;
       lastOk = false;
     } else if (lastError === null) {
       lastValue = r.value;
@@ -1211,9 +1215,11 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
 
   if (lastError) {
     cur.error = lastError;
-    cur.resultStr = '';
-    cur.resultLatex = '';
-    cur.resultValue = null;
+    // частичный результат: показываем последнее успешное значение, если оно было
+    cur.resultValue = lastValue;
+    cur.resultStr = lastValue === null ? '' : formatResult(lastValue);
+    cur.resultLatex = lastValue === null ? '' : valueToLatex(lastValue);
+    cur.resultTable = lastValue === null ? null : valueToTable(lastValue);
   } else {
     cur.error = null;
     cur.resultValue = lastValue;
