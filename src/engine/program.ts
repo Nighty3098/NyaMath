@@ -55,6 +55,8 @@ function toLines(src: string): CodeLine[] {
 const ASSIGN_RE = /^([A-Za-z_]\w*)\s*(:=|<-)\s*(.+)$/;
 /** Mathcad-программы пишут элементы массива как `A[i] := …` / `M[i,j] := …`. */
 const INDEX_ASSIGN_RE = /^([A-Za-z_]\w*)\s*\[([^\]]+)\]\s*(:=|<-)\s*(.+)$/;
+/** Локальная функция внутри программы: `f(x) := x^2` (в т.ч. рекурсивная). */
+const LOCAL_FN_RE = /^([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(:=|<-)\s*(.+)$/;
 const FOR_RE = /^for\s+([A-Za-z_]\w*)\s+in\s+(.+)$/i;
 const IF_RE = /^if\s+(.+)$/i;
 const ELSE_IF_RE = /^else\s+if\s+(.+)$/i;
@@ -103,11 +105,15 @@ function analyzeProgramUncached(src: string, skip?: ReadonlySet<string>): Progra
   for (const l of lines) {
     const a = l.text.match(ASSIGN_RE) ?? l.text.match(INDEX_ASSIGN_RE);
     if (a) allAssigned.add(a[1]);
+    const lf = l.text.match(LOCAL_FN_RE);
+    if (lf) allAssigned.add(lf[1]);
     const f = l.text.match(FOR_RE);
     if (f) allAssigned.add(f[1]);
   }
   const deps = new Set<string>();
   const partOf = (t: string): string => {
+    const lf = t.match(LOCAL_FN_RE);
+    if (lf) return lf[4];
     const ia = t.match(INDEX_ASSIGN_RE);
     if (ia) return `${ia[2]}, ${stripOnError(ia[4])}`;
     const a = t.match(ASSIGN_RE);
@@ -147,14 +153,22 @@ function analyzeProgramUncached(src: string, skip?: ReadonlySet<string>): Progra
         for (const name of frame.parent) definitelyAssigned.add(name);
       }
     }
+    const lf = l.text.match(LOCAL_FN_RE);
     const part = partOf(l.text);
     if (part) {
-      for (const d of extractDependencies(part)) {
+      const params = lf
+        ? lf[2]
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : undefined;
+      for (const d of extractDependencies(part, params)) {
         if (!definitelyAssigned.has(d) && !skip?.has(d)) deps.add(d);
       }
     }
     const assignment = l.text.match(ASSIGN_RE) ?? l.text.match(INDEX_ASSIGN_RE);
     if (assignment) definitelyAssigned.add(assignment[1]);
+    if (lf) definitelyAssigned.add(lf[1] as string);
     const loop = l.text.match(FOR_RE);
     if (loop) {
       frames.push({ kind: 'loop', parent: new Set(definitelyAssigned) });
@@ -387,6 +401,44 @@ export function runProgram(
     throw { line: lineNo, msg: t('e.condLogic') };
   };
 
+  /** Разделить по запятой верхнего уровня (для ленивого if). */
+  const splitTop = (s: string): string[] => {
+    const out: string[] = [];
+    let depth = 0;
+    let quote = false;
+    let start = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i] as string;
+      if (ch === '"') quote = !quote;
+      else if (!quote && '([{'.includes(ch)) depth++;
+      else if (!quote && ')]}'.includes(ch)) depth--;
+      else if (!quote && depth === 0 && ch === ',') {
+        out.push(s.slice(start, i));
+        start = i + 1;
+      }
+    }
+    out.push(s.slice(start));
+    return out;
+  };
+
+  /**
+   * Ленивый `if(c, a, b)` для тел локальных функций: mathjs вычисляет
+   * аргументы жадно, из-за чего рекурсия `fact(n) := if(n <= 1, 1, n*fact(n-1))`
+   * уходила в бесконечность. Верхнеуровневый if раскрываем вручную.
+   */
+  const evalLazyIf = (body: string, lineNo: number): unknown => {
+    const m = /^if\s*\(([\s\S]*)\)$/.exec(body.trim());
+    if (m) {
+      const parts = splitTop(m[1] as string);
+      if (parts.length === 3) {
+        return truthy(evalExpr(parts[0] as string, lineNo), lineNo)
+          ? evalExpr(parts[1] as string, lineNo)
+          : evalExpr(parts[2] as string, lineNo);
+      }
+    }
+    return evalExpr(body, lineNo);
+  };
+
   const toArray = (v: unknown, lineNo: number): unknown[] => {
     if (typeof v === 'number' || isBigNumberLike(v)) {
       const value = typeof v === 'number' ? v : v.toNumber();
@@ -407,6 +459,40 @@ export function runProgram(
     while (i < end) {
       const { no, text } = lines[i];
 
+      // --- локальная функция: f(x) := … (видна ниже и может рекурсировать) ---
+      const lf = text.match(LOCAL_FN_RE);
+      if (lf) {
+        const fnName = lf[1] as string;
+        const params = (lf[2] ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => /^[A-Za-z_]\w*$/.test(s));
+        const fnBody = lf[4] as string;
+        const fn = (...args: unknown[]): unknown => {
+          const savedLocal = params.map((p) => local[p]);
+          const savedScope = params.map((p) => scope[p]);
+          params.forEach((p, k) => {
+            local[p] = args[k];
+            scope[p] = args[k];
+          });
+          try {
+            return evalLazyIf(fnBody, no);
+          } finally {
+            params.forEach((p, k) => {
+              if (savedLocal[k] === undefined) delete local[p];
+              else local[p] = savedLocal[k];
+              if (savedScope[k] === undefined) delete scope[p];
+              else scope[p] = savedScope[k];
+            });
+          }
+        };
+        local[fnName] = fn;
+        scope[fnName] = fn;
+        last = fn;
+        step('assign', no, text, fn);
+        i++;
+        continue;
+      }
       // --- присваивание элемента массива: A[i] := … / M[i,j] := … ---
       const ia = text.match(INDEX_ASSIGN_RE);
       if (ia) {

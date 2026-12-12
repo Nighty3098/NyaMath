@@ -90,6 +90,16 @@ export const MATHCAD_COMPAT_NAMES = [
   'str2num',
   'str2vec',
   'vec2str',
+  'num2str',
+  'strlen',
+  'substr',
+  'concat',
+  'search',
+  'upper',
+  'lower',
+  'trim',
+  'rows',
+  'cols',
   'interp',
   'linterp',
   'polyval',
@@ -616,6 +626,15 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
     /* ------------------------------ vectors ------------------------------ */
     last: (v: unknown) => toArr(v).length - 1,
     length: (v: unknown) => toArr(v).length,
+    /** Размеры матрицы/вектора (для циклов по строкам/столбцам). */
+    rows: (v: unknown) => {
+      const s = math.size(v as never) as number[];
+      return s[0] ?? 1;
+    },
+    cols: (v: unknown) => {
+      const s = math.size(v as never) as number[];
+      return s[1] ?? 1;
+    },
     /** Mathcad vectorSum — сумма элементов вектора/матрицы (units сохраняются). */
     vectorSum: (v: unknown) => {
       const arr = toArr(v);
@@ -644,6 +663,24 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
       }
       return '1';
     },
+
+    /* ------------------------------ строки ------------------------------ */
+    strlen: (s: unknown) => String(s).length,
+    substr: (s: unknown, start: unknown, len: unknown) =>
+      String(s).substr(asNum(start), asNum(len)),
+    /** concat: массивы — как mathjs, строки/скаляры — склеиваем. */
+    concat: (...args: unknown[]) => {
+      const isArr = (a: unknown): boolean =>
+        Array.isArray(a) || (a !== null && typeof a === 'object' && 'toArray' in (a as object));
+      if (args.some(isArr)) return math.concat(...(args as never[]));
+      return args.map((a) => String(a)).join('');
+    },
+    search: (s: unknown, sub: unknown, start?: unknown) =>
+      String(s).indexOf(String(sub), start === undefined ? 0 : asNum(start)),
+    upper: (s: unknown) => String(s).toUpperCase(),
+    lower: (s: unknown) => String(s).toLowerCase(),
+    trim: (s: unknown) => String(s).trim(),
+    num2str: (v: unknown) => String(v),
     /** Mathcad if(cond, yes, no) — в mathjs нет тернарной функции. */
     if: (cond: unknown, yes: unknown, no: unknown): unknown => {
       if (typeof cond === 'boolean') return cond ? yes : no;

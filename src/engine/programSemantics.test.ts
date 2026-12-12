@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { recalculateAll, type MathBlockData } from './dependencies';
+import { createBaseScope, evaluateLine } from './mathEngine';
+
+function block(
+  id: string,
+  kind: MathBlockData['kind'],
+  rawInput: string,
+  patch: Partial<MathBlockData> = {},
+): MathBlockData {
+  return {
+    id,
+    x: 80,
+    y: 60 + Number(id.replace(/\D/g, '') || 0) * 40,
+    rawInput,
+    displayLatex: '',
+    resultStr: '',
+    resultLatex: '',
+    resultValue: null,
+    error: null,
+    dependencies: [],
+    definedVar: null,
+    isOutput: false,
+    kind,
+    plotPreview: null,
+    ...patch,
+  };
+}
+
+describe('program semantics: локальные функции и рекурсия', () => {
+  it('локальная функция видна ниже и рекурсирует', () => {
+    const out = recalculateAll([
+      block('b1', 'program', 'fact(n) := if(n <= 1, 1, n * fact(n - 1))\nfact(5)'),
+    ]);
+    expect(out.blocks.b1?.error).toBeNull();
+    expect(out.blocks.b1?.resultStr).toBe('120');
+  });
+
+  it('взаимная рекурсия двух локальных функций', () => {
+    const out = recalculateAll([
+      block(
+        'b1',
+        'program',
+        'isEven(n) := if(n == 0, 1, isOdd(n - 1))\nisOdd(n) := if(n == 0, 0, isEven(n - 1))\nisEven(10)',
+      ),
+    ]);
+    expect(out.blocks.b1?.error).toBeNull();
+    expect(out.blocks.b1?.resultStr).toBe('1');
+  });
+
+  it('on error возвращает запасное значение', () => {
+    const out = recalculateAll([
+      block('b1', 'program', 'x := nope + 1 on error 42\nx'),
+    ]);
+    expect(out.blocks.b1?.error).toBeNull();
+    expect(out.blocks.b1?.resultStr).toBe('42');
+  });
+});
+
+describe('program semantics: строки', () => {
+  function calc(src: string): unknown {
+    const r = evaluateLine(src, createBaseScope());
+    if (r.error) throw new Error(`${src}: ${r.error}`);
+    return r.value;
+  }
+
+  it('concat/strlen/substr/search работают', () => {
+    expect(calc('concat("ab", "cd")')).toBe('abcd');
+    expect(calc('strlen("abcd")')).toBe(4);
+    expect(calc('substr("abcd", 1, 2)')).toBe('bc');
+    expect(calc('search("abcd", "cd")')).toBe(2);
+  });
+
+  it('upper/lower/trim', () => {
+    expect(calc('upper("ab")')).toBe('AB');
+    expect(calc('lower("CD")')).toBe('cd');
+    expect(calc('trim("  x  ")')).toBe('x');
+  });
+
+  it('concat массивов остаётся mathjs-поведением', () => {
+    const r = evaluateLine('concat([1, 2], [3]) =', createBaseScope());
+    expect(r.error).toBeNull();
+    expect(String(r.value)).toContain('3');
+  });
+});
+
+describe('program semantics: матрицы', () => {
+  it('rows/cols и цикл по строкам', () => {
+    const out = recalculateAll([
+      block('b1', 'math', 'M := [1, 2; 3, 4]'),
+      block('b2', 'math', 'rows(M) ='),
+      block('b3', 'math', 'cols(M) ='),
+      block(
+        'b4',
+        'program',
+        'acc := 0\nfor r in 1..rows(M)\n  acc := acc + M[r][1]\nend\nacc',
+      ),
+    ]);
+    expect(out.blocks.b2?.error).toBeNull();
+    expect(out.blocks.b2?.resultStr).toBe('2');
+    expect(out.blocks.b3?.resultStr).toBe('2');
+    expect(out.blocks.b4?.error).toBeNull();
+    expect(out.blocks.b4?.resultStr).toBe('4');
+  });
+});
