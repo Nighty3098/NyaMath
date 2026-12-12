@@ -20,6 +20,7 @@
     "update-db": "node scripts/update-db.mjs",
     "codata": "node scripts/fetch-codata.mjs",
     "elements": "node scripts/fetch-elements.mjs",
+    "mathcad-coverage": "node scripts/mathcad-coverage.mjs",
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
