@@ -6,12 +6,7 @@
 import { v4 as uuid } from 'uuid';
 import type { MathBlockData } from '../engine/dependencies';
 import { blankBlock } from './blocks';
-import {
-  GRID_STEP_STANDARD,
-  separateBlocks,
-  snapToGrid,
-  type LayoutRect,
-} from './canvasLayout';
+import { GRID_STEP_STANDARD, separateBlocks, snapToGrid, type LayoutRect } from './canvasLayout';
 import type { ImportBlock } from './importDoc';
 
 export interface ImportBuildOptions {
@@ -35,7 +30,10 @@ const EST_SIZE: Record<ImportBlock['kind'], { w: number; h: number }> = {
 };
 
 /** Собрать блоки и разнести их по сетке без наложений. */
-export function buildImportedBlocks(items: ImportBlock[], opts: ImportBuildOptions = {}): MathBlockData[] {
+export function buildImportedBlocks(
+  items: ImportBlock[],
+  opts: ImportBuildOptions = {},
+): MathBlockData[] {
   if (!items.length) return [];
   const step = opts.step ?? GRID_STEP_STANDARD;
   const dy = opts.dy ?? 72;
@@ -56,11 +54,13 @@ export function buildImportedBlocks(items: ImportBlock[], opts: ImportBuildOptio
 
   const minX = Math.min(...expanded.map((b) => (isFinite(b.x) ? b.x : 0)));
   const minY = Math.min(...expanded.map((b) => (isFinite(b.y) ? b.y : 0)));
-  const prepared = expanded.map((ib) => {
+  const prepared = expanded.map((ib, order) => {
     const rawX = x0 + ((isFinite(ib.x) ? ib.x : minX) - minX);
     const rawY = y0 + ((isFinite(ib.y) ? ib.y : minY) - minY);
     const p = snapToGrid(rawX, rawY, step);
-    return { ib, id: uuid(), x: p.x, y: p.y };
+    // Микро-сдвиг по порядку входа: после снапа соседние блоки часто попадают
+    // в один узел сетки, и сортировка по x могла поменять порядок вычисления.
+    return { ib, id: uuid(), x: p.x, y: p.y + order * 0.001 };
   });
 
   const rects: LayoutRect[] = prepared.map((p) => ({

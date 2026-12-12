@@ -10,6 +10,7 @@
  * Модуль не использует DOM-API: работает и в браузере, и в node (MCP).
  */
 import { parseXmcd, xmcdPlotSources, type ImportBlock, type ImportResult } from './importDoc.js';
+import { orderByDependencies } from './importOrder.js';
 
 export interface MathcadXmlRead {
   xml: string;
@@ -564,5 +565,15 @@ export async function parseMathcadFile(bytes: Uint8Array, name = ''): Promise<Im
   const read = await readMathcadXml(bytes, name);
   const parsed = parseXmcd(read.xml);
   const withPlots = await importXmcdPlots(read.xml, parsed);
-  return { ...withPlots, notes: [...read.notes, ...withPlots.notes], format: 'xmcd' };
+  // Mathcad разрешает зависимости не по порядку листа: переставляем блоки так,
+  // чтобы строгий y-порядок NyaMath дал те же результаты.
+  const ordered = orderByDependencies(withPlots.blocks);
+  const notes = [...read.notes, ...withPlots.notes];
+  if (ordered.reordered) {
+    notes.push(`Порядок по зависимостям: переставлено ${ordered.reordered} блок(ов)`);
+  }
+  if (ordered.cycles) {
+    notes.push(`Циклы зависимостей: ${ordered.cycles} — порядок этих блоков оставлен исходным`);
+  }
+  return { ...withPlots, blocks: ordered.items, notes, format: 'xmcd' };
 }
