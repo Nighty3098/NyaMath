@@ -32,6 +32,7 @@ export type CmdId =
   | 'origin-1'
   | 'animation'
   | 'code-export'
+  | 'formula-solver'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -181,6 +182,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Экспорт кода C/Python/MATLAB',
     en: 'Export code C/Python/MATLAB',
     keywords: ['code', 'export', 'python', 'matlab', 'c', 'код', 'экспорт'],
+  },
+  {
+    id: 'formula-solver',
+    ru: 'Решатель формул',
+    en: 'Formula solver',
+    keywords: ['formula', 'solver', 'solve', 'формула', 'решатель', 'fx'],
   },
   {
     id: 'report-preview',

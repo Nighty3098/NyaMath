@@ -84,6 +84,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   'origin-1': IGrid,
   animation: ISim,
   'code-export': IProgram,
+  'formula-solver': IFormula,
   'report-preview': IPrint,
 };
 
@@ -171,6 +172,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'code-export':
       st.setCodeExportOpen(true);
+      break;
+    case 'formula-solver':
+      st.setFormulaSolverOpen(true);
       break;
     case 'report-preview':
       st.setReportPreview(!st.reportPreview);

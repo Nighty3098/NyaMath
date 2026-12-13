@@ -187,6 +187,7 @@ export default function MenuBar({
   const setAnimOpen = useCanvasStore((s) => s.setAnimOpen);
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
   const setCodeExportOpen = useCanvasStore((s) => s.setCodeExportOpen);
+  const setFormulaSolverOpen = useCanvasStore((s) => s.setFormulaSolverOpen);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
   const numFmt = useCanvasStore((s) => s.numFmt);
@@ -627,6 +628,12 @@ export default function MenuBar({
           icon: <IChip />,
           label: t('menu.insToc'),
           action: run(insertAt((x, y) => addTocBlock(x, y))),
+        },
+        {
+          id: 'ins-solver',
+          icon: <IFx />,
+          label: t('menu.formulaSolver'),
+          action: run(() => setFormulaSolverOpen(true)),
         },
         {
           id: 'ins-plot',

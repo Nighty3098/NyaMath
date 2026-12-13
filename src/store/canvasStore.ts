@@ -103,6 +103,9 @@ export interface CanvasState {
   /** Диалог экспорта кода C/Python/MATLAB. */
   codeExportOpen: boolean;
   setCodeExportOpen: (v: boolean) => void;
+  /** Решатель формул со связкой переменных. */
+  formulaSolverOpen: boolean;
+  setFormulaSolverOpen: (v: boolean) => void;
   theme: ThemeName;
   setTheme: (t: ThemeName) => void;
   toggleTheme: () => void;
@@ -927,6 +930,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   animOpen: false,
   referenceOpen: false,
   codeExportOpen: false,
+  formulaSolverOpen: false,
   gridSize: loadGridSize(),
   theme: loadTheme(),
   setTheme: (t) =>
@@ -1763,6 +1767,10 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   setCodeExportOpen: (v) => {
     if (get().codeExportOpen !== v) set({ codeExportOpen: v });
+  },
+
+  setFormulaSolverOpen: (v) => {
+    if (get().formulaSolverOpen !== v) set({ formulaSolverOpen: v });
   },
 
   numFmt: loadNumFmt(),
