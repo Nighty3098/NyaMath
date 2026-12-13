@@ -60,6 +60,7 @@ export default function App() {
   const lang = useCanvasStore((s) => s.lang);
   const blocks = useCanvasStore((s) => s.blocks);
   const inspectorOpen = useCanvasStore((s) => s.inspectorOpen);
+  const projectorMode = useCanvasStore((s) => s.projectorMode);
   const referenceOpen = useCanvasStore((s) => s.referenceOpen);
   const animOpen = useCanvasStore((s) => s.animOpen);
   const codeExportOpen = useCanvasStore((s) => s.codeExportOpen);
@@ -452,7 +453,10 @@ export default function App() {
     (welcomeForced || (!welcomeDismissed && !shareIncoming && Object.keys(blocks).length === 0));
 
   return (
-    <div className="nya-app h-screen w-screen flex flex-col overflow-hidden">
+    <div
+      className="nya-app h-screen w-screen flex flex-col overflow-hidden"
+      data-projector={projectorMode ? 'on' : undefined}
+    >
       {/* шапка печатного отчёта: на экране скрыта, заполняется в beforeprint */}
       <div id="nya-print-head" className="nya-print-head" aria-hidden="true">
         <div data-ph="title" className="nya-print-title" />
@@ -481,25 +485,28 @@ export default function App() {
       />
       {/* рабочая зона: док-панели слева + единое окно + холст + док-панели справа */}
       <div className="nya-workspace flex-1 flex flex-row min-h-0 min-w-0">
-        {leftDetached.map((tab) => (
-          <DetachedTabWindow key={tab} tab={tab} onOpenNavigator={() => setNavigatorOpen(true)} />
-        ))}
-        <UnifiedPalette onOpenNavigator={() => setNavigatorOpen(true)} />
+        {!projectorMode &&
+          leftDetached.map((tab) => (
+            <DetachedTabWindow key={tab} tab={tab} onOpenNavigator={() => setNavigatorOpen(true)} />
+          ))}
+        {!projectorMode && <UnifiedPalette onOpenNavigator={() => setNavigatorOpen(true)} />}
         <div className="flex-1 relative flex flex-col min-h-0 min-w-0" style={{ order: 2 }}>
           <Canvas />
         </div>
-        {rightDetached.map((tab) => (
-          <DetachedTabWindow key={tab} tab={tab} onOpenNavigator={() => setNavigatorOpen(true)} />
-        ))}
-        {inspectorOpen && <InspectorPanel />}
+        {!projectorMode &&
+          rightDetached.map((tab) => (
+            <DetachedTabWindow key={tab} tab={tab} onOpenNavigator={() => setNavigatorOpen(true)} />
+          ))}
+        {inspectorOpen && !projectorMode && <InspectorPanel />}
       </div>
       {animOpen && <AnimationPanel />}
-      {problemsOpen && <ProblemsPanel onClose={() => setProblemsOpen(false)} />}
+      {problemsOpen && !projectorMode && <ProblemsPanel onClose={() => setProblemsOpen(false)} />}
       <StatusBar onOpenNavigator={() => setNavigatorOpen(true)} />
       {/* вынесенные вкладки — отдельные окна поверх всего */}
-      {floatDetached.map((tab) => (
-        <DetachedTabWindow key={tab} tab={tab} onOpenNavigator={() => setNavigatorOpen(true)} />
-      ))}
+      {!projectorMode &&
+        floatDetached.map((tab) => (
+          <DetachedTabWindow key={tab} tab={tab} onOpenNavigator={() => setNavigatorOpen(true)} />
+        ))}
       {/* Ctrl+K: навигатор переменных листа */}
       {navigatorOpen && <VariableNavigator onClose={() => setNavigatorOpen(false)} />}
       {referenceOpen && <ReferenceBook />}

@@ -33,6 +33,7 @@ const GRID_SIZE_KEY = 'nyamath-grid-size';
 const PAGE_MODE_KEY = 'nyamath-page-mode';
 const INSPECTOR_KEY = 'nyamath-inspector';
 const ORIGIN_KEY = 'nyamath-origin';
+const PROJECTOR_KEY = 'nyamath-projector';
 const ELEM_OPEN_KEY = 'nyamath-elem-open';
 const NUMFMT_KEY = 'nyamath-num-fmt';
 const UNITSYS_KEY = 'nyamath-unit-sys';
@@ -135,6 +136,22 @@ export function loadOrigin(): Origin {
 export function saveOrigin(v: Origin): void {
   try {
     localStorage.setItem(ORIGIN_KEY, String(v));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadProjector(): boolean {
+  try {
+    return localStorage.getItem(PROJECTOR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveProjector(v: boolean): void {
+  try {
+    localStorage.setItem(PROJECTOR_KEY, v ? '1' : '0');
   } catch {
     /* ignore */
   }

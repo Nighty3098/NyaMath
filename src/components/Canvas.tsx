@@ -57,6 +57,9 @@ export default function Canvas() {
   // печать: виртуализация выключена (флаг в сторе — printDocument греет заранее)
   const printing = useCanvasStore((s) => s.printing);
   const reportPreview = useCanvasStore((s) => s.reportPreview);
+  const projectorMode = useCanvasStore((s) => s.projectorMode);
+  /** Вид до входа в режим проектора — вернуть при выходе. */
+  const projectorBefore = useRef<View | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -119,6 +122,20 @@ export default function Canvas() {
       useCanvasStore.getState().select(id);
     });
   }, [applyView]);
+
+  // Режим проектора: крупнее холст (математика масштабируется вместе с ним),
+  // при выходе возвращаем прежний вид. Координатная логика не ломается,
+  // потому что это настоящий зум Canvas, а не CSS-zoom.
+  useEffect(() => {
+    if (projectorMode) {
+      if (!projectorBefore.current) projectorBefore.current = viewRef.current;
+      const v = viewRef.current;
+      applyView({ ...v, k: Math.min(MAX_SCALE, Math.max(v.k, 1.4)) });
+    } else if (projectorBefore.current) {
+      applyView(projectorBefore.current);
+      projectorBefore.current = null;
+    }
+  }, [projectorMode, applyView]);
 
   /** Мгновенно и view, и target (панорама должна быть отзывчивой, без инерции) */
   const shiftView = useCallback(

@@ -185,6 +185,8 @@ export default function MenuBar({
   const setOrigin = useCanvasStore((s) => s.setOrigin);
   const animOpen = useCanvasStore((s) => s.animOpen);
   const setAnimOpen = useCanvasStore((s) => s.setAnimOpen);
+  const projectorMode = useCanvasStore((s) => s.projectorMode);
+  const setProjectorMode = useCanvasStore((s) => s.setProjectorMode);
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
   const setCodeExportOpen = useCanvasStore((s) => s.setCodeExportOpen);
   const setFormulaSolverOpen = useCanvasStore((s) => s.setFormulaSolverOpen);
@@ -751,6 +753,13 @@ export default function MenuBar({
           label: t('menu.animation'),
           checked: animOpen,
           action: run(() => setAnimOpen(!animOpen)),
+        },
+        {
+          id: 'projector',
+          icon: <ISun />,
+          label: t('menu.projector'),
+          checked: projectorMode,
+          action: run(() => setProjectorMode(!projectorMode)),
         },
         {
           id: 'fmt-sub',

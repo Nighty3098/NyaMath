@@ -42,6 +42,7 @@ import {
   loadPageMode,
   loadInspector,
   loadOrigin,
+  loadProjector,
   loadUnitSys,
   saveAngleMode,
   loadCalcPrecision,
@@ -54,6 +55,7 @@ import {
   savePageMode,
   saveInspector,
   saveOrigin,
+  saveProjector,
   saveUnitSys,
 } from './persist';
 import { engineMismatch, parseDocFile } from '../lib/docFile';
@@ -85,6 +87,9 @@ export interface CanvasState {
   /** ORIGIN индексации листа: 0 или 1. */
   origin: Origin;
   setOrigin: (o: Origin) => void;
+  /** Режим проектора: крупный холст, минимум панелей. */
+  projectorMode: boolean;
+  setProjectorMode: (v: boolean) => void;
   /** Анимация Mathcad: кадр FRAME, диапазон, скорость и панель. */
   frame: number;
   frameMax: number;
@@ -923,6 +928,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   pageMode: loadPageMode(),
   inspectorOpen: loadInspector(),
   origin: loadOrigin(),
+  projectorMode: loadProjector(),
   frame: 0,
   frameMax: 20,
   frameFps: 10,
@@ -1730,6 +1736,11 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     setEngineOrigin(origin);
     set({ origin });
     scheduleRecalcAsync(60);
+  },
+
+  setProjectorMode: (v) => {
+    saveProjector(v);
+    set({ projectorMode: v });
   },
 
   setFrame: (n) => {
