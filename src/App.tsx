@@ -12,6 +12,7 @@ import DetachedTabWindow from './components/DetachedTabWindow';
 import VariableNavigator from './components/VariableNavigator';
 import InspectorPanel from './components/InspectorPanel';
 import ReferenceBook from './components/ReferenceBook';
+import AnimationPanel from './components/AnimationPanel';
 import { useCanvasStore, type PaletteTab } from './store/canvasStore';
 import { ask, notify } from './store/uiStore';
 import { saveDocument } from './lib/saveDocument';
@@ -58,6 +59,7 @@ export default function App() {
   const blocks = useCanvasStore((s) => s.blocks);
   const inspectorOpen = useCanvasStore((s) => s.inspectorOpen);
   const referenceOpen = useCanvasStore((s) => s.referenceOpen);
+  const animOpen = useCanvasStore((s) => s.animOpen);
   const nativeMacMenu = window.nyaElectron?.platform === 'darwin';
   const loadDocument = useCanvasStore((s) => s.loadDocument);
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
@@ -487,6 +489,7 @@ export default function App() {
         ))}
         {inspectorOpen && <InspectorPanel />}
       </div>
+      {animOpen && <AnimationPanel />}
       {problemsOpen && <ProblemsPanel onClose={() => setProblemsOpen(false)} />}
       <StatusBar onOpenNavigator={() => setNavigatorOpen(true)} />
       {/* вынесенные вкладки — отдельные окна поверх всего */}

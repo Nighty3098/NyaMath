@@ -183,6 +183,8 @@ export default function MenuBar({
   const setInspectorOpen = useCanvasStore((s) => s.setInspectorOpen);
   const origin = useCanvasStore((s) => s.origin);
   const setOrigin = useCanvasStore((s) => s.setOrigin);
+  const animOpen = useCanvasStore((s) => s.animOpen);
+  const setAnimOpen = useCanvasStore((s) => s.setAnimOpen);
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
@@ -728,6 +730,13 @@ export default function MenuBar({
               action: run(() => setOrigin(1)),
             },
           ],
+        },
+        {
+          id: 'animation',
+          icon: <IPlay />,
+          label: t('menu.animation'),
+          checked: animOpen,
+          action: run(() => setAnimOpen(!animOpen)),
         },
         {
           id: 'fmt-sub',

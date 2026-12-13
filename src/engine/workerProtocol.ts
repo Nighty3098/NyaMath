@@ -344,6 +344,8 @@ export interface WorkerReq {
   calcPrecision?: CalculationPrecision;
   /** ORIGIN индексации (0/1). */
   origin?: Origin;
+  /** Кадр анимации (FRAME). */
+  frame?: number;
   blocks: SlimBlock[];
   /** Calculate Now: только эти + upstream (пусто/нет = полный пересчёт) */
   only?: string[];

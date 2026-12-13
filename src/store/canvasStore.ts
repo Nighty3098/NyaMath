@@ -20,6 +20,7 @@ import {
   setAngleMode as setEngineAngleMode,
   setCalcPrecision as setEngineCalcPrecision,
   setOrigin as setEngineOrigin,
+  setFrame as setEngineFrame,
   type Origin,
   type NumFmt,
   type NumFmtMode,
@@ -84,6 +85,17 @@ export interface CanvasState {
   /** ORIGIN индексации листа: 0 или 1. */
   origin: Origin;
   setOrigin: (o: Origin) => void;
+  /** Анимация Mathcad: кадр FRAME, диапазон, скорость и панель. */
+  frame: number;
+  frameMax: number;
+  frameFps: number;
+  animating: boolean;
+  animOpen: boolean;
+  setFrame: (n: number) => void;
+  setFrameMax: (n: number) => void;
+  setFrameFps: (n: number) => void;
+  toggleAnimating: () => void;
+  setAnimOpen: (v: boolean) => void;
   /** Встроенный справочник функций/формул/шаблонов. */
   referenceOpen: boolean;
   setReferenceOpen: (v: boolean) => void;
@@ -792,6 +804,7 @@ async function runRecalcJob(only?: Set<string>): Promise<void> {
         angleMode: st0.angleMode,
         calcPrecision: st0.calcPrecision,
         origin: st0.origin,
+        frame: st0.frame,
         timeoutMs: RECALC_TIMEOUT_MS,
         signal: ctrl.signal,
         only: attemptOnly ? [...attemptOnly] : undefined,
@@ -904,6 +917,11 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   pageMode: loadPageMode(),
   inspectorOpen: loadInspector(),
   origin: loadOrigin(),
+  frame: 0,
+  frameMax: 20,
+  frameFps: 10,
+  animating: false,
+  animOpen: false,
   referenceOpen: false,
   gridSize: loadGridSize(),
   theme: loadTheme(),
@@ -1704,6 +1722,33 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     setEngineOrigin(origin);
     set({ origin });
     scheduleRecalcAsync(60);
+  },
+
+  setFrame: (n) => {
+    const max = get().frameMax;
+    const v = Math.max(0, Math.min(max, Math.round(n)));
+    if (get().frame === v) return;
+    setEngineFrame(v);
+    set({ frame: v });
+    scheduleRecalcAsync(20);
+  },
+
+  setFrameMax: (n) => {
+    const max = Math.max(1, Math.min(10000, Math.round(n) || 1));
+    const frame = Math.min(get().frame, max);
+    setEngineFrame(frame);
+    set({ frameMax: max, frame });
+    scheduleRecalcAsync(20);
+  },
+
+  setFrameFps: (n) => {
+    set({ frameFps: Math.max(1, Math.min(60, Math.round(n) || 1)) });
+  },
+
+  toggleAnimating: () => set((s) => ({ animating: !s.animating })),
+
+  setAnimOpen: (v) => {
+    if (get().animOpen !== v) set({ animOpen: v, animating: v ? get().animating : false });
   },
 
   setReferenceOpen: (v) => {

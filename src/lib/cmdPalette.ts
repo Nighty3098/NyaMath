@@ -30,6 +30,7 @@ export type CmdId =
   | 'reference'
   | 'origin-0'
   | 'origin-1'
+  | 'animation'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -167,6 +168,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'ORIGIN = 1',
     en: 'ORIGIN = 1',
     keywords: ['origin', 'index', 'индекс', 'нумерация'],
+  },
+  {
+    id: 'animation',
+    ru: 'Анимация (FRAME)',
+    en: 'Animation (FRAME)',
+    keywords: ['animation', 'frame', 'анимация', 'кадр', 'play'],
   },
   {
     id: 'report-preview',

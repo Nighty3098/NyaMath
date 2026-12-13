@@ -3,6 +3,7 @@ import type { Scope } from '../engine/mathEngine';
 import {
   setCalcPrecision,
   setOrigin,
+  setFrame,
   type AngleMode,
   type CalculationPrecision,
   type ComplexFmt,
@@ -62,6 +63,8 @@ export interface RecalcJobOpts {
   calcPrecision?: CalculationPrecision;
   /** ORIGIN индексации (0/1, по умолчанию из модуля движка). */
   origin?: Origin;
+  /** Кадр анимации FRAME. */
+  frame?: number;
   timeoutMs?: number;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
@@ -142,6 +145,7 @@ async function fallbackMain(
 ): Promise<RecalcJobOutcome> {
   if (opts.calcPrecision) setCalcPrecision(opts.calcPrecision);
   setOrigin(opts.origin ?? 1);
+  setFrame(opts.frame ?? 0);
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
@@ -234,6 +238,7 @@ export async function recalcInWorker(
   if (opts.signal?.aborted) return { status: 'cancelled' };
   if (opts.calcPrecision) setCalcPrecision(opts.calcPrecision);
   setOrigin(opts.origin ?? 1);
+  setFrame(opts.frame ?? 0);
   if (!worker) worker = createWorker();
   if (!worker) return fallbackMain(blocks, opts, timeoutMs);
   // настоящий воркер (не тестовая подмена): сначала снапшот БД, иначе движок
@@ -259,6 +264,7 @@ export async function recalcInWorker(
     angleMode: opts.angleMode,
     calcPrecision: opts.calcPrecision,
     origin: opts.origin,
+    frame: opts.frame,
     blocks: slim,
     only: opts.only,
   };

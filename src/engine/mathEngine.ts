@@ -80,6 +80,19 @@ export function setOrigin(o: Origin): void {
   latexCache.clear();
 }
 
+/* ---------------- FRAME анимации (Mathcad Prime) ---------------- */
+
+let frame = 0;
+
+/** Текущий кадр анимации: доступен на листе как переменная `FRAME`. */
+export function setFrame(n: number): void {
+  frame = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+}
+
+export function getFrame(): number {
+  return frame;
+}
+
 /** mathjs-индекс (0-based для subset) из пользовательского с учётом ORIGIN. */
 function shiftedIndex(raw: unknown): number | number[] | string {
   if (typeof raw === 'number') return raw - origin;
@@ -756,6 +769,8 @@ export function createBaseScope(): Scope {
     j: math.complex(0, 1),
     // Mathcad-индексация (ORIGIN, векторы) для всех вычислений
     mcIndex,
+    // Кадр анимации: Mathcad-листы используют FRAME в формулах и графиках
+    FRAME: frame,
     ...(calcPrecision.mode === 'arbitrary'
       ? {
           pi: getArbitraryPi(),
