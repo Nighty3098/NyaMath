@@ -31,6 +31,7 @@ export type CmdId =
   | 'origin-0'
   | 'origin-1'
   | 'animation'
+  | 'code-export'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -174,6 +175,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Анимация (FRAME)',
     en: 'Animation (FRAME)',
     keywords: ['animation', 'frame', 'анимация', 'кадр', 'play'],
+  },
+  {
+    id: 'code-export',
+    ru: 'Экспорт кода C/Python/MATLAB',
+    en: 'Export code C/Python/MATLAB',
+    keywords: ['code', 'export', 'python', 'matlab', 'c', 'код', 'экспорт'],
   },
   {
     id: 'report-preview',

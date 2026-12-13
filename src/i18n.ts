@@ -69,6 +69,7 @@ const ru = {
   'menu.exportTex': 'Отчёт LaTeX…',
   'menu.exportDoc': 'Отчёт Word…',
   'menu.exportMcdx': 'Экспорт Mathcad Prime…',
+  'menu.exportCode': 'Экспорт кода…',
   'menu.pages': 'Страницы A4',
   'menu.inspector': 'Инспектор свойств',
   'menu.origin': 'ORIGIN индексации',
@@ -470,6 +471,11 @@ const ru = {
   'anim.frame': 'Кадр',
   'anim.max': 'макс',
   'anim.fps': 'кадр/с',
+  'code.title': 'Экспорт кода',
+  'code.copy': 'Копировать',
+  'code.copied': 'Скопировано',
+  'code.hint':
+    'Единицы измерения не переводятся; программы в C выводятся комментарием, матрицы в Python/C — плоскими списками.',
   'm.ctxInsertBelow': 'Вставить блок ниже',
 
   'kb.title': 'Математическая клавиатура',
@@ -767,6 +773,7 @@ const en: Record<StrKey, string> = {
   'menu.exportTex': 'LaTeX report…',
   'menu.exportDoc': 'Word report…',
   'menu.exportMcdx': 'Export Mathcad Prime…',
+  'menu.exportCode': 'Export code…',
   'menu.pages': 'A4 pages',
   'menu.inspector': 'Property inspector',
   'menu.origin': 'Index ORIGIN',
@@ -1167,6 +1174,11 @@ const en: Record<StrKey, string> = {
   'anim.frame': 'Frame',
   'anim.max': 'max',
   'anim.fps': 'fps',
+  'code.title': 'Export code',
+  'code.copy': 'Copy',
+  'code.copied': 'Copied',
+  'code.hint':
+    'Units are not translated; C programs are emitted as comments, Python/C matrices are plain lists.',
   'm.ctxInsertBelow': 'Insert block below',
 
   'kb.title': 'Math keyboard',

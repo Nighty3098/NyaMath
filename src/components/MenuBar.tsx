@@ -186,6 +186,7 @@ export default function MenuBar({
   const animOpen = useCanvasStore((s) => s.animOpen);
   const setAnimOpen = useCanvasStore((s) => s.setAnimOpen);
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
+  const setCodeExportOpen = useCanvasStore((s) => s.setCodeExportOpen);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
   const numFmt = useCanvasStore((s) => s.numFmt);
@@ -561,6 +562,12 @@ export default function MenuBar({
           icon: <ICopy />,
           label: t('menu.exportMcdx'),
           action: run(() => downloadMcdx(blocks)),
+        },
+        {
+          id: 'export-code',
+          icon: <IProgram />,
+          label: t('menu.exportCode'),
+          action: run(() => setCodeExportOpen(true)),
         },
         { sep: true },
         {

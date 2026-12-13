@@ -100,6 +100,9 @@ export interface CanvasState {
   referenceOpen: boolean;
   setReferenceOpen: (v: boolean) => void;
   toggleReference: () => void;
+  /** Диалог экспорта кода C/Python/MATLAB. */
+  codeExportOpen: boolean;
+  setCodeExportOpen: (v: boolean) => void;
   theme: ThemeName;
   setTheme: (t: ThemeName) => void;
   toggleTheme: () => void;
@@ -923,6 +926,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   animating: false,
   animOpen: false,
   referenceOpen: false,
+  codeExportOpen: false,
   gridSize: loadGridSize(),
   theme: loadTheme(),
   setTheme: (t) =>
@@ -1756,6 +1760,10 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   },
 
   toggleReference: () => set((s) => ({ referenceOpen: !s.referenceOpen })),
+
+  setCodeExportOpen: (v) => {
+    if (get().codeExportOpen !== v) set({ codeExportOpen: v });
+  },
 
   numFmt: loadNumFmt(),
   setNumFmt: (f) => {
