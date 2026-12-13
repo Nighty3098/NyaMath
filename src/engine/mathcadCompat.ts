@@ -708,6 +708,11 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
       return mat(a.slice(R0, R1 + 1).map((row) => row.slice(C0, C1 + 1)));
     },
     stack: (...parts: unknown[]) => mat(parts.flatMap((p) => toMat(p))),
+    /** Mathcad augment: вектор трактуется как столбец, как в Mathcad. */
+    augment: (...parts: unknown[]) => {
+      const mats = parts.map((p) => toMat(p));
+      return mat(math.concat(...(mats as never[]), 1) as never);
+    },
     augment3: (...parts: unknown[]) => {
       const mats = parts.map(toMat);
       const rowsN = Math.max(0, ...mats.map((m) => m.length));

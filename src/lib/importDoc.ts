@@ -865,6 +865,25 @@ function mxShiftIndices(src: string): string {
   let out = '';
   let i = 0;
   while (i < src.length) {
+    // Индексация после результата функции или предыдущего индекса:
+    // rnorm(1, 0, 1)[0], A[1][2] — тоже Mathcad 0-based.
+    if (src[i] === ')' || src[i] === ']') {
+      out += src[i++];
+      if (src[i] === '[') {
+        let k = i + 1;
+        let depth = 1;
+        while (k < src.length && depth > 0) {
+          if (src[k] === '[') depth++;
+          else if (src[k] === ']') depth--;
+          k++;
+        }
+        if (depth === 0) {
+          out += `[${shiftInner(src.slice(i + 1, k - 1))}]`;
+          i = k;
+        }
+      }
+      continue;
+    }
     if (!isIdentStart(src[i])) {
       out += src[i++];
       continue;

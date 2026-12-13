@@ -644,6 +644,18 @@ describe('importDoc: Mathcad → NyaMath совместимость', () => {
     expect(prog?.body).toContain('return P');
   });
 
+  it('индекс после вызова функции тоже сдвигается на 1', () => {
+    const r = parseXmcd(
+      sheet(
+        region(
+          10,
+          '<ml:eval><ml:apply><ml:indexer/><ml:apply><ml:id>rnorm</ml:id><ml:real>1</ml:real><ml:real>0</ml:real><ml:real>1</ml:real></ml:apply><ml:real>0</ml:real></ml:apply></ml:eval>',
+        ),
+      ),
+    );
+    expect(r.blocks[0]?.body).toContain('rnorm(1, 0, 1)[(0) + 1]');
+  });
+
   it('numsum с i переписывается на iLoop и внутри строки-выражения', () => {
     const r = parseXmcd(
       sheet(
