@@ -4,6 +4,9 @@
  * Рисуется внутри трансформированного слоя холста (мировые координаты),
  * ниже блоков: линии видны в промежутках и не мешают кликам. Показывается
  * при наведении на переменную и при выделении одного блока с определением.
+ * Ширина/высота берутся из реального DOM-блока (offsetWidth/Height не
+ * зависят от CSS-transform холста), иначе стрелка начиналась бы у края
+ * воображаемой 640-пиксельной рамки.
  */
 import { useMemo } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
@@ -17,7 +20,27 @@ export default function DependencyArrows() {
     selectedIds.length === 1 ? (blocks[selectedIds[0] as string]?.definedVar ?? null) : null;
   const varName = hoveredVar ?? selectedVar;
 
-  const arrows = useMemo(() => depArrows(blocks, varName), [blocks, varName]);
+  /**
+   * Реальные размеры регионов на холсте (мировые px, без масштаба вьюпорта).
+   * Читаем offsetWidth/Height при рендере: блоки к этому моменту уже в DOM,
+   * а состояние хранить не нужно (иначе лишний каскадный рендер из эффекта).
+   */
+  const sized = useMemo(() => {
+    const out: typeof blocks = {};
+    for (const [id, b] of Object.entries(blocks)) {
+      const el =
+        varName && typeof document !== 'undefined'
+          ? document.querySelector<HTMLElement>(`[data-block-id="${id}"]`)
+          : null;
+      out[id] =
+        el && el.offsetWidth > 0 && el.offsetHeight > 0
+          ? { ...b, w: el.offsetWidth, h: el.offsetHeight }
+          : b;
+    }
+    return out;
+  }, [blocks, varName]);
+
+  const arrows = useMemo(() => depArrows(sized, varName), [sized, varName]);
   if (!arrows.length) return null;
 
   return (
