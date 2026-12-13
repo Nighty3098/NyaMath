@@ -525,10 +525,10 @@ export async function importXmcdPlots(xml: string, parsed: ImportResult): Promis
         xmcdPlotTraces(raw, scalarNames, new Set(arities.keys()))
           .flatMap((t) => traceVariants(t, arities))
           .map((e) =>
-            // Голое имя массива → график по индексу на оси 0..1.
-            /^[A-Za-z_]\w*$/.test(e)
-              ? `${e}[1 + floor(x * (length(${e}) - 1))]`
-              : adaptPlotExpr(e, blocks),
+            // Голое имя массива оставляем как есть: plot-сэмплер построит все
+            // элементы по индексу (а не 60 точек по нормализованной оси 0..1,
+            // из-за чего узкие пики спектра терялись).
+            /^[A-Za-z_]\w*$/.test(e) ? e : adaptPlotExpr(e, blocks),
           ),
       ),
     ];

@@ -25,6 +25,13 @@ describe('niceTicks / logTicks', () => {
     expect(niceTicks(5, 5)).toEqual([5]);
   });
 
+  it('симметричная ось: ноль ровно 0, без накопленного дрейфа', () => {
+    const ts = niceTicks(-1e-10, 1e-10);
+    expect(ts).toContain(0);
+    expect(ts.some((v) => v !== 0 && Math.abs(v) < 1e-12)).toBe(false);
+    expect(ts.map((v) => formatTick(v))).toContain('0');
+  });
+
   it('логарифмические тики 1-2-5', () => {
     expect(logTicks(1, 100)).toContain(50);
     expect(logTicks(1, 100)).toContain(1);

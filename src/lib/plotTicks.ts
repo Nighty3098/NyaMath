@@ -41,9 +41,14 @@ export function niceTicks(lo: number, hi: number, count = 5): number[] {
   const mag = 10 ** Math.floor(Math.log10(step0));
   const norm = step0 / mag;
   const step = (norm >= 5 ? 5 : norm >= 2 ? 2 : 1) * mag;
+  // Целые номера тиков вместо накопления `v += step`: иначе на симметричной
+  // оси около нуля накапливается ошибка и 0 подписывается как -1e-26.
+  const first = Math.ceil(lo / step - 1e-12);
+  const last = Math.floor(hi / step + 1e-12);
   const ticks: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) {
-    ticks.push(Number(v.toPrecision(10)));
+  for (let k = first; k <= last; k++) {
+    const v = Math.abs(k) < 1e-9 ? 0 : Number((k * step).toPrecision(10));
+    ticks.push(v);
   }
   return ticks;
 }

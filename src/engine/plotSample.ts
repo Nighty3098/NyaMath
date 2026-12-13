@@ -6,6 +6,7 @@
  */
 import {
   compilePlotExpr,
+  getOrigin,
   math,
   preprocessJ,
   preprocessRanges,
@@ -109,6 +110,20 @@ function numOf(v: unknown): number | null {
   return unitToNumber(v) ?? complexReOrNull(v);
 }
 
+/**
+ * Для графиков: комплексные значения → модуль.
+ * Mathcad комплексные точки просто пропускает, а Re(FFT) даёт шум около
+ * нуля (см. спектры в lab-листах): |z| — осмысленная амплитуда.
+ */
+function numOfPlot(v: unknown): number | null {
+  if (v !== null && typeof v === 'object' && 're' in (v as object)) {
+    const c = v as { re: unknown; im?: unknown };
+    const mag = Math.hypot(Number(c.re), Number(c.im ?? 0));
+    return isFinite(mag) ? mag : null;
+  }
+  return numOf(v);
+}
+
 function toFlatArray(v: unknown): unknown[] | null {
   return flattenValue(v);
 }
@@ -190,13 +205,16 @@ export function samplePlotBlock(
       const arr = toFlatArray(v);
       if (arr && arr.length > 1) {
         arr.forEach((item, k) => {
-          xs.push(k);
-          ys.push(numOf(item));
+          // ось X векторного графика = индекс в ORIGIN листа (как в Mathcad)
+          xs.push(k + getOrigin());
+          ys.push(numOfPlot(item));
         });
         const arrows = trace === 'arrow' ? arrowsFromValue(v, numOf) : null;
-        series.push(arrows ? { expr, indexMode: true, xs, ys, arrows } : { expr, indexMode: true, xs, ys });
+        series.push(
+          arrows ? { expr, indexMode: true, xs, ys, arrows } : { expr, indexMode: true, xs, ys },
+        );
       } else {
-        const y0 = numOf(v);
+        const y0 = numOfPlot(v);
         if (y0 === null) {
           series.push({ expr, indexMode: false, xs: [], ys: [] });
           continue;
@@ -212,7 +230,7 @@ export function samplePlotBlock(
         const x = xmin + ((xmax - xmin) * k) / (n - 1);
         let y: number | null = null;
         try {
-          y = numOf(evalWithX(expr, x));
+          y = numOfPlot(evalWithX(expr, x));
         } catch {
           y = null;
         }
@@ -229,6 +247,10 @@ export function samplePlotBlock(
     for (const y of s.ys) if (typeof y === 'number' && isFinite(y)) allY.push(y);
   }
   if (!allY.length) return null;
-  const [lo, hi] = padRange(Math.min(...allY), Math.max(...allY));
+  const rawLo = Math.min(...allY);
+  const rawHi = Math.max(...allY);
+  const [lo0, hi] = padRange(rawLo, rawHi);
+  // неотрицательные данные (амплитуды спектра) не должны уходить ниже нуля
+  const lo = rawLo >= 0 && lo0 < 0 ? 0 : lo0;
   return { series, ymin: lo, ymax: hi };
 }
