@@ -8,11 +8,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { listFuncDocs } from '../lib/funcDoc';
-import { listFormulas, listFormulaSections, listTemplates } from '../lib/db';
+import { listFormulas, listFormulaSections, listSnippets, listTemplates } from '../lib/db';
 import { fuzzyScore } from '../lib/assistant';
+import { evaluateExample } from '../lib/exampleEval';
 import { t } from '../i18n';
 import { useDialogFocus } from './useDialogFocus';
-import { IFormula, IX } from './Icon';
+import { useDocScope } from './useDocScope';
+import { IFormula, IPlay, IX } from './Icon';
 
 type Tab = 'functions' | 'formulas' | 'templates';
 
@@ -21,6 +23,8 @@ interface Entry {
   title: string;
   sub: string;
   badge?: string;
+  /** Что запустить кнопкой «Попробовать» (нет — пример недоступен). */
+  example?: string;
   run: () => void;
 }
 
@@ -33,10 +37,39 @@ export default function ReferenceBook() {
   const [tab, setTab] = useState<Tab>('functions');
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  /** Живой пример: выражение и результат/ошибка прямо в диалоге. */
+  const [preview, setPreview] = useState<{
+    expr: string;
+    result: string;
+    error: string | null;
+  } | null>(null);
+  const blocks = useCanvasStore((s) => s.blocks);
+  const scope = useDocScope(blocks);
   const dialogRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   useDialogFocus(dialogRef, close, true, 'input[data-ref-search]');
+
+  /** Код-пример из сниппетов БД по имени функции (первый вызов в сниппете). */
+  const snippets = useMemo(() => {
+    const map = new Map<string, string>();
+    try {
+      for (const s of listSnippets()) {
+        const first = s.code.split('\n')[0]?.trim() ?? '';
+        const m = /^(?:[A-Za-z_]\w*\s*:=\s*)?([A-Za-z_]\w*)\s*\(/.exec(first);
+        if (m && !map.has(m[1] as string)) map.set(m[1] as string, s.code);
+      }
+    } catch {
+      /* БД ещё не готова */
+    }
+    return map;
+  }, []);
+
+  /** Посчитать пример в копии scope документа, не меняя лист. */
+  const runExample = (expr: string): void => {
+    const r = evaluateExample(expr, scope);
+    setPreview({ expr, result: r.result, error: r.error });
+  };
 
   const entries = useMemo<Entry[]>(() => {
     try {
@@ -45,6 +78,7 @@ export default function ReferenceBook() {
           key: `fn-${d.name}`,
           title: d.name,
           sub: d.syntax,
+          example: snippets.get(d.name),
           run: () => {
             const st = useCanvasStore.getState();
             st.addBlock(
@@ -63,6 +97,7 @@ export default function ReferenceBook() {
           title: f.label[lang],
           sub: f.code.replace(/\n/g, ' · ').slice(0, 160),
           badge: sections.get(f.section)?.[lang],
+          example: f.code,
           run: () => {
             const st = useCanvasStore.getState();
             st.addBlock(st.cross.x, st.cross.y, f.code, false);
@@ -79,7 +114,7 @@ export default function ReferenceBook() {
     } catch {
       return [];
     }
-  }, [tab, lang, insertTemplate]);
+  }, [tab, lang, insertTemplate, snippets]);
 
   const ranked = useMemo(() => {
     const q = query.trim();
@@ -205,31 +240,73 @@ export default function ReferenceBook() {
             </div>
           ) : (
             ranked.map((entry, idx) => (
-              <button
+              <div
                 key={entry.key}
-                type="button"
                 data-idx={idx}
-                onClick={() => pick(entry)}
                 onMouseEnter={() => setActive(idx)}
-                className={`flex w-full items-baseline gap-2 px-4 py-2 text-left cursor-pointer ${
+                className={`flex items-center gap-1 pr-2 ${
                   idx === active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--accent-soft)]/50'
                 }`}
               >
-                <span className="w-[190px] shrink-0 truncate font-mono text-[13px] text-[var(--ink)]">
-                  {entry.title}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--ink-soft)]">
-                  {entry.sub}
-                </span>
-                {entry.badge && (
-                  <span className="shrink-0 rounded bg-[var(--chrome)] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[var(--faint)]">
-                    {entry.badge}
+                <button
+                  type="button"
+                  onClick={() => pick(entry)}
+                  className="flex min-w-0 flex-1 items-baseline gap-2 px-4 py-2 text-left cursor-pointer"
+                >
+                  <span className="w-[190px] shrink-0 truncate font-mono text-[13px] text-[var(--ink)]">
+                    {entry.title}
                   </span>
+                  <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--ink-soft)]">
+                    {entry.sub}
+                  </span>
+                  {entry.badge && (
+                    <span className="shrink-0 rounded bg-[var(--chrome)] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[var(--faint)]">
+                      {entry.badge}
+                    </span>
+                  )}
+                </button>
+                {entry.example && (
+                  <button
+                    type="button"
+                    onClick={() => runExample(entry.example as string)}
+                    className="nya-tbtn h-7 w-7 shrink-0"
+                    aria-label={t('ref.tryIt')}
+                    title={t('ref.tryIt')}
+                  >
+                    <IPlay />
+                  </button>
                 )}
-              </button>
+              </div>
             ))
           )}
         </div>
+
+        {preview && (
+          <div className="border-t border-[var(--line)] bg-[var(--input-bg)] px-4 py-2">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-[var(--faint)]">
+              {t('ref.example')}
+              <button
+                type="button"
+                className="nya-tbtn ml-auto h-6 w-6"
+                onClick={() => setPreview(null)}
+                aria-label={t('prob.close')}
+                title={t('prob.close')}
+              >
+                <IX />
+              </button>
+            </div>
+            <pre className="mt-1 max-h-[90px] overflow-auto whitespace-pre-wrap font-mono text-[11px] text-[var(--ink-soft)]">
+              {preview.expr}
+            </pre>
+            <div
+              className={`font-mono text-[13px] ${
+                preview.error ? 'text-[var(--danger)]' : 'text-[var(--ok)]'
+              }`}
+            >
+              {preview.error ? `⚠ ${preview.error}` : `= ${preview.result}`}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
