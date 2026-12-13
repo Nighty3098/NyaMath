@@ -43,6 +43,7 @@ import {
   loadInspector,
   loadOrigin,
   loadProjector,
+  loadToolbarHidden,
   loadUnitSys,
   saveAngleMode,
   loadCalcPrecision,
@@ -56,6 +57,7 @@ import {
   saveInspector,
   saveOrigin,
   saveProjector,
+  saveToolbarHidden,
   saveUnitSys,
 } from './persist';
 import { engineMismatch, parseDocFile } from '../lib/docFile';
@@ -90,6 +92,9 @@ export interface CanvasState {
   /** Режим проектора: крупный холст, минимум панелей. */
   projectorMode: boolean;
   setProjectorMode: (v: boolean) => void;
+  /** Скрытые кнопки верхнего тулбара (настройка под себя). */
+  toolbarHidden: string[];
+  toggleToolbarItem: (id: string) => void;
   /** Анимация Mathcad: кадр FRAME, диапазон, скорость и панель. */
   frame: number;
   frameMax: number;
@@ -932,6 +937,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   inspectorOpen: loadInspector(),
   origin: loadOrigin(),
   projectorMode: loadProjector(),
+  toolbarHidden: loadToolbarHidden(),
   frame: 0,
   frameMax: 20,
   frameFps: 10,
@@ -1746,6 +1752,15 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     saveProjector(v);
     set({ projectorMode: v });
   },
+
+  toggleToolbarItem: (id) =>
+    set((s) => {
+      const next = s.toolbarHidden.includes(id)
+        ? s.toolbarHidden.filter((x) => x !== id)
+        : [...s.toolbarHidden, id];
+      saveToolbarHidden(next);
+      return { toolbarHidden: next };
+    }),
 
   setFrame: (n) => {
     const max = get().frameMax;

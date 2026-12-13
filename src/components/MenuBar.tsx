@@ -187,6 +187,8 @@ export default function MenuBar({
   const setAnimOpen = useCanvasStore((s) => s.setAnimOpen);
   const projectorMode = useCanvasStore((s) => s.projectorMode);
   const setProjectorMode = useCanvasStore((s) => s.setProjectorMode);
+  const toolbarHidden = useCanvasStore((s) => s.toolbarHidden);
+  const toggleToolbarItem = useCanvasStore((s) => s.toggleToolbarItem);
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
   const setCodeExportOpen = useCanvasStore((s) => s.setCodeExportOpen);
   const setFormulaSolverOpen = useCanvasStore((s) => s.setFormulaSolverOpen);
@@ -767,6 +769,28 @@ export default function MenuBar({
           label: t('menu.projector'),
           checked: projectorMode,
           action: run(() => setProjectorMode(!projectorMode)),
+        },
+        {
+          id: 'toolbar-sub',
+          icon: <IMenu />,
+          label: t('menu.toolbar'),
+          children: (
+            [
+              ['undo', 'menu.undo'],
+              ['redo', 'menu.redo'],
+              ['recalc', 'menu.recalc'],
+              ['calcMode', 'menu.calcMode'],
+              ['calcNow', 'menu.calcNow'],
+              ['sidebar', 'menu.sidebar'],
+              ['live', 'menu.liveSync'],
+              ['theme', 'menu.theme'],
+            ] as Array<[string, StrKey]>
+          ).map(([id, label]) => ({
+            id: `tb-${id}`,
+            label: t(label),
+            checked: !toolbarHidden.includes(id),
+            action: run(() => toggleToolbarItem(id)),
+          })),
         },
         {
           id: 'fmt-sub',
@@ -1392,58 +1416,66 @@ export default function MenuBar({
         role="toolbar"
         aria-label={t('menu.edit')}
       >
-        <button
-          type="button"
-          className="nya-tbtn nya-tbtn-big"
-          onClick={undo}
-          disabled={!canUndo}
-          title={`${t('menu.undo')} · Ctrl+Z`}
-          aria-label={t('menu.undo')}
-        >
-          <IUndo />
-        </button>
-        <button
-          type="button"
-          className="nya-tbtn nya-tbtn-big"
-          onClick={redo}
-          disabled={!canRedo}
-          title={`${t('menu.redo')} · Ctrl+Shift+Z`}
-          aria-label={t('menu.redo')}
-        >
-          <IRedo />
-        </button>
-        <button
-          type="button"
-          className="nya-tbtn relative"
-          onClick={recalc}
-          title={`${t('menu.recalc')} · Ctrl+↵${errCount ? ` · ${t('calc.errors', { n: errCount })}` : ` · ${t('calc.ok')}`}`}
-          aria-label={t('menu.recalc')}
-        >
-          <IRecalc />
-          <span
-            aria-hidden="true"
-            className="absolute right-1 top-1 inline-block w-1.5 h-1.5 rounded-full"
-            style={{ background: errCount ? 'var(--danger)' : 'var(--ok)' }}
-          />
-        </button>
-        <button
-          type="button"
-          className={`nya-tbtn relative${calcMode === 'manual' ? ' is-on' : ''}`}
-          onClick={() => setCalcMode(calcMode === 'manual' ? 'auto' : 'manual')}
-          title={calcMode === 'manual' ? t('menu.calcManual') : t('menu.calcAuto')}
-          aria-label={calcMode === 'manual' ? t('menu.calcManual') : t('menu.calcAuto')}
-          aria-pressed={calcMode === 'manual'}
-        >
-          {calcMode === 'manual' ? 'M' : 'A'}
-          {(staleIds.length > 0 || calcStale) && (
+        {!toolbarHidden.includes('undo') && (
+          <button
+            type="button"
+            className="nya-tbtn nya-tbtn-big"
+            onClick={undo}
+            disabled={!canUndo}
+            title={`${t('menu.undo')} · Ctrl+Z`}
+            aria-label={t('menu.undo')}
+          >
+            <IUndo />
+          </button>
+        )}
+        {!toolbarHidden.includes('redo') && (
+          <button
+            type="button"
+            className="nya-tbtn nya-tbtn-big"
+            onClick={redo}
+            disabled={!canRedo}
+            title={`${t('menu.redo')} · Ctrl+Shift+Z`}
+            aria-label={t('menu.redo')}
+          >
+            <IRedo />
+          </button>
+        )}
+        {!toolbarHidden.includes('recalc') && (
+          <button
+            type="button"
+            className="nya-tbtn relative"
+            onClick={recalc}
+            title={`${t('menu.recalc')} · Ctrl+↵${errCount ? ` · ${t('calc.errors', { n: errCount })}` : ` · ${t('calc.ok')}`}`}
+            aria-label={t('menu.recalc')}
+          >
+            <IRecalc />
             <span
               aria-hidden="true"
               className="absolute right-1 top-1 inline-block w-1.5 h-1.5 rounded-full"
-              style={{ background: 'var(--warn)' }}
+              style={{ background: errCount ? 'var(--danger)' : 'var(--ok)' }}
             />
-          )}
-        </button>
-        {calcMode === 'manual' && (
+          </button>
+        )}
+        {!toolbarHidden.includes('calcMode') && (
+          <button
+            type="button"
+            className={`nya-tbtn relative${calcMode === 'manual' ? ' is-on' : ''}`}
+            onClick={() => setCalcMode(calcMode === 'manual' ? 'auto' : 'manual')}
+            title={calcMode === 'manual' ? t('menu.calcManual') : t('menu.calcAuto')}
+            aria-label={calcMode === 'manual' ? t('menu.calcManual') : t('menu.calcAuto')}
+            aria-pressed={calcMode === 'manual'}
+          >
+            {calcMode === 'manual' ? 'M' : 'A'}
+            {(staleIds.length > 0 || calcStale) && (
+              <span
+                aria-hidden="true"
+                className="absolute right-1 top-1 inline-block w-1.5 h-1.5 rounded-full"
+                style={{ background: 'var(--warn)' }}
+              />
+            )}
+          </button>
+        )}
+        {calcMode === 'manual' && !toolbarHidden.includes('calcNow') && (
           <button
             type="button"
             className="nya-tbtn relative"
@@ -1464,39 +1496,45 @@ export default function MenuBar({
             )}
           </button>
         )}
-        <button
-          type="button"
-          className={`nya-tbtn nya-tbtn-big ${sidebarOpen ? 'is-on' : ''}`}
-          onClick={toggleSidebar}
-          title={t('menu.sidebar')}
-          aria-label={t('menu.sidebar')}
-          aria-pressed={sidebarOpen}
-        >
-          <ISidebar />
-        </button>
-        <button
-          type="button"
-          className={`nya-tbtn nya-tbtn-big ${liveConnected ? 'is-on' : ''}`}
-          onClick={toggleLive}
-          title={liveConnected ? t('live.on') : (liveError ?? t('live.off'))}
-          aria-label={t('menu.liveSync')}
-          aria-pressed={liveConnected}
-        >
-          <span
-            aria-hidden="true"
-            className="inline-block w-2 h-2 rounded-full"
-            style={{ background: liveConnected ? 'var(--ok)' : 'var(--faint)' }}
-          />
-        </button>
-        <button
-          type="button"
-          className="nya-tbtn nya-tbtn-big"
-          onClick={toggleTheme}
-          title={theme}
-          aria-label={theme}
-        >
-          {THEMES.find((x) => x.id === theme)?.kind === 'light' ? <IMoon /> : <ISun />}
-        </button>
+        {!toolbarHidden.includes('sidebar') && (
+          <button
+            type="button"
+            className={`nya-tbtn nya-tbtn-big ${sidebarOpen ? 'is-on' : ''}`}
+            onClick={toggleSidebar}
+            title={t('menu.sidebar')}
+            aria-label={t('menu.sidebar')}
+            aria-pressed={sidebarOpen}
+          >
+            <ISidebar />
+          </button>
+        )}
+        {!toolbarHidden.includes('live') && (
+          <button
+            type="button"
+            className={`nya-tbtn nya-tbtn-big ${liveConnected ? 'is-on' : ''}`}
+            onClick={toggleLive}
+            title={liveConnected ? t('live.on') : (liveError ?? t('live.off'))}
+            aria-label={t('menu.liveSync')}
+            aria-pressed={liveConnected}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block w-2 h-2 rounded-full"
+              style={{ background: liveConnected ? 'var(--ok)' : 'var(--faint)' }}
+            />
+          </button>
+        )}
+        {!toolbarHidden.includes('theme') && (
+          <button
+            type="button"
+            className="nya-tbtn nya-tbtn-big"
+            onClick={toggleTheme}
+            title={theme}
+            aria-label={theme}
+          >
+            {THEMES.find((x) => x.id === theme)?.kind === 'light' ? <IMoon /> : <ISun />}
+          </button>
+        )}
         {showWindowControls && windowControls && (
           <>
             <div className="electron-titlebar-controls flex items-center -mr-3">

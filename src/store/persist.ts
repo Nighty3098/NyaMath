@@ -34,6 +34,20 @@ const PAGE_MODE_KEY = 'nyamath-page-mode';
 const INSPECTOR_KEY = 'nyamath-inspector';
 const ORIGIN_KEY = 'nyamath-origin';
 const PROJECTOR_KEY = 'nyamath-projector';
+const TOOLBAR_KEY = 'nyamath-toolbar-hidden';
+
+/** Кнопки тулбара, которые можно скрыть (id стабильны между версиями). */
+export const TOOLBAR_IDS = [
+  'undo',
+  'redo',
+  'recalc',
+  'calcMode',
+  'calcNow',
+  'sidebar',
+  'live',
+  'theme',
+] as const;
+export type ToolbarId = (typeof TOOLBAR_IDS)[number];
 const ELEM_OPEN_KEY = 'nyamath-elem-open';
 const NUMFMT_KEY = 'nyamath-num-fmt';
 const UNITSYS_KEY = 'nyamath-unit-sys';
@@ -152,6 +166,30 @@ export function loadProjector(): boolean {
 export function saveProjector(v: boolean): void {
   try {
     localStorage.setItem(PROJECTOR_KEY, v ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadToolbarHidden(): string[] {
+  try {
+    const raw = localStorage.getItem(TOOLBAR_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw) as unknown;
+    return Array.isArray(arr)
+      ? arr.filter(
+          (x): x is string =>
+            typeof x === 'string' && (TOOLBAR_IDS as readonly string[]).includes(x),
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveToolbarHidden(ids: string[]): void {
+  try {
+    localStorage.setItem(TOOLBAR_KEY, JSON.stringify(ids));
   } catch {
     /* ignore */
   }
