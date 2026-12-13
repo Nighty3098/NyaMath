@@ -111,6 +111,9 @@ export interface CanvasState {
   /** Решатель формул со связкой переменных. */
   formulaSolverOpen: boolean;
   setFormulaSolverOpen: (v: boolean) => void;
+  /** Форма ввода листа для заказчика. */
+  inputFormOpen: boolean;
+  setInputFormOpen: (v: boolean) => void;
   theme: ThemeName;
   setTheme: (t: ThemeName) => void;
   toggleTheme: () => void;
@@ -937,6 +940,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   referenceOpen: false,
   codeExportOpen: false,
   formulaSolverOpen: false,
+  inputFormOpen: false,
   gridSize: loadGridSize(),
   theme: loadTheme(),
   setTheme: (t) =>
@@ -1782,6 +1786,10 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   setFormulaSolverOpen: (v) => {
     if (get().formulaSolverOpen !== v) set({ formulaSolverOpen: v });
+  },
+
+  setInputFormOpen: (v) => {
+    if (get().inputFormOpen !== v) set({ inputFormOpen: v });
   },
 
   numFmt: loadNumFmt(),

@@ -34,6 +34,7 @@ export type CmdId =
   | 'projector'
   | 'code-export'
   | 'formula-solver'
+  | 'input-form'
   | 'report-preview';
 
 export interface CmdSpec {
@@ -195,6 +196,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Решатель формул',
     en: 'Formula solver',
     keywords: ['formula', 'solver', 'solve', 'формула', 'решатель', 'fx'],
+  },
+  {
+    id: 'input-form',
+    ru: 'Форма ввода',
+    en: 'Input form',
+    keywords: ['form', 'input', 'форма', 'ввод', 'заказчик', 'customer'],
   },
   {
     id: 'report-preview',

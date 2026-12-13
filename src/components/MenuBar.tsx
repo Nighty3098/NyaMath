@@ -190,6 +190,7 @@ export default function MenuBar({
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
   const setCodeExportOpen = useCanvasStore((s) => s.setCodeExportOpen);
   const setFormulaSolverOpen = useCanvasStore((s) => s.setFormulaSolverOpen);
+  const setInputFormOpen = useCanvasStore((s) => s.setInputFormOpen);
   const setGridSize = useCanvasStore((s) => s.setGridSize);
   const setGridVisible = useCanvasStore((s) => s.setGridVisible);
   const numFmt = useCanvasStore((s) => s.numFmt);
@@ -636,6 +637,12 @@ export default function MenuBar({
           icon: <IFx />,
           label: t('menu.formulaSolver'),
           action: run(() => setFormulaSolverOpen(true)),
+        },
+        {
+          id: 'ins-input-form',
+          icon: <ITable />,
+          label: t('menu.inputForm'),
+          action: run(() => setInputFormOpen(true)),
         },
         {
           id: 'ins-plot',

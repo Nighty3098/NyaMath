@@ -15,6 +15,7 @@ import ReferenceBook from './components/ReferenceBook';
 import AnimationPanel from './components/AnimationPanel';
 import CodeExportDialog from './components/CodeExportDialog';
 import FormulaSolverDialog from './components/FormulaSolverDialog';
+import InputFormDialog from './components/InputFormDialog';
 import { useCanvasStore, type PaletteTab } from './store/canvasStore';
 import { ask, notify } from './store/uiStore';
 import { saveDocument } from './lib/saveDocument';
@@ -65,6 +66,7 @@ export default function App() {
   const animOpen = useCanvasStore((s) => s.animOpen);
   const codeExportOpen = useCanvasStore((s) => s.codeExportOpen);
   const formulaSolverOpen = useCanvasStore((s) => s.formulaSolverOpen);
+  const inputFormOpen = useCanvasStore((s) => s.inputFormOpen);
   const nativeMacMenu = window.nyaElectron?.platform === 'darwin';
   const loadDocument = useCanvasStore((s) => s.loadDocument);
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
@@ -512,6 +514,7 @@ export default function App() {
       {referenceOpen && <ReferenceBook />}
       {codeExportOpen && <CodeExportDialog />}
       {formulaSolverOpen && <FormulaSolverDialog />}
+      {inputFormOpen && <InputFormDialog />}
       {dragActive && (
         <div className="nya-drop-overlay" aria-live="polite">
           <div className="nya-drop-card">

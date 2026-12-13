@@ -19,6 +19,7 @@ import {
   IRecalc,
   ISignal,
   ISim,
+  ITable,
   ITune,
   IX,
   IZap,
@@ -87,6 +88,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   projector: ISun,
   'code-export': IProgram,
   'formula-solver': IFormula,
+  'input-form': ITable,
   'report-preview': IPrint,
 };
 
@@ -180,6 +182,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'formula-solver':
       st.setFormulaSolverOpen(true);
+      break;
+    case 'input-form':
+      st.setInputFormOpen(true);
       break;
     case 'report-preview':
       st.setReportPreview(!st.reportPreview);
