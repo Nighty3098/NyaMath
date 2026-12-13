@@ -93,8 +93,28 @@ describe('solve blocks: расчёт', () => {
     expect(blockDefs(b)).toEqual(['x', 'y']);
   });
 
-  it('Odesolve честно сообщает, что не поддержан', () => {
-    const res = solveSheet(['y := 1'], "Given\ny' = 1\ny(0) = 1\ny := Odesolve(t, 5)");
-    expect(res.blocks['b1']?.error).toContain('Odesolve');
+  it("Odesolve решает y' = -y: таблица и функция", () => {
+    const res = solveSheet([], "Given\ny'(t) = -y(t)\ny(0) = 1\ny := Odesolve(t, 1, 200)");
+    const rows = (res.scope.y as { toArray: () => number[][] }).toArray();
+    expect(rows).toHaveLength(201);
+    expect(rows[rows.length - 1]![1] as number).toBeCloseTo(Math.exp(-1), 3);
+    const fn = res.scope.yFn as (x: number) => number;
+    expect(fn(1)).toBeCloseTo(Math.exp(-1), 2);
+  });
+
+  it('Odesolve решает систему', () => {
+    const res = solveSheet(
+      [],
+      "Given\nx'(t) = -y(t)\ny'(t) = x(t)\nx(0) = 1\ny(0) = 0\nsol := Odesolve(t, 1, 400)",
+    );
+    const rows = (res.scope.sol as { toArray: () => number[][] }).toArray();
+    const last = rows[rows.length - 1]!;
+    expect(last[1] as number).toBeCloseTo(Math.cos(1), 2);
+    expect(last[2] as number).toBeCloseTo(Math.sin(1), 2);
+  });
+
+  it('Odesolve отклоняет уравнения выше первого порядка', () => {
+    const res = solveSheet([], "Given\ny''(t) = -y(t)\ny(0) = 1\ny := Odesolve(t, 1)");
+    expect(res.blocks.b0?.error).toContain('порядок');
   });
 });

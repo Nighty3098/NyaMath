@@ -1088,7 +1088,7 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
       cur.resultValue = outcome.result;
       cur.resultStr = outcome.resultStr;
       cur.resultLatex = valueToLatex(outcome.result);
-      cur.resultTable = valueToTable(outcome.result);
+      cur.resultTable = outcome.noTable ? null : valueToTable(outcome.result);
     }
     snapBlock(cur, key);
     return;

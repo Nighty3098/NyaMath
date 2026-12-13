@@ -12,11 +12,12 @@
  * решает Ньютон, остальное — Нелдер–Мид по сумме квадратов невязок (minerr)
  * или по цели с штрафом за ограничения.
  *
- * `Odesolve` пока не поддержан: Mathcad возвращает функцию, а наш воркер
- * результатов не умеет сериализовать функции; честно сообщаем об этом.
+ * `Odesolve` решает ОДУ/системы первых производных RK4 и возвращает
+ * матрицу `[t, y…]` плюс функцию-интерполятор `yFn(t)` (Mathcad отдаёт только
+ * функцию, но функции не сериализуются из воркера).
  */
 import type { Scope } from './core';
-import { evaluateLine, extractDependencies, formatResult, parseLine } from './mathEngine';
+import { evaluateLine, extractDependencies, formatResult, math, parseLine } from './mathEngine';
 import { nelderMead, newtonSystem, pushSolverTrace, type TraceFn } from './numeric';
 import { plainScope } from './packs';
 
@@ -33,6 +34,9 @@ export interface ParsedSolveBlock {
   /** Odesolve: независимая переменная и конец интервала. */
   odeVar?: string;
   odeEnd?: string;
+  /** Odesolve: имя переменной-присваивания и число шагов. */
+  odeAssign?: string;
+  odeSteps?: string;
 }
 
 const FINAL_RE = /^(find|minerr|minimize|maximize|odesolve)\s*\(([\s\S]*)\)$/i;
@@ -76,6 +80,8 @@ export function parseSolveBlock(raw: string): ParsedSolveBlock | null {
       vars: assignTo ? [assignTo] : [],
       odeVar: args[0],
       odeEnd: args[1],
+      odeSteps: args[2],
+      odeAssign: assignTo ?? undefined,
     };
   }
   if (kind === 'minimize' || kind === 'maximize') {
@@ -123,6 +129,8 @@ export interface SolveOutcome {
   resultStr: string;
   error: string | null;
   dependencies: string[];
+  /** Не строить таблицу результата (например, длинная траектория Odesolve). */
+  noTable?: boolean;
 }
 
 /**
@@ -152,13 +160,7 @@ export function runSolveBlock(pb: ParsedSolveBlock, scope: Scope): SolveOutcome 
   const deps = solveBlockDependencies(pb);
 
   if (pb.kind === 'odesolve') {
-    return {
-      values: {},
-      result: null,
-      resultStr: '',
-      error: 'Odesolve пока не поддержан: используйте y := rk4(...) или sim-блок',
-      dependencies: deps,
-    };
+    return runOdesolve(pb, scope, deps);
   }
 
   const guess = vars.map((v) => {
@@ -278,4 +280,147 @@ export function runSolveBlock(pb: ParsedSolveBlock, scope: Scope): SolveOutcome 
     error: null,
     dependencies: deps,
   };
+}
+
+/**
+ * Odesolve: RK4 для системы первых производных.
+ * ```
+ * Given
+ *   y'(t) = -y(t)
+ *   y(0) = 1
+ * y := Odesolve(t, 5)
+ * ```
+ * Результат — матрица `[t, y1, y2, …]` в `y` и функция-интерполятор `yFn(t)`.
+ * Mathcad возвращает только функцию; таблица выбрана потому, что функция
+ * не сериализуется из воркера, а матрица — да.
+ */
+function runOdesolve(pb: ParsedSolveBlock, scope: Scope, deps: string[]): SolveOutcome {
+  const fail = (error: string): SolveOutcome => ({
+    values: {},
+    result: null,
+    resultStr: '',
+    error,
+    dependencies: deps,
+  });
+  const name = (pb.odeAssign ?? '').trim();
+  const xVar = (pb.odeVar ?? 't').trim();
+  if (!name) return fail('Odesolve: нужна форма y := Odesolve(t, end)');
+  if (!/^[A-Za-z_]\w*$/.test(xVar)) return fail(`Odesolve: неверная переменная ${xVar}`);
+  const derivs: Array<{ name: string; rhs: string }> = [];
+  const initials = new Map<string, { at: string; value: string }>();
+  for (const c of pb.constraints) {
+    const s = c.trim();
+    const dm = /^([A-Za-z_]\w*)('+)\s*(?:\(([^)]*)\))?\s*=\s*([\s\S]+)$/.exec(s);
+    if (dm) {
+      if ((dm[2] as string).length > 1) return fail('Odesolve: порядок выше первого не поддержан');
+      derivs.push({ name: dm[1] as string, rhs: dm[4] as string });
+      continue;
+    }
+    const im = /^([A-Za-z_]\w*)\s*\(([^)]*)\)\s*=\s*([\s\S]+)$/.exec(s);
+    if (im) initials.set(im[1] as string, { at: im[2] as string, value: im[3] as string });
+  }
+  if (!derivs.length) return fail("Odesolve: нет уравнений вида y'(t) = …");
+  for (const d of derivs) {
+    if (!initials.has(d.name)) return fail(`Odesolve: нет начального условия для ${d.name}`);
+  }
+  const local: Scope = plainScope(scope);
+  const num = (expr: string): number => {
+    const r = evaluateLine(expr, local);
+    if (r.error) throw new Error(r.error);
+    const n = Number(r.value);
+    if (!isFinite(n)) throw new Error(`Odesolve: не число: ${expr}`);
+    return n;
+  };
+  try {
+    const t0 = num((initials.get(derivs[0]!.name) as { at: string }).at);
+    const tEnd = num(pb.odeEnd ?? String(t0 + 1));
+    if (!(tEnd > t0)) return fail('Odesolve: конец интервала должен быть больше начала');
+    const steps = Math.max(10, Math.min(5000, Math.round(pb.odeSteps ? num(pb.odeSteps) : 200)));
+    local[xVar] = t0;
+    const s0 = derivs.map((d) => num((initials.get(d.name) as { value: string }).value));
+    const rhs = (tt: number, state: number[]): number[] => {
+      local[xVar] = tt;
+      derivs.forEach((d, k) => {
+        local[d.name] = state[k];
+      });
+      return derivs.map((d) => {
+        // В Mathcad `y(t)` внутри solve-блока означает состояние y, а не вызов
+        // функции: подставляем имя состояния без аргумента.
+        let expr = d.rhs;
+        for (const q of derivs) {
+          expr = expr.replace(
+            new RegExp(`\\b${q.name}\\s*\\(\\s*${xVar}\\s*\\)`, 'g'),
+            q.name,
+          );
+        }
+        const r = evaluateLine(expr, local);
+        if (r.error) throw new Error(r.error);
+        const n = Number(r.value);
+        if (!isFinite(n)) throw new Error('Odesolve: производная не дала число');
+        return n;
+      });
+    };
+    const h = (tEnd - t0) / steps;
+    let tt = t0;
+    let st = s0.slice();
+    const rows: number[][] = [[tt, ...st]];
+    for (let k = 0; k < steps; k++) {
+      const k1 = rhs(tt, st);
+      const k2 = rhs(tt + h / 2, st.map((v, i) => v + (h / 2) * (k1[i] as number)));
+      const k3 = rhs(tt + h / 2, st.map((v, i) => v + (h / 2) * (k2[i] as number)));
+      const k4 = rhs(tt + h, st.map((v, i) => v + h * (k3[i] as number)));
+      st = st.map(
+        (v, i) =>
+          v +
+          (h / 6) *
+            ((k1[i] as number) +
+              2 * (k2[i] as number) +
+              2 * (k3[i] as number) +
+              (k4[i] as number)),
+      );
+      tt += h;
+      rows.push([tt, ...st]);
+    }
+    const m = derivs.length;
+    const ts = rows.map((r) => r[0] as number);
+    const interp = (x: number): unknown => {
+      const lo = ts[0] as number;
+      const hi = ts[ts.length - 1] as number;
+      const at = (r: number[]): unknown => (m === 1 ? r[1] : r.slice(1));
+      if (x <= lo) return at(rows[0] as number[]);
+      if (x >= hi) return at(rows[rows.length - 1] as number[]);
+      let a = 0;
+      let b = ts.length - 1;
+      while (b - a > 1) {
+        const mid = (a + b) >> 1;
+        if ((ts[mid] as number) <= x) a = mid;
+        else b = mid;
+      }
+      const f = (x - (ts[a] as number)) / ((ts[b] as number) - (ts[a] as number));
+      const va = rows[a] as number[];
+      const vb = rows[b] as number[];
+      const out = Array.from(
+        { length: m },
+        (_, i) => (va[i + 1] as number) * (1 - f) + (vb[i + 1] as number) * f,
+      );
+      return m === 1 ? out[0] : out;
+    };
+    const matrix = math.matrix(rows);
+    scope[name] = matrix;
+    scope[`${name}Fn`] = interp;
+    pushSolverTrace(scope, {
+      label: `Odesolve: RK4, ${steps} шагов`,
+      lines: [`${xVar}: ${t0} → ${tEnd}`, derivs.map((d) => d.name).join(', ')],
+    });
+    return {
+      values: { [name]: matrix },
+      result: matrix,
+      resultStr: `${name}: матрица ${rows.length}×${m + 1}; функция ${name}Fn(${xVar})`,
+      error: null,
+      dependencies: deps,
+      noTable: true,
+    };
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : String(e));
+  }
 }
