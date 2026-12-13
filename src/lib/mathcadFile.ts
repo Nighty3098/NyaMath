@@ -215,6 +215,7 @@ function xmcdPlotTraces(
   bytes: Uint8Array,
   bareExclude?: ReadonlySet<string>,
   knownFunctions?: ReadonlySet<string>,
+  allowBare?: ReadonlySet<string>,
 ): PlotTrace[] {
   const tokens: PlotToken[] = [];
   const nodes: PlotNode[] = [];
@@ -361,7 +362,7 @@ function xmcdPlotTraces(
     for (const name of tokens.filter((t) => t.marker === 0x64)) {
       if (
         skip.has(name.text) ||
-        knownFunctions?.has(name.text) ||
+        (knownFunctions?.has(name.text) && !allowBare?.has(name.text)) ||
         bareExclude?.has(name.text) ||
         hasApplyAncestor(name)
       )
@@ -498,6 +499,15 @@ export async function importXmcdPlots(xml: string, parsed: ImportResult): Promis
   if (!sources.length) return parsed;
   const blocks = [...parsed.blocks];
   const arities = functionArities(blocks);
+  // Имена, которые программа перезаписывает вектором (`AM[i] := …`):
+  // для графика это уже массив, а не функция, даже если функция с таким
+  // именем была объявлена выше.
+  const vectorAssigned = new Set<string>();
+  for (const b of blocks) {
+    if (b.kind === 'program' && b.exportName && /\[[^\]]+\]\s*:=/.test(b.body)) {
+      vectorAssigned.add(b.exportName);
+    }
+  }
   // Явно скалярные определения (`Td := 1 / Fd`) не считаем массивами:
   // иначе голое имя в бинарнике графика станет пустым plot-блоком.
   const scalarNames = new Set<string>();
@@ -522,7 +532,7 @@ export async function importXmcdPlots(xml: string, parsed: ImportResult): Promis
     }
     const exprs = [
       ...new Set(
-        xmcdPlotTraces(raw, scalarNames, new Set(arities.keys()))
+        xmcdPlotTraces(raw, scalarNames, new Set(arities.keys()), vectorAssigned)
           .flatMap((t) => traceVariants(t, arities))
           .map((e) =>
             // Голое имя массива оставляем как есть: plot-сэмплер построит все
