@@ -172,11 +172,14 @@ export default function WelcomeModal({ onClose, onOpenFile }: WelcomeModalProps)
           </div>
         </div>
         <div className="welcome-chunk welcome-d2 text-[11px] text-[var(--chrome-soft)] mt-4 width-full align-center flex flex-col items-center justify-center">
-          {isDesktopApp ? (
-            <a href="https://github.com/Nighty3098/NyaMath/releases/latest" className="welcome-chunk welcome-d2 text-[11px] text-[var(--chrome-soft)] mt-4 bg-[var(--chrome-soft)]/10 px-2 py-1 rounded-lg hover:bg-[var(--chrome-soft)]/20 transition-colors duration-150 ease-out">
+          {!isDesktopApp && (
+            <a
+              href="https://github.com/Nighty3098/NyaMath/releases/latest"
+              className="welcome-chunk welcome-d2 text-[11px] text-[var(--chrome-soft)] mt-4 bg-[var(--chrome-soft)]/10 px-2 py-1 rounded-lg hover:bg-[var(--chrome-soft)]/20 transition-colors duration-150 ease-out"
+            >
               {t('w.download')}{' '}
             </a>
-          ) : null}
+          )}
           <p className="welcome-chunk welcome-d2 text-[11px] text-[var(--chrome-soft)] mt-4">
             {t('w.creator')}{' '}
             <a
