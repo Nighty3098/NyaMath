@@ -49,6 +49,7 @@ import {
   markSymbolicDefinitionUnsupported,
   setSymbolicDefinition,
 } from './symbolicEngine';
+import { localizeFunctionNames } from './ruAliases';
 
 export type { Scope } from './core';
 export type { CalculationPrecision, CalculationPrecisionMode } from './precision';
@@ -810,7 +811,7 @@ export interface ParsedLine {
  *  - отдельный токен `j` -> `i`, КРОМЕ lhs присваивания `j := ...`
  */
 export function preprocessJ(input: string, lhsIsJ: boolean): string {
-  let s = input;
+  let s = localizeFunctionNames(input);
   // 3j, 4 j, (2)j — число непосредственно перед j
   s = s.replace(/(\d)\s*j\b/g, '$1*i');
   if (!lhsIsJ) {
