@@ -4,7 +4,7 @@
 > Метод: веб-поиск (G2/Capterra/Trustpilot, Reddit r/engineering r/matlab r/math, PTC Community, SMath Forum, Maplesoft/Wolfram/MathWorks-доки, сравнения IndustrialMonitor/EAC) + сверка с кодом `src/` и `mcp/`.
 > Связанные файлы: `DOC.md` — полный ресёрч 19.09.2026 (18+ позиций с техпометками), `DESIGN.md` — разбор дизайна/UX 20.09.2026. Этот файл — короткая выжимка + честный статус.
 >
-> **Обновление 12.12.2026:** линейка релизов освежена (см. §0.1), статус NyaMath в §3 и бэклог в §4 пересобраны по текущему main (NyaMath 1.3.0, 830 тестов).
+> **Обновление 13.12.2026:** линейка релизов освежена (см. §0.1), статус NyaMath в §3 и бэклог в §4 пересобраны по текущему main (NyaMath 1.3.1, 889 тестов).
 
 ---
 
@@ -100,7 +100,7 @@ _Источники: ptc.com/whats-new, smath.com, maplesoft.com, wolfram.com, m
 
 ---
 
-## 3. Что у нас УЖЕ реализовано (честно по коду, `nyamath 1.3.0`, движок `0.1.0`)
+## 3. Что у нас УЖЕ реализовано (честно по коду, `nyamath 1.3.1`, движок `0.1.0`)
 
 Стек: React 19 + TS + Vite + Tailwind, mathjs, KaTeX, three.js, zustand, sql.js, MCP на Node. Проверено по `src/engine/*`, `src/components/*`, `src/store/*`, `src/lib/*`, `mcp/src/*`.
 

@@ -1,7 +1,7 @@
 {
   "name": "nyamath",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Engineering worksheet for formulas, plots, and simulations",
   "author": "NyaMath contributors",
   "type": "module",
