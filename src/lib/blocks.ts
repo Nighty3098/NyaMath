@@ -131,6 +131,7 @@ export function normalizeBlock(raw: unknown): MathBlockData | null {
     exportName: strOrUndef(b.exportName),
     plotYmin: numOrUndef(b.plotYmin),
     plotYmax: numOrUndef(b.plotYmax),
+    plotMaxPoints: numOrUndef(b.plotMaxPoints),
     plotMode:
       b.plotMode === 'surface' || b.plotMode === 'points' || b.plotMode === 'matrix'
         ? b.plotMode

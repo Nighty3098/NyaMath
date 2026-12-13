@@ -117,6 +117,8 @@ export interface MathBlockData {
   /** 3D: диапазон по y, режим, разрешение сетки, каркас поверх поверхности */
   plotYmin?: number;
   plotYmax?: number;
+  /** Максимум точек на серию при отрисовке: undefined — авто (2000), 0 — без лимита. */
+  plotMaxPoints?: number | null;
   plotMode?: 'auto' | 'surface' | 'points' | 'matrix';
   plotResolution?: number;
   plotWireframe?: boolean;

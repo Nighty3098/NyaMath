@@ -35,6 +35,9 @@ export function plotBlockToCode(b: MathBlockData, lang: 'ru' | 'en' = 'ru'): str
     lines.push(`y2: ${y2}${y2l ? ` (${y2l})` : ''}`);
   }
   if (b.plotPaper === true) lines.push(L ? 'стиль: для статьи (paper)' : 'style: paper');
+  lines.push(
+    `${L ? 'точек' : 'points'}: ${b.plotMaxPoints === 0 ? 'all' : (b.plotMaxPoints ?? 'auto')}`,
+  );
   return lines.join('\n') + '\n';
 }
 
@@ -140,6 +143,7 @@ export function plotBlockPatch(b: MathBlockData): Partial<MathBlockData> {
     plotY2Fn: b.plotY2Fn,
     plotY2Label: b.plotY2Label,
     plotPaper: b.plotPaper,
+    plotMaxPoints: b.plotMaxPoints,
     w: b.w ?? null,
     h: b.h ?? null,
   };

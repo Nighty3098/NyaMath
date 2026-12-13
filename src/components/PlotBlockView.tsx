@@ -28,6 +28,7 @@ import {
 import { plotBlockToCode } from '../lib/plotCode';
 import { formatTick as fmtTick, logTicks, niceTicks } from '../lib/plotTicks';
 import { arrowsFromValue, fieldArrows, type ArrowDatum } from '../engine/vectorPlot';
+import { decimateIndices } from '../lib/downsample';
 
 const W = 460;
 const H = 300;
@@ -37,6 +38,8 @@ const PAD_T = 10;
 const PAD_B = 30;
 const N_PTS = 240;
 const MAX_BARS = 48;
+/** Сколько точек серии рисуем по умолчанию (0 в блоке = без ограничения). */
+const MAX_POINTS_DEFAULT = 2000;
 /** Стартовая оценка высоты шапки — точное значение замеряем (см. chromeH ниже) */
 const HEAD = 112;
 
@@ -68,6 +71,8 @@ interface RawRow {
   xs: number[];
   ys: number[];
   es: (number | null)[];
+  /** Индексы для отрисовки после прореживания (экспорт использует все точки). */
+  keep?: number[];
 }
 
 function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }) {
@@ -167,6 +172,9 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
   // Ручной размер: ширина/высота области графика (шапка +chromeH)
   const pw = block.w ?? W;
   const ph = Math.max(180, (block.h ?? H + chromeH) - chromeH);
+  /** Лимит точек на серию: 0 у блока = без ограничения. */
+  const maxPlotPoints =
+    block.plotMaxPoints === 0 ? Infinity : (block.plotMaxPoints ?? MAX_POINTS_DEFAULT);
   // Координата X: линейная или логарифмическая (Bode). Для logx xmin>0.
   const geom = useMemo(
     () => ({
@@ -360,6 +368,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         const hasX = /\bx\b/.test(preprocessJ(expr, false));
         const xs: number[] = [];
         const ys: number[] = [];
+        let keep: number[] | undefined;
         if (!hasX) {
           // вектор из документа → по индексу; скаляр → горизонтальная линия
           let v: unknown = null;
@@ -379,6 +388,9 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
               xs.push(k);
               ys.push(y ?? NaN);
             });
+            // Тяжёлый вектор рисуем прореженно (min/max сохраняет пики),
+            // но raw остаётся полным для CSV-экспорта.
+            keep = decimateIndices(ys, maxPlotPoints);
           } else {
             const y0 = numOf(v);
             if (y0 === null) {
@@ -416,7 +428,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         ys.forEach((y) => {
           if (isFinite(y)) allY.push(y);
         });
-        raw.push({ expr, xs, ys, es });
+        raw.push({ expr, xs, ys, es, keep });
       });
 
       if (!allY.length)
@@ -546,9 +558,11 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         } else if (trace === 'stem') {
           const stems: NonNullable<Series['stems']> = [];
           const errs: Series['errs'] = [];
-          r.ys.forEach((y, k) => {
+          const idx = r.keep ?? r.ys.map((_, k) => k);
+          idx.forEach((k) => {
+            const y = r.ys[k] as number;
             if (!isFinite(y)) return;
-            const px = XX(r.xs[k]);
+            const px = XX(r.xs[k] as number);
             stems.push({ x1: px, y1: Y(baseY), x2: px, y2: Y(y) });
             const e = r.es[k];
             if (e !== null && e > 0) {
@@ -557,18 +571,22 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
           });
           out.push({ expr: r.expr, color, d: '', stems, errs });
         } else {
+          const idx = r.keep ?? r.ys.map((_, k) => k);
           let d = '';
-          r.ys.forEach((y, k) => {
+          idx.forEach((k) => {
+            const y = r.ys[k] as number;
             if (!isFinite(y)) return;
-            d += `${d ? 'L' : 'M'}${XX(r.xs[k]).toFixed(1)},${Y(y).toFixed(1)}`;
+            d += `${d ? 'L' : 'M'}${XX(r.xs[k] as number).toFixed(1)},${Y(y).toFixed(1)}`;
           });
           const errs: Series['errs'] = [];
-          r.ys.forEach((y, k) => {
+          const errStep = Math.max(1, Math.ceil(idx.length / 60));
+          idx.forEach((k, pos) => {
+            const y = r.ys[k] as number;
             const e = r.es[k];
             if (!isFinite(y) || e === null || e <= 0) return;
             // усы не на каждой точке, а прореженно — иначе каша
-            if (k % Math.ceil(r.ys.length / 60) !== 0) return;
-            const px = XX(r.xs[k]);
+            if (pos % errStep !== 0) return;
+            const px = XX(r.xs[k] as number);
             errs.push({ x1: px, y1: Y(y - e), x2: px, y2: Y(y + e), cx: px, cy: Y(y) });
           });
           out.push({ expr: r.expr, color, d, errs });
@@ -608,6 +626,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
     fieldYmax,
     block.plotYmin,
     block.plotYmax,
+    maxPlotPoints,
   ]);
 
   const Y = (y: number) => ph - PAD_B - ((y - ymin) / (ymax - ymin)) * (ph - padT - PAD_B);
@@ -1124,6 +1143,26 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
                   onClick={(e) => e.stopPropagation()}
                 />
                 {t('p2.paper')}
+              </label>
+              <label className="inline-flex items-center gap-1" title={t('p2.maxPointsHint')}>
+                {t('p2.maxPoints')}{' '}
+                <input
+                  type="number"
+                  min={0}
+                  step={100}
+                  className="w-[78px] min-h-[32px] bg-[var(--input-bg)] border border-[var(--input-border)] rounded-lg px-1.5 text-[var(--ink)] select-text"
+                  value={block.plotMaxPoints ?? ''}
+                  placeholder="2000"
+                  aria-label={t('p2.maxPoints')}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    updatePlot(block.id, {
+                      plotMaxPoints: v === '' ? undefined : Math.max(0, Math.round(Number(v))),
+                    });
+                  }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                />
               </label>
               <label className="flex-1 min-w-[160px]" title={t('p2.y2Title')}>
                 {t('p2.y2')}{' '}

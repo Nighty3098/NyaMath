@@ -265,6 +265,23 @@ function KindProps({ b }: { b: MathBlockData }) {
                 {t('insp.paper')}
               </label>
             </div>
+            <Row label={t('insp.maxPoints')}>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={b.plotMaxPoints ?? ''}
+                placeholder="2000"
+                onChange={(e) =>
+                  patch({
+                    plotMaxPoints:
+                      e.currentTarget.value === ''
+                        ? undefined
+                        : Math.max(0, Math.round(Number(e.currentTarget.value))),
+                  })
+                }
+              />
+            </Row>
           </>
         )}
       </Section>
