@@ -94,4 +94,13 @@ describe('depArrows: геометрия', () => {
     expect(p.d.startsWith('M 100 25')).toBe(true);
     expect(p.x2).toBe(300);
   });
+
+  it('обратные направления: цель выше/левее', () => {
+    const up = arrowPath({ x: 0, y: 200, w: 100, h: 50 }, { x: 0, y: 0, w: 100, h: 50 });
+    expect(up.d.startsWith('M 50 200')).toBe(true);
+    expect(up.y2).toBe(50);
+    const left = arrowPath({ x: 300, y: 0, w: 100, h: 50 }, { x: 0, y: 0, w: 100, h: 50 });
+    expect(left.d.startsWith('M 300 25')).toBe(true);
+    expect(left.x2).toBe(100);
+  });
 });

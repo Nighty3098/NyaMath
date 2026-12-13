@@ -34,8 +34,10 @@ import { getLang, type Lang } from '../i18n';
  * или создание упало — честный фолбэк на main-thread recalculateAllAsync.
  */
 
-/** Лимит одной джобы: ответ Maple-зависаниям — убить, а не висеть. */
-export const RECALC_TIMEOUT_MS = 30000;
+/** Лимит одной джобы: ответ Maple-зависаниям — убить, а не висеть.
+ *  60 с: тяжёлые листы с большими БПФ/циклами (last.xmcd) в dev-сборке
+ *  укладываются в ~36 с, но 30-секундный лимит их обрывал. */
+export const RECALC_TIMEOUT_MS = 60000;
 
 export type RecalcJobOutcome =
   | {

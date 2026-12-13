@@ -1,4 +1,11 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { compilePlotExpr, evaluateLine, preprocessJ, preprocessRanges } from '../engine/mathEngine';
 import { parseUnitScale } from '../engine/unitScale';
 import type { EvalFunction } from 'mathjs';
@@ -69,6 +76,17 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
   const headRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  /** Текущий жест панорамы графика (мышь): стартовые диапазоны и экранная точка. */
+  const panRef = useRef<{
+    sx: number;
+    sy: number;
+    x0: number;
+    x1: number;
+    y0: number;
+    y1: number;
+    w: number;
+    h: number;
+  } | null>(null);
   const [optsOpen, setOptsOpen] = useState(false);
   // Show Code (MATLAB-паттерн): настройки графика текстом + дублирование 1:1
   const [codeOpen, setCodeOpen] = useState(false);
@@ -416,6 +434,17 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
       const span = hi - lo;
       lo -= span * 0.12;
       hi += span * 0.12;
+      // Ручной диапазон Y из панорамы/зума графика важнее авто-масштаба.
+      if (
+        typeof block.plotYmin === 'number' &&
+        typeof block.plotYmax === 'number' &&
+        isFinite(block.plotYmin) &&
+        isFinite(block.plotYmax) &&
+        block.plotYmin < block.plotYmax
+      ) {
+        lo = block.plotYmin;
+        hi = block.plotYmax;
+      }
 
       const Y = (y: number) => ph - PAD_B - ((y - lo) / (hi - lo)) * (ph - padT - PAD_B);
       const out: Series[] = [];
@@ -577,9 +606,90 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
     isField,
     fieldYmin,
     fieldYmax,
+    block.plotYmin,
+    block.plotYmax,
   ]);
 
   const Y = (y: number) => ph - PAD_B - ((y - ymin) / (ymax - ymin)) * (ph - padT - PAD_B);
+
+  /** Панорама графика мышью: тянем содержимое во все стороны. */
+  const onPlotPanDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0 || e.pointerType !== 'mouse') return;
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    panRef.current = {
+      sx: e.clientX,
+      sy: e.clientY,
+      x0: xmin,
+      x1: xmax,
+      y0: ymin,
+      y1: ymax,
+      w: Math.max(1, pw - PAD_L - padR),
+      h: Math.max(1, ph - padT - PAD_B),
+    };
+  };
+  const onPlotPanMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const p = panRef.current;
+    if (!p) return;
+    const dx = ((e.clientX - p.sx) / p.w) * (p.x1 - p.x0);
+    const dy = ((e.clientY - p.sy) / p.h) * (p.y1 - p.y0);
+    const nx0 = p.x0 - dx;
+    const nx1 = p.x1 - dx;
+    if (logx && nx0 <= 0) return;
+    updatePlot(block.id, {
+      plotXmin: nx0,
+      plotXmax: nx1,
+      plotYmin: p.y0 + dy,
+      plotYmax: p.y1 + dy,
+    });
+  };
+  const onPlotPanUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    panRef.current = null;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* указатель уже отпущен */
+    }
+  };
+
+  // Колесо над графиком: зум вокруг курсора. React вешает wheel пассивно,
+  // поэтому слушаем нативно и сами гасим прокрутку холста.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || proj !== 'xy' || err) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = svg.getBoundingClientRect();
+      const zoom = Math.min(2, Math.max(0.5, Math.exp(-e.deltaY * 0.0015)));
+      const fx = Math.min(
+        1,
+        Math.max(0, (e.clientX - rect.left - PAD_L) / Math.max(1, pw - PAD_L - padR)),
+      );
+      const fy = Math.min(
+        1,
+        Math.max(0, (ph - PAD_B - (e.clientY - rect.top)) / Math.max(1, ph - padT - PAD_B)),
+      );
+      const xw = xmin + fx * (xmax - xmin);
+      const yw = ymin + fy * (ymax - ymin);
+      const nx0 = xw + (xmin - xw) * zoom;
+      const nx1 = xw + (xmax - xw) * zoom;
+      const ny0 = yw + (ymin - yw) * zoom;
+      const ny1 = yw + (ymax - yw) * zoom;
+      if (logx && nx0 <= 0) return;
+      if (nx1 - nx0 < 1e-12 || ny1 - ny0 < 1e-12) return;
+      if (nx1 - nx0 > 1e15 || ny1 - ny0 > 1e15) return;
+      updatePlot(block.id, {
+        plotXmin: nx0,
+        plotXmax: nx1,
+        plotYmin: ny0,
+        plotYmax: ny1,
+      });
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', onWheel);
+  }, [proj, err, xmin, xmax, ymin, ymax, pw, ph, padT, padR, logx, block.id, updatePlot]);
 
   /**
    * Вторая ось Y (P1 multi-axis): `plotY2Fn(x)` со своей правой шкалой.
@@ -1278,7 +1388,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
             ref={svgRef}
             width={svgW}
             height={ph}
-            className="rounded-lg border border-[var(--line)]"
+            className="rounded-lg border border-[var(--line)] cursor-grab active:cursor-grabbing"
             style={{ background: pal.svgBg }}
             fontFamily={tickFont}
             role="img"
@@ -1289,7 +1399,16 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
               x0: xmin,
               x1: xmax,
             })}
+            onPointerDown={onPlotPanDown}
+            onPointerMove={onPlotPanMove}
+            onPointerUp={onPlotPanUp}
+            onPointerCancel={onPlotPanUp}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              updatePlot(block.id, { plotYmin: undefined, plotYmax: undefined });
+            }}
           >
+            <title>{t('p2.panHint')}</title>
             {title && (
               <text
                 x={svgW / 2}

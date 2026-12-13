@@ -147,9 +147,9 @@ function ProgramBlockView({ block, scale, lateDeps }: Props) {
           onClick={(e) => e.stopPropagation()}
         />
 
-        {/* мини-панель: экспорт + удаление */}
+        {/* мини-панель: экспорт + удаление (поверх, не занимает высоту) */}
         <div
-          className="flex items-center gap-2 mb-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute right-1 top-0 z-20 flex items-center gap-2 rounded-lg bg-[var(--sheet)]/95 px-1 opacity-0 group-hover:opacity-100 transition-opacity"
           style={{ opacity: selected || editing ? 1 : undefined }}
         >
           <span className="text-[10px] uppercase tracking-wider text-[var(--faint)]">

@@ -74,7 +74,8 @@ export interface ArrowPath {
   labelY: number;
 }
 
-/** Кубическая кривая от края к краю: снизу-вверх или слева-направо. */
+/** Кубическая кривая от ближайшей грани к ближайшей грани (снизу-вверх,
+ *  слева-направо и обратно) с контрольными точками по нормали. */
 export function arrowPath(from: Rect, to: Rect): ArrowPath {
   const fc = { x: from.x + from.w / 2, y: from.y + from.h / 2 };
   const tc = { x: to.x + to.w / 2, y: to.y + to.h / 2 };
@@ -87,10 +88,20 @@ export function arrowPath(from: Rect, to: Rect): ArrowPath {
     y1 = from.y + from.h;
     x2 = tc.x;
     y2 = to.y;
+  } else if (to.y + to.h <= from.y) {
+    x1 = fc.x;
+    y1 = from.y;
+    x2 = tc.x;
+    y2 = to.y + to.h;
   } else if (to.x >= from.x + from.w) {
     x1 = from.x + from.w;
     y1 = fc.y;
     x2 = to.x;
+    y2 = tc.y;
+  } else if (to.x + to.w <= from.x) {
+    x1 = from.x;
+    y1 = fc.y;
+    x2 = to.x + to.w;
     y2 = tc.y;
   } else {
     x1 = fc.x;
@@ -98,9 +109,14 @@ export function arrowPath(from: Rect, to: Rect): ArrowPath {
     x2 = tc.x;
     y2 = tc.y;
   }
-  const vertical = Math.abs(y2 - y1) >= Math.abs(x2 - x1);
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const vertical = Math.abs(dy) >= Math.abs(dx);
+  const k = Math.min(140, Math.max(30, Math.hypot(dx, dy) * 0.35));
+  const sy = Math.sign(dy) || 1;
+  const sx = Math.sign(dx) || 1;
   const d = vertical
-    ? `M ${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}`
-    : `M ${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`;
+    ? `M ${x1} ${y1} C ${x1} ${y1 + sy * k}, ${x2} ${y2 - sy * k}, ${x2} ${y2}`
+    : `M ${x1} ${y1} C ${x1 + sx * k} ${y1}, ${x2 - sx * k} ${y2}, ${x2} ${y2}`;
   return { d, x2, y2, labelX: (x1 + x2) / 2, labelY: (y1 + y2) / 2 };
 }
