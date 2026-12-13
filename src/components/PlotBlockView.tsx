@@ -29,6 +29,7 @@ import { plotBlockToCode } from '../lib/plotCode';
 import { formatTick as fmtTick, logTicks, niceTicks } from '../lib/plotTicks';
 import { arrowsFromValue, fieldArrows, type ArrowDatum } from '../engine/vectorPlot';
 import { decimateIndices } from '../lib/downsample';
+import { indexToWindow } from '../lib/plotWindow';
 
 const W = 460;
 const H = 300;
@@ -522,8 +523,12 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         }
         const idxMode =
           r.xs[0] === 0 && r.xs[r.xs.length - 1] === r.xs.length - 1 && r.xs.length !== N_PTS;
+        // Векторная серия: индексы раскладываем в текущее окно X, чтобы
+        // панорама/зум двигали и кривую, а не только сетку.
+        const firstI = r.xs[0] ?? 0;
+        const lastI = r.xs[r.xs.length - 1] ?? 0;
         const XX = idxMode
-          ? (x: number) => PAD_L + (x / Math.max(1, r.xs[r.xs.length - 1])) * (pw - PAD_L - PAD_R)
+          ? (x: number) => X(indexToWindow(x, firstI, lastI, xmin, xmax))
           : X;
         if (trace === 'bar') {
           // прореживание до MAX_BARS столбцов, группы серий рядом
