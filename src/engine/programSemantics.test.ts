@@ -85,6 +85,19 @@ describe('program semantics: строки', () => {
 });
 
 describe('program semantics: матрицы', () => {
+  it('индексное присваивание в вектор-столбец пишет элемент, а не строку', () => {
+    const out = recalculateAll([
+      block('b1', 'math', 'A := [1; 2; 3]'),
+      block('b2', 'program', 'A[2] := 20\nA', { exportName: 'A' }),
+      block('b3', 'math', 'A[1] ='),
+      block('b4', 'math', 'A[2] ='),
+      block('b5', 'math', 'A[3] ='),
+    ]);
+    expect(out.blocks.b3?.resultStr).toBe('1');
+    expect(out.blocks.b4?.resultStr).toBe('20');
+    expect(out.blocks.b5?.resultStr).toBe('3');
+  });
+
   it('rows/cols и цикл по строкам', () => {
     const out = recalculateAll([
       block('b1', 'math', 'M := [1, 2; 3, 4]'),

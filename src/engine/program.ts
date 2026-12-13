@@ -203,17 +203,31 @@ function toMutableArray(v: unknown): unknown[] {
 }
 
 /** Записать значение по индексам (1 или 2) в массив, создавая строки при необходимости.
- *  Индексы приходят из mathjs-выражений (1-based), внутренний массив — 0-based. */
+ *  Индексы приходят из mathjs-выражений (1-based), внутренний массив — 0-based.
+ *  Для вектора-столбца/строки один индекс пишет ЭЛЕМЕНТ, а не всю строку. */
 function setIndexed(target: unknown[], indices: number[], value: unknown): void {
   if (!indices.length) return;
   const zero = indices.map((i) => i - 1);
+  if (zero.length === 1) {
+    const z = zero[0] as number;
+    // вектор-строка 1×n
+    if (target.length === 1 && Array.isArray(target[0])) {
+      (target[0] as unknown[])[z] = value;
+      return;
+    }
+    // вектор-столбец n×1 (или строка единичной длины)
+    if (Array.isArray(target[z]) && (target[z] as unknown[]).length === 1) {
+      (target[z] as unknown[])[0] = value;
+      return;
+    }
+  }
   let cur = target;
   for (let k = 0; k < zero.length - 1; k++) {
-    const idx = zero[k];
+    const idx = zero[k] as number;
     if (!Array.isArray(cur[idx])) cur[idx] = [];
     cur = cur[idx] as unknown[];
   }
-  cur[zero[zero.length - 1]] = value;
+  cur[zero[zero.length - 1] as number] = value;
 }
 
 export interface ProgramResult {
