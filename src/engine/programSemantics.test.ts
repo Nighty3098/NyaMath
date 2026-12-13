@@ -98,6 +98,19 @@ describe('program semantics: матрицы', () => {
     expect(out.blocks.b5?.resultStr).toBe('3');
   });
 
+  it('незаданные элементы вектора инициализируются нулём', () => {
+    const out = recalculateAll([
+      block('b1', 'program', 'v[3] := 7\nv', { exportName: 'v' }),
+      block('b2', 'math', 'v[1] ='),
+      block('b3', 'math', 'v[2] ='),
+      block('b4', 'math', 'v[3] ='),
+    ]);
+    expect(out.blocks.b1?.error).toBeNull();
+    expect(out.blocks.b2?.resultStr).toBe('0');
+    expect(out.blocks.b3?.resultStr).toBe('0');
+    expect(out.blocks.b4?.resultStr).toBe('7');
+  });
+
   it('rows/cols и цикл по строкам', () => {
     const out = recalculateAll([
       block('b1', 'math', 'M := [1, 2; 3, 4]'),

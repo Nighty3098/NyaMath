@@ -212,7 +212,9 @@ function setIndexed(target: unknown[], indices: number[], value: unknown): void 
     const z = zero[0] as number;
     // вектор-строка 1×n
     if (target.length === 1 && Array.isArray(target[0])) {
-      (target[0] as unknown[])[z] = value;
+      const row = target[0] as unknown[];
+      for (let k = 0; k < z; k++) if (row[k] === undefined) row[k] = 0;
+      row[z] = value;
       return;
     }
     // вектор-столбец n×1 (или строка единичной длины)
@@ -227,7 +229,10 @@ function setIndexed(target: unknown[], indices: number[], value: unknown): void 
     if (!Array.isArray(cur[idx])) cur[idx] = [];
     cur = cur[idx] as unknown[];
   }
-  cur[zero[zero.length - 1] as number] = value;
+  const last = zero[zero.length - 1] as number;
+  // Mathcad авто-инициализирует незаданные элементы нулём, а не дырками.
+  for (let k = 0; k < last; k++) if (cur[k] === undefined) cur[k] = 0;
+  cur[last] = value;
 }
 
 export interface ProgramResult {
