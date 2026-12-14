@@ -4,6 +4,13 @@
  */
 import type { MathJsInstance, MathNode } from 'mathjs';
 import nerdamer from 'nerdamer';
+import {
+  symbolicInverseLaplace,
+  symbolicLaplace,
+  symbolicLimit,
+  symbolicSeries,
+  symbolicSolve,
+} from './symbolicMore';
 import { t, type LText, type PackId } from '../i18n';
 import {
   MAT_PROP_KEYS,
@@ -1771,6 +1778,33 @@ export function buildPackScope(math: MathJsInstance): Scope {
         if (e instanceof Error && e.message.startsWith('Симуляция:')) throw e;
         throw new Error(t('e.calcNoConv'));
       }
+    },
+    /* Расширенный символьный слой (symbolicMore): предел, ряд, Laplace, solve. */
+    slimit: (s: unknown, v: unknown, p: unknown) =>
+      symbolicLimit(needStr(s), needStr(v), needStr(p)),
+    sseries: (s: unknown, v: unknown, p: unknown, ord?: unknown) =>
+      symbolicSeries(
+        needStr(s),
+        needStr(v),
+        needStr(p),
+        ord === undefined ? 6 : Math.round(needNum(ord)),
+      ),
+    slaplace: (s: unknown, tv: unknown, sv: unknown) =>
+      symbolicLaplace(needStr(s), needStr(tv), needStr(sv)),
+    sinvlaplace: (s: unknown, sv: unknown, tv: unknown) =>
+      symbolicInverseLaplace(needStr(s), needStr(sv), needStr(tv)),
+    ssolve: (s: unknown, v: unknown) => {
+      const vals = symbolicSolve(needStr(s), needStr(v));
+      return math.matrix(
+        vals.map((x) => {
+          try {
+            const ev = math.evaluate(x);
+            return typeof ev === 'number' || typeof ev === 'object' ? ev : x;
+          } catch {
+            return x;
+          }
+        }),
+      );
     },
 
     // ---------- алгебраические решатели (rawArgs: видят scope) ----------
@@ -4077,6 +4111,11 @@ export const PACK_NAMES = [
   'expand',
   'sfactor',
   'sint',
+  'slimit',
+  'sseries',
+  'slaplace',
+  'sinvlaplace',
+  'ssolve',
   'nlsolve',
   'find',
   'minerr',

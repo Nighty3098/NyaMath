@@ -35,4 +35,13 @@ describe('symbolic packs: simplify/expand/sderiv/sfactor', () => {
     const r = evaluateLine('simplify(123) =', createBaseScope());
     expect(r.error).not.toBeNull();
   });
+
+  it('slimit/sseries/slaplace/sinvlaplace/ssolve доступны из листа', () => {
+    expect(calc('slimit("sin(x)/x", "x", "0")')).toBe('1');
+    expect(calc('sseries("sin(x)", "x", "0", 5)')).toContain('x');
+    expect(calc('slaplace("sin(t)", "t", "s")')).toBeTruthy();
+    expect(calc('sinvlaplace("1/(s^2+1)", "s", "t")')).toBeTruthy();
+    const r = evaluateLine('ssolve("x^2-5*x+6", "x")', createBaseScope());
+    expect(r.error).toBeNull();
+  });
 });
