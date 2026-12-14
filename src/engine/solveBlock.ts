@@ -348,10 +348,7 @@ function runOdesolve(pb: ParsedSolveBlock, scope: Scope, deps: string[]): SolveO
         // функции: подставляем имя состояния без аргумента.
         let expr = d.rhs;
         for (const q of derivs) {
-          expr = expr.replace(
-            new RegExp(`\\b${q.name}\\s*\\(\\s*${xVar}\\s*\\)`, 'g'),
-            q.name,
-          );
+          expr = expr.replace(new RegExp(`\\b${q.name}\\s*\\(\\s*${xVar}\\s*\\)`, 'g'), q.name);
         }
         const r = evaluateLine(expr, local);
         if (r.error) throw new Error(r.error);
@@ -366,17 +363,23 @@ function runOdesolve(pb: ParsedSolveBlock, scope: Scope, deps: string[]): SolveO
     const rows: number[][] = [[tt, ...st]];
     for (let k = 0; k < steps; k++) {
       const k1 = rhs(tt, st);
-      const k2 = rhs(tt + h / 2, st.map((v, i) => v + (h / 2) * (k1[i] as number)));
-      const k3 = rhs(tt + h / 2, st.map((v, i) => v + (h / 2) * (k2[i] as number)));
-      const k4 = rhs(tt + h, st.map((v, i) => v + h * (k3[i] as number)));
+      const k2 = rhs(
+        tt + h / 2,
+        st.map((v, i) => v + (h / 2) * (k1[i] as number)),
+      );
+      const k3 = rhs(
+        tt + h / 2,
+        st.map((v, i) => v + (h / 2) * (k2[i] as number)),
+      );
+      const k4 = rhs(
+        tt + h,
+        st.map((v, i) => v + h * (k3[i] as number)),
+      );
       st = st.map(
         (v, i) =>
           v +
           (h / 6) *
-            ((k1[i] as number) +
-              2 * (k2[i] as number) +
-              2 * (k3[i] as number) +
-              (k4[i] as number)),
+            ((k1[i] as number) + 2 * (k2[i] as number) + 2 * (k3[i] as number) + (k4[i] as number)),
       );
       tt += h;
       rows.push([tt, ...st]);
@@ -406,16 +409,24 @@ function runOdesolve(pb: ParsedSolveBlock, scope: Scope, deps: string[]): SolveO
       return m === 1 ? out[0] : out;
     };
     const matrix = math.matrix(rows);
-    scope[name] = matrix;
+    // Mathcad-семантика: имя — функция y(t), а таблица — отдельным именем.
+    // Функция не сериализуется из воркера, но collectDefLines восстанавливает
+    // её на главном потоке по скрытым векторам __odeT/__odeV.
+    scope[name] = interp;
+    scope[`${name}Table`] = matrix;
+    if (m === 1) {
+      scope[`__odeT_${name}`] = math.matrix(ts);
+      scope[`__odeV_${name}`] = math.matrix(rows.map((r) => r[1]));
+    }
     scope[`${name}Fn`] = interp;
     pushSolverTrace(scope, {
       label: `Odesolve: RK4, ${steps} шагов`,
       lines: [`${xVar}: ${t0} → ${tEnd}`, derivs.map((d) => d.name).join(', ')],
     });
     return {
-      values: { [name]: matrix },
+      values: { [name]: interp },
       result: matrix,
-      resultStr: `${name}: матрица ${rows.length}×${m + 1}; функция ${name}Fn(${xVar})`,
+      resultStr: `${name}(${xVar}) — функция; ${name}Table: ${rows.length}×${m + 1}`,
       error: null,
       dependencies: deps,
       noTable: true,

@@ -15,6 +15,7 @@ import {
 import type { BigNumber, Fraction } from 'mathjs';
 import { sortBlocksTopDown, type MathBlockData } from './dependencies';
 import type { Lang } from '../i18n';
+import { parseSolveBlock } from './solveBlock';
 
 /**
  * Протокол пересчёта в Web Worker: сериализация scope/блоков через границу
@@ -285,6 +286,19 @@ export function collectDefLines(blocks: MathBlockData[]): string[] {
   const out: string[] = [];
   for (const b of sortBlocksTopDown(blocks)) {
     if (b.kind !== 'math' || b.disabled) continue;
+    // Odesolve: функция y(t) восстанавливается из сериализованных векторов
+    // __odeT_/__odeV_ (воркер функции не передаёт).
+    const solve = parseSolveBlock(b.rawInput);
+    if (solve?.kind === 'odesolve' && solve.odeAssign) {
+      const odeCount = solve.constraints.filter((c) => /^[A-Za-z_]\w*'/.test(c.trim())).length;
+      if (odeCount === 1) {
+        const v = solve.odeVar ?? 't';
+        out.push(
+          `${solve.odeAssign}(${v}) := linterp(${v}, __odeT_${solve.odeAssign}, __odeV_${solve.odeAssign})`,
+        );
+        continue;
+      }
+    }
     for (const line of b.rawInput.split('\n')) {
       const t = line.trim();
       if (!t || t.startsWith('//') || t.startsWith('#')) continue;

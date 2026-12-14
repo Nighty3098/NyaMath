@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockDefs, recalculateAll, type MathBlockData } from './dependencies';
 import { parseSolveBlock } from './solveBlock';
+import { collectDefLines } from './workerProtocol';
 
 function block(id: string, y: number, rawInput: string): MathBlockData {
   return {
@@ -95,11 +96,19 @@ describe('solve blocks: расчёт', () => {
 
   it("Odesolve решает y' = -y: таблица и функция", () => {
     const res = solveSheet([], "Given\ny'(t) = -y(t)\ny(0) = 1\ny := Odesolve(t, 1, 200)");
-    const rows = (res.scope.y as { toArray: () => number[][] }).toArray();
+    const rows = (res.scope.yTable as { toArray: () => number[][] }).toArray();
     expect(rows).toHaveLength(201);
     expect(rows[rows.length - 1]![1] as number).toBeCloseTo(Math.exp(-1), 3);
-    const fn = res.scope.yFn as (x: number) => number;
+    const fn = res.scope.y as (x: number) => number;
     expect(fn(1)).toBeCloseTo(Math.exp(-1), 2);
+  });
+
+  it('Odesolve-функция доступна следующим блокам', () => {
+    const out = recalculateAll([
+      block('s', 0, "Given\ny'(t) = -y(t)\ny(0) = 1\ny := Odesolve(t, 1, 200)"),
+      block('o', 64, 'y(1) ='),
+    ]);
+    expect(Number(out.blocks.o?.resultStr)).toBeCloseTo(Math.exp(-1), 3);
   });
 
   it('Odesolve решает систему', () => {
@@ -107,7 +116,7 @@ describe('solve blocks: расчёт', () => {
       [],
       "Given\nx'(t) = -y(t)\ny'(t) = x(t)\nx(0) = 1\ny(0) = 0\nsol := Odesolve(t, 1, 400)",
     );
-    const rows = (res.scope.sol as { toArray: () => number[][] }).toArray();
+    const rows = (res.scope.solTable as { toArray: () => number[][] }).toArray();
     const last = rows[rows.length - 1]!;
     expect(last[1] as number).toBeCloseTo(Math.cos(1), 2);
     expect(last[2] as number).toBeCloseTo(Math.sin(1), 2);
@@ -116,5 +125,12 @@ describe('solve blocks: расчёт', () => {
   it('Odesolve отклоняет уравнения выше первого порядка', () => {
     const res = solveSheet([], "Given\ny''(t) = -y(t)\ny(0) = 1\ny := Odesolve(t, 1)");
     expect(res.blocks.b0?.error).toContain('порядок');
+  });
+
+  it('collectDefLines восстанавливает функцию Odesolve на главном потоке', () => {
+    const lines = collectDefLines([
+      block('s', 0, "Given\ny'(t) = -y(t)\ny(0) = 1\ny := Odesolve(t, 1, 100)"),
+    ]);
+    expect(lines).toContain('y(t) := linterp(t, __odeT_y, __odeV_y)');
   });
 });
