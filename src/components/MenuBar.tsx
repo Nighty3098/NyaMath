@@ -215,6 +215,7 @@ export default function MenuBar({
   const restoreSnapshot = useCanvasStore((s) => s.restoreSnapshot);
   const addTextBlock = useCanvasStore((s) => s.addTextBlock);
   const addTocBlock = useCanvasStore((s) => s.addTocBlock);
+  const addGeometryBlock = useCanvasStore((s) => s.addGeometryBlock);
   const scopeMonOpen = useCanvasStore((s) => s.scopeMonOpen);
   const toggleScopeMon = useCanvasStore((s) => s.toggleScopeMon);
   const paletteOpen = useCanvasStore((s) => s.paletteOpen);
@@ -645,6 +646,12 @@ export default function MenuBar({
           icon: <ITable />,
           label: t('menu.inputForm'),
           action: run(() => setInputFormOpen(true)),
+        },
+        {
+          id: 'ins-geometry',
+          icon: <IGrid />,
+          label: t('menu.insGeometry'),
+          action: run(insertAt((x, y) => addGeometryBlock(x, y))),
         },
         {
           id: 'ins-plot',

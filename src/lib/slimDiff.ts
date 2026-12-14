@@ -22,6 +22,8 @@ function diffBody(b: MathBlockData): string {
       return `${b.sliderVar ?? '?'} ${b.sliderMin ?? ''}..${b.sliderMax ?? ''}/${b.sliderStep ?? ''} =${b.sliderVal ?? ''}`;
     case 'sim':
       return `${b.simStates ?? ''} | ${b.simDerivs ?? ''} | ${b.simInit ?? ''} | ${b.simSolver ?? ''}`;
+    case 'geometry':
+      return JSON.stringify(b.geometry ?? {});
   }
 }
 

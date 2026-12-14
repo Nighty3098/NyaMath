@@ -48,6 +48,7 @@ const KIND_LABEL: Record<MathBlockData['kind'], StrKey> = {
   sim: 'nv.kind.sim',
   slider: 'nv.kind.slider',
   text: 'nv.kind.text',
+  geometry: 'nv.kind.geometry',
 };
 
 const KIND_ICON: Record<MathBlockData['kind'], () => React.JSX.Element> = {
@@ -59,6 +60,7 @@ const KIND_ICON: Record<MathBlockData['kind'], () => React.JSX.Element> = {
   sim: ISim,
   slider: ISignal,
   text: IChip,
+  geometry: IContour,
 };
 
 const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
@@ -71,6 +73,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   'ins-prog': IProgram,
   'ins-sim': ISim,
   'ins-slider': ISignal,
+  'ins-geometry': IContour,
   recalc: IRecalc,
   'calc-now': IZap,
   'scope-mon': ISignal,
@@ -131,6 +134,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'ins-slider':
       put((x, y) => st.addSliderBlock(x, y));
+      break;
+    case 'ins-geometry':
+      put((x, y) => st.addGeometryBlock(x, y));
       break;
     case 'recalc':
       st.recalc();

@@ -16,6 +16,7 @@ import InsertSheet from './InsertSheet';
 import EmptyStarter from './EmptyStarter';
 import PageOverlay from './PageOverlay';
 import DependencyArrows from './DependencyArrows';
+import GeometryBlockView from './GeometryBlockView';
 import { IMinus, IPlus } from './Icon';
 import { t } from '../i18n';
 
@@ -888,6 +889,8 @@ export default function Canvas() {
             <SimBlockView key={b.id} block={b} scale={view.k} />
           ) : b.kind === 'slider' ? (
             <SliderBlockView key={b.id} block={b} scale={view.k} />
+          ) : b.kind === 'geometry' ? (
+            <GeometryBlockView key={b.id} block={b} scale={view.k} />
           ) : (
             <MathBlockView key={b.id} block={b} scale={view.k} lateDeps={lateDeps.get(b.id)} />
           ),

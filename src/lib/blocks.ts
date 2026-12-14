@@ -9,6 +9,7 @@
  */
 import { v4 as uuid } from 'uuid';
 import type { BlockVisibility, MathBlockData, PlotTrace } from '../engine/dependencies';
+import { normalizeGeometry } from './geometry';
 
 export type BlockKind = MathBlockData['kind'];
 
@@ -23,6 +24,7 @@ const KINDS: ReadonlySet<string> = new Set([
   'sim',
   'contour',
   'slider',
+  'geometry',
 ]);
 
 /** Нормализованная видимость (битые значения → show, чтобы не терять блоки). */
@@ -132,6 +134,7 @@ export function normalizeBlock(raw: unknown): MathBlockData | null {
     plotYmin: numOrUndef(b.plotYmin),
     plotYmax: numOrUndef(b.plotYmax),
     plotMaxPoints: numOrUndef(b.plotMaxPoints),
+    geometry: b.geometry ? normalizeGeometry(b.geometry) : undefined,
     plotMode:
       b.plotMode === 'surface' || b.plotMode === 'points' || b.plotMode === 'matrix'
         ? b.plotMode

@@ -66,6 +66,7 @@ import * as snapshots from '../lib/snapshots';
 import { ENGINE_VERSION } from '../engine/version';
 import { blankBlock, normalizeBlock, slimBlockRecord, type BlockKind } from '../lib/blocks';
 import { buildImportedBlocks } from '../lib/importBlocks';
+import { normalizeGeometry } from '../lib/geometry';
 import type { ImportBlock } from '../lib/importDoc';
 
 /* Настройки листа/форматы/палитры: персист — в store/persist.ts. */
@@ -292,6 +293,8 @@ export interface CanvasState {
   addTextBlock: (x: number, y: number, raw?: string, edit?: boolean) => void;
   /** Text-блок-оглавление `[[toc]]` в точке прицела */
   addTocBlock: (x: number, y: number) => void;
+  /** Геометрический блок (точки/отрезки/окружности) в точке прицела */
+  addGeometryBlock: (x: number, y: number) => void;
   /** Панель телеметрии переменных */
   scopeMonOpen: boolean;
   toggleScopeMon: () => void;
@@ -370,6 +373,7 @@ const FALLBACK_REGION_W: Record<MathBlockData['kind'], number> = {
   contour: 460,
   plot3d: 560,
   sim: 560,
+  geometry: 460,
 };
 const FALLBACK_REGION_H: Record<MathBlockData['kind'], number> = {
   math: 140,
@@ -380,6 +384,7 @@ const FALLBACK_REGION_H: Record<MathBlockData['kind'], number> = {
   contour: 520,
   plot3d: 600,
   sim: 900,
+  geometry: 320,
 };
 
 type RegionSize = { w: number; h: number };
@@ -1386,6 +1391,31 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     persist(next);
     set({ blocks: next, selectedIds: [id] });
     scheduleRecalcAsync(60);
+  },
+
+  addGeometryBlock: (x, y) => {
+    pushHistory(get, set as SetFn, true);
+    const id = uuid();
+    const next: Record<string, MathBlockData> = {
+      ...get().blocks,
+      [id]: {
+        ...blank(id, x, y),
+        kind: 'geometry',
+        rawInput: 'geometry',
+        geometry: normalizeGeometry({
+          points: [
+            { x: 90, y: 80 },
+            { x: 230, y: 170 },
+          ],
+          segments: [],
+          circles: [],
+        }),
+        w: 460,
+        h: 320,
+      },
+    };
+    persist(next);
+    set({ blocks: next, selectedIds: [id] });
   },
 
   scopeMonOpen: false,

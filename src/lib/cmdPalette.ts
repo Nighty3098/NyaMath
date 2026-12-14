@@ -17,6 +17,7 @@ export type CmdId =
   | 'ins-prog'
   | 'ins-sim'
   | 'ins-slider'
+  | 'ins-geometry'
   | 'recalc'
   | 'calc-now'
   | 'scope-mon'
@@ -99,6 +100,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Новый слайдер',
     en: 'New slider',
     keywords: ['slider', 'слайдер', 'manipulate', 'bind'],
+  },
+  {
+    id: 'ins-geometry',
+    ru: 'Новая геометрия',
+    en: 'New geometry',
+    keywords: ['geometry', 'геометрия', 'точка', 'отрезок', 'окружность', 'point', 'segment', 'circle'],
   },
   {
     id: 'recalc',

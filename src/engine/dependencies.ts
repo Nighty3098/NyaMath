@@ -69,7 +69,7 @@ export interface MathBlockData {
   definedVar: string | null;
   /** true, если последняя строка блока — вывод (expr / expr =): результат показываем инлайн */
   isOutput: boolean;
-  kind: 'math' | 'plot' | 'text' | 'program' | 'plot3d' | 'sim' | 'contour' | 'slider';
+  kind: 'math' | 'plot' | 'text' | 'program' | 'plot3d' | 'sim' | 'contour' | 'slider' | 'geometry';
   /** Временная метка потоковой печати MCP: редактор показывает rawInput по буквам. */
   streaming?: boolean;
   /** Disable Evaluation: регион не считается, его имена не видны ниже */
@@ -119,6 +119,8 @@ export interface MathBlockData {
   plotYmax?: number;
   /** Максимум точек на серию при отрисовке: undefined — авто (2000), 0 — без лимита. */
   plotMaxPoints?: number | null;
+  /** Геометрический блок: точки/отрезки/окружности в локальных координатах. */
+  geometry?: import('../lib/geometry').GeometryData | null;
   plotMode?: 'auto' | 'surface' | 'points' | 'matrix';
   plotResolution?: number;
   plotWireframe?: boolean;
@@ -902,7 +904,13 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
     snapBlock(cur, pkey);
     return;
   }
-  if (b.kind === 'plot' || b.kind === 'plot3d' || b.kind === 'text' || b.kind === 'contour') {
+  if (
+    b.kind === 'plot' ||
+    b.kind === 'plot3d' ||
+    b.kind === 'text' ||
+    b.kind === 'contour' ||
+    b.kind === 'geometry'
+  ) {
     const pkey = `${langTag}|${fpOf(b.id)}`;
     const pprev = recalcCache.get(b.id);
     if (pprev && pprev.fp === pkey) {
