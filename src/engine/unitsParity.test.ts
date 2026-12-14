@@ -33,4 +33,15 @@ describe('units: сохранение и явное снятие', () => {
     const r = evaluateLine('1 m + 1 kg =', createBaseScope());
     expect(r.error).not.toBeNull();
   });
+
+  it('нормы сохраняют единицы', () => {
+    expect(String(calc('norm1([3 m, -4 m])'))).toBe('7 m');
+    expect(String(calc('norm2([3 m, 4 m])'))).toBe('5 m');
+    expect(String(calc('normi([3 m, -5 m])'))).toBe('5 m');
+  });
+
+  it('функция без поддержки units даёт понятную ошибку, а не теряет единицу', () => {
+    const r = evaluateLine('fract(2.5 m) =', createBaseScope());
+    expect(r.error).toContain('magnitude');
+  });
 });

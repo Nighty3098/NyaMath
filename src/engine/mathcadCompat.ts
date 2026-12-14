@@ -343,6 +343,15 @@ function invCdf(cdf: NumFn, p: number, lo: number, hi: number): number {
 /** С语言中 Mathcad-совместимый слой: только чистые функции, без состояния UI. */
 export function buildMathcadScope(math: MathJsInstance): Scope {
   const asNum = (v: unknown): number => {
+    // Unit не сбрасываем молча в число: либо безразмерный, либо понятная ошибка.
+    if (v !== null && typeof v === 'object' && (v as { isUnit?: boolean }).isUnit) {
+      try {
+        math.add(v as never, 0 as never);
+      } catch {
+        throw new Error(t('e.unitStrict'));
+      }
+      return Number((v as { toNumber?: () => number }).toNumber?.() ?? Number(v));
+    }
     const n = Number(v);
     if (!Number.isFinite(n)) throw new Error(t('e.calcArgs'));
     return n;
@@ -929,10 +938,44 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
     log1p: (x: unknown) => Math.log1p(asNum(x)),
     logGamma,
     erfc: (x: unknown) => 1 - erf(asNum(x)),
-    norm1: (v: unknown) => toVec(v).reduce((s, x) => s + Math.abs(x), 0),
-    norm2: (v: unknown) => Math.hypot(...toVec(v)),
-    norme: (v: unknown) => Math.sqrt(toVec(v).reduce((s, x) => s + x * x, 0)),
-    normi: (v: unknown) => Math.max(...toVec(v).map(Math.abs)),
+    norm1: (v: unknown) => {
+      const a = toArr(v);
+      if (!a.length) return 0;
+      return a
+        .slice(1)
+        .reduce<unknown>((s, x) => math.add(s as never, math.abs(x as never) as never), math.abs(a[0] as never));
+    },
+    norm2: (v: unknown) => {
+      const a = toArr(v);
+      if (!a.length) return 0;
+      const sq = a.map((x) => math.multiply(x as never, x as never));
+      return math.sqrt(
+        sq
+          .slice(1)
+          .reduce<unknown>((s, x) => math.add(s as never, x as never), sq[0]) as never,
+      );
+    },
+    norme: (v: unknown) => {
+      const a = toArr(v);
+      if (!a.length) return 0;
+      const sq = a.map((x) => math.multiply(x as never, x as never));
+      return math.sqrt(
+        sq
+          .slice(1)
+          .reduce<unknown>((s, x) => math.add(s as never, x as never), sq[0]) as never,
+      );
+    },
+    normi: (v: unknown) => {
+      const a = toArr(v).map((x) => math.abs(x as never));
+      if (!a.length) return 0;
+      return a.slice(1).reduce<unknown>((m, x) => {
+        try {
+          return math.larger(x as never, m as never) ? x : m;
+        } catch {
+          return m;
+        }
+      }, a[0]);
+    },
     cnorm: (x: unknown) => normCdf(asNum(x), 0, 1),
     combin: (n: unknown, k: unknown) => math.combinations(asNum(n), asNum(k)),
     permut: (n: unknown, k: unknown) => math.permutations(asNum(n), asNum(k)),
