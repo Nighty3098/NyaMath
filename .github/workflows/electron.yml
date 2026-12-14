@@ -37,6 +37,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # MCP-сервер едет в resources/mcp (extraResources) и запускается приложением.
+      - name: Install MCP dependencies
+        run: npm --prefix mcp ci
+
+      - name: Build MCP server
+        run: npm --prefix mcp run build
+
       - name: Build renderer (tsc + vite)
         run: npm run build
 

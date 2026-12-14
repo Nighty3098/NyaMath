@@ -42,6 +42,12 @@ plots keep working in software instead of failing; a healthy GPU is still used
 first. If even software rendering fails, the 3D block shows a localized error
 instead of crashing the sheet.
 
+When the Electron app starts, it also starts the MCP/live-sync service in the
+background on `127.0.0.1:3777` (only if the port is free; the website never
+starts it). The agent document lives in `<userData>/nyamath-doc.json` and the
+service log in `<userData>/mcp.log`. The packaged app ships the server from
+`resources/mcp`, so no Node installation is required.
+
 `npm run dev` first builds `mcp/dist`, then starts the MCP service
 (`--port=$NYAMATH_PORT`, default `3777`) alongside Vite: the agent over stdio
 and the app via _View → Live sync_ see the same document in real time.

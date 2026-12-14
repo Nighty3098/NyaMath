@@ -36,10 +36,17 @@
     "files": [
       "dist/**/*",
       "electron/main.mjs",
+      "electron/mcpService.mjs",
       "electron/updater.mjs",
       "electron/preload.cjs",
       "electron/icons/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "mcp/dist",
+        "to": "mcp"
+      }
     ],
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "linux": {

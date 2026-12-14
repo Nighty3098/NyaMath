@@ -1441,7 +1441,10 @@ async function main(): Promise<void> {
     console.error(`[nyamath] sync on http://localhost:${sync.port} (SSE /events, POST /push)`);
   }
   const transport = new StdioServerTransport();
-  await server.connect(transport);
+  // --http-only / NYAMATH_HTTP_ONLY: сервис запущен приложением (Electron),
+  // stdio-клиента у него нет — держим только HTTP-шину live sync.
+  const httpOnly = process.argv.includes('--http-only') || process.env['NYAMATH_HTTP_ONLY'] === '1';
+  if (!httpOnly) await server.connect(transport);
 }
 
 main().catch((e) => {

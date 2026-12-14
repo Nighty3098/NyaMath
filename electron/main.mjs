@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, Menu, protocol, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
 import { checkForUpdate, downloadUpdate, launchUpdate } from './updater.mjs';
+import { startMcpService } from './mcpService.mjs';
 
 // Chromium 128+ no longer falls back to SwiftShader automatically. On Linux with a
 // broken/mismatched GPU driver WebGL2 is blocklisted, which leaves 3D plots blank.
@@ -12,6 +13,8 @@ const APP_SCHEME = 'app';
 const APP_HOST = 'bundle';
 const DIST_DIR = resolve(app.getAppPath(), 'dist');
 let mainWindow;
+/** Фоновый MCP/live-sync сервис (только в десктопном приложении). */
+let mcpService = null;
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -158,7 +161,7 @@ function createWindow() {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (process.platform === 'darwin') {
     app.dock.setIcon(resolve(app.getAppPath(), 'electron/icons/icon.png'));
     setMacApplicationMenu();
@@ -252,6 +255,15 @@ app.whenReady().then(() => {
   });
 
   createWindow();
+  // MCP/live-sync в фоне: только для Electron, не для сайта. Порт занят
+  // (например, запущен `npm run dev`) — второй сервер не поднимаем.
+  mcpService = await startMcpService({
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath,
+    isPackaged: app.isPackaged,
+    userData: app.getPath('userData'),
+    execPath: process.execPath,
+  });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -259,4 +271,9 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('will-quit', () => {
+  mcpService?.stop();
+  mcpService = null;
 });

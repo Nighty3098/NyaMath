@@ -205,7 +205,10 @@ export function startSyncServer(
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`[nyamath] sync disabled: ${msg}`);
   });
-  server.listen(port);
+  // NYAMATH_HOST=127.0.0.1 ограничивает шину loopback'ом (так её запускает
+  // Electron). Без переменной поведение прежнее — слушаем все интерфейсы.
+  const host = process.env['NYAMATH_HOST'];
+  server.listen(port, host || undefined);
   return {
     port: (server.address() as { port: number } | null)?.port ?? port,
     broadcast,
