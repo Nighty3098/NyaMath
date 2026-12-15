@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCanvasStore } from '../store/canvasStore';
 import { blankBlock } from './blocks';
-import { connectLive, disconnectLive } from './liveSync';
+import { connectLive, disconnectLive, isLocalLiveUrl } from './liveSync';
 
 type Handler = (ev: { data: string }) => void;
 
@@ -110,5 +110,18 @@ describe('live sync first snapshot', () => {
     expect(ids).not.toContain('local-a');
     expect(ids).toContain('local-b');
     expect(ids).toContain('remote');
+  });
+});
+
+describe('isLocalLiveUrl', () => {
+  it('пустой и локальные адреса считаются локальными', () => {
+    expect(isLocalLiveUrl('')).toBe(true);
+    expect(isLocalLiveUrl('http://127.0.0.1:3777')).toBe(true);
+    expect(isLocalLiveUrl('http://localhost:3777')).toBe(true);
+  });
+
+  it('удалённый сервер не перетираем автоподключением', () => {
+    expect(isLocalLiveUrl('https://sync.example.com')).toBe(false);
+    expect(isLocalLiveUrl('не url')).toBe(false);
   });
 });

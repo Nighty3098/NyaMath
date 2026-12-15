@@ -313,6 +313,21 @@ function fallbackUrl(url: string): string | null {
   return null;
 }
 
+/**
+ * Локальная ли шина. Пустой URL считается локальным (это дефолт):
+ * автоподключение в Electron не должно затирать выбранный вручную сервер.
+ */
+export function isLocalLiveUrl(url: string): boolean {
+  const s = url.trim();
+  if (!s) return true;
+  try {
+    const u = new URL(s);
+    return u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1';
+  } catch {
+    return false;
+  }
+}
+
 function openStream(base: string, isFallback: boolean): void {
   const source = new EventSource(`${base}/events`);
   es = source;

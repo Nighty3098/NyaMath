@@ -25,6 +25,7 @@ import { parseDocxFile, type DocxParseResult } from './lib/docxImport';
 import { parseMathcadFile } from './lib/mathcadFile';
 import { parseTable } from './lib/tableIO';
 import { classifyPaste } from './lib/smartPaste';
+import { connectLive, isLocalLiveUrl, setLiveUrl } from './lib/liveSync';
 import {
   clearShareParamFromUrl,
   decodeShareParam,
@@ -443,6 +444,24 @@ export default function App() {
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
+  // Electron поднимает локальную MCP/live-sync шину: подключаемся к ней сразу,
+  // если пользователь не выбрал удалённый сервер.
+  useEffect(() => {
+    const api = window.nyaElectron;
+    if (!api?.localMcpUrl) return;
+    let cancelled = false;
+    void api.localMcpUrl().then((url) => {
+      if (!url || cancelled) return;
+      const st = useCanvasStore.getState();
+      if (st.liveConnected || !isLocalLiveUrl(st.liveUrl)) return;
+      setLiveUrl(url);
+      connectLive();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const closeWelcome = () => {

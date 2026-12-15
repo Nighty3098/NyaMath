@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('nyaElectron', {
   platform: process.platform,
+  localMcpUrl: () => ipcRenderer.invoke('mcp:local-url'),
   setNativeMenu: (template) => ipcRenderer.send('native-menu:set-template', template),
   onNativeMenuAction: (callback) => {
     const listener = (_event, id) => callback(id);

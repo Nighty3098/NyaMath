@@ -31,6 +31,8 @@ interface UpdateInfo {
 interface Window {
   nyaElectron?: {
     platform: NodeJS.Platform;
+    /** URL локального MCP/live-sync сервиса, если он запущен приложением. */
+    localMcpUrl?: () => Promise<string | null>;
     setNativeMenu: (template: NativeMenuTemplate) => void;
     onNativeMenuAction: (callback: (id: string) => void) => () => void;
     updater: {

@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain, Menu, protocol, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
 import { checkForUpdate, downloadUpdate, launchUpdate } from './updater.mjs';
-import { startMcpService } from './mcpService.mjs';
+import { startMcpService, MCP_PORT, portBusy } from './mcpService.mjs';
 
 // Chromium 128+ no longer falls back to SwiftShader automatically. On Linux with a
 // broken/mismatched GPU driver WebGL2 is blocklisted, which leaves 3D plots blank.
@@ -254,16 +254,23 @@ app.whenReady().then(async () => {
     }
   });
 
-  createWindow();
   // MCP/live-sync в фоне: только для Electron, не для сайта. Порт занят
-  // (например, запущен `npm run dev`) — второй сервер не поднимаем.
-  mcpService = await startMcpService({
-    appPath: app.getAppPath(),
-    resourcesPath: process.resourcesPath,
-    isPackaged: app.isPackaged,
-    userData: app.getPath('userData'),
-    execPath: process.execPath,
-  });
+  // (например, запущен `npm run dev`) — второй сервер не поднимаем, но
+  // рендереру сообщаем URL: к уже работающей шине можно подключиться.
+  const mcpReady = (async () => {
+    mcpService = await startMcpService({
+      appPath: app.getAppPath(),
+      resourcesPath: process.resourcesPath,
+      isPackaged: app.isPackaged,
+      userData: app.getPath('userData'),
+      execPath: process.execPath,
+    });
+    const url = `http://127.0.0.1:${MCP_PORT}`;
+    if (mcpService) return url;
+    return (await portBusy(MCP_PORT)) ? url : null;
+  })();
+  ipcMain.handle('mcp:local-url', () => mcpReady);
+  createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
