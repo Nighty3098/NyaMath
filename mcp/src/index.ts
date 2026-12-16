@@ -1016,7 +1016,7 @@ server.tool(
     try {
       const rev = await pushSnapshot(
         base,
-        slimBlocks(),
+        slimBlocks() as never,
         force ? undefined : (syncBaseRev ?? undefined),
       );
       syncBaseRev = rev;
@@ -1397,7 +1397,7 @@ async function main(): Promise<void> {
     const sync = startSyncServer(port, {
       getSnapshot: () => ({
         rev,
-        blocks: slimBlocks(),
+        blocks: slimBlocks() as never,
         meta: { ...serverMeta },
         deleted: { ...serverDeleted },
       }),
@@ -1450,7 +1450,7 @@ async function main(): Promise<void> {
             rev,
             merged: {
               rev,
-              blocks: slimBlocks(),
+              blocks: slimBlocks() as never,
               meta: { ...serverMeta },
               deleted: { ...serverDeleted },
             },
