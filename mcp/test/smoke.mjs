@@ -71,6 +71,12 @@ r = await call('nya_add_block', {
   plotFn: 'sin(x); cos(x/2)',
   plotXmin: -10,
   plotXmax: 10,
+  plotTitle: 'Demo',
+  plotXLabel: 't',
+  plotYLabel: 'signal',
+  plotYUnit: 'mV',
+  plotGrid: false,
+  plotMaxPoints: 500,
 });
 const plotId = r.data.id;
 r = await call('nya_get_plot_data', { id: plotId, max_points: 60 });
@@ -88,6 +94,21 @@ r = await call('nya_resize_block', { id: plotId, w: 600, h: 500 });
 check(r.data.id === plotId, 'resize plot');
 r = await call('nya_get_block', { id: plotId });
 check(r.data.w === 600 && r.data.h === 500, 'get resized plot');
+r = await call('nya_get_block', { id: plotId });
+check(
+  r.data.plotTitle === 'Demo' &&
+    r.data.plotXLabel === 't' &&
+    r.data.plotYLabel === 'signal' &&
+    r.data.plotYUnit === 'mV' &&
+    r.data.plotGrid === false &&
+    r.data.plotMaxPoints === 500,
+  'plot styling persisted',
+);
+r = await call('nya_get_block', { id: plotId, substitution: false });
+check(
+  !('substStr' in r.data) && !('substLatex' in r.data),
+  'substitution omitted on request',
+);
 
 // 8a. потоковая печать: текст собирается, результат возвращается агенту
 r = await call('nya_stream_write', {
