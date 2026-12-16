@@ -11,6 +11,7 @@ import {
   preprocessJ,
   preprocessRanges,
   unitToNumber,
+  unitToSI,
 } from './mathEngine';
 import type { Scope } from './core';
 import { complexReOrNull, flattenValue, padRange } from './core';
@@ -96,6 +97,8 @@ export interface PlotBlockSample {
   series: PlotSeriesData[];
   ymin: number;
   ymax: number;
+  /** Единица значений по Y (SI), если у всех серий одна и та же. */
+  yUnit?: string;
 }
 
 /** Необязательные настройки семплинга: стиль трейса и y-диапазон поля. */
@@ -108,20 +111,6 @@ export interface PlotSampleOpts {
 function numOf(v: unknown): number | null {
   // Единицы → число, комплексные → Re. Та же семантика, что раньше.
   return unitToNumber(v) ?? complexReOrNull(v);
-}
-
-/**
- * Для графиков: комплексные значения → модуль.
- * Mathcad комплексные точки просто пропускает, а Re(FFT) даёт шум около
- * нуля (см. спектры в lab-листах): |z| — осмысленная амплитуда.
- */
-function numOfPlot(v: unknown): number | null {
-  if (v !== null && typeof v === 'object' && 're' in (v as object)) {
-    const c = v as { re: unknown; im?: unknown };
-    const mag = Math.hypot(Number(c.re), Number(c.im ?? 0));
-    return isFinite(mag) ? mag : null;
-  }
-  return numOf(v);
 }
 
 function toFlatArray(v: unknown): unknown[] | null {
@@ -148,6 +137,21 @@ export function samplePlotBlock(
     .slice(0, 5);
   if (!exprs.length || !(xmin < xmax)) return null;
   const trace = opts?.trace;
+  // Единицы, встреченные по Y: если одна и та же у всех серий — подпишем ось.
+  const yUnits = new Set<string>();
+  const toNum = (v: unknown): number | null => {
+    const r = unitToSI(v);
+    if (r) {
+      if (r.unit) yUnits.add(r.unit);
+      return r.value;
+    }
+    if (v !== null && typeof v === 'object' && 're' in (v as object)) {
+      const c = v as { re: unknown; im?: unknown };
+      const mag = Math.hypot(Number(c.re), Number(c.im ?? 0));
+      return isFinite(mag) ? mag : null;
+    }
+    return null;
+  };
   // поле: явный стиль field или свободная y (не определённая в документе)
   const fieldBox = { xmin, xmax, ymin: opts?.plotYmin ?? -5, ymax: opts?.plotYmax ?? 5 };
   let usedField = false;
@@ -207,14 +211,14 @@ export function samplePlotBlock(
         arr.forEach((item, k) => {
           // ось X векторного графика = индекс в ORIGIN листа (как в Mathcad)
           xs.push(k + getOrigin());
-          ys.push(numOfPlot(item));
+          ys.push(toNum(item));
         });
         const arrows = trace === 'arrow' ? arrowsFromValue(v, numOf) : null;
         series.push(
           arrows ? { expr, indexMode: true, xs, ys, arrows } : { expr, indexMode: true, xs, ys },
         );
       } else {
-        const y0 = numOfPlot(v);
+        const y0 = toNum(v);
         if (y0 === null) {
           series.push({ expr, indexMode: false, xs: [], ys: [] });
           continue;
@@ -230,7 +234,7 @@ export function samplePlotBlock(
         const x = xmin + ((xmax - xmin) * k) / (n - 1);
         let y: number | null = null;
         try {
-          y = numOfPlot(evalWithX(expr, x));
+          y = toNum(evalWithX(expr, x));
         } catch {
           y = null;
         }
@@ -252,5 +256,5 @@ export function samplePlotBlock(
   const [lo0, hi] = padRange(rawLo, rawHi);
   // неотрицательные данные (амплитуды спектра) не должны уходить ниже нуля
   const lo = rawLo >= 0 && lo0 < 0 ? 0 : lo0;
-  return { series, ymin: lo, ymax: hi };
+  return { series, ymin: lo, ymax: hi, yUnit: yUnits.size === 1 ? [...yUnits][0] : undefined };
 }

@@ -747,6 +747,7 @@ server.tool(
         xmax: b.plotXmax ?? 10,
         ymin: s.ymin,
         ymax: s.ymax,
+        ...(s.yUnit ? { yUnit: s.yUnit } : {}),
         series: s.series.map((ser) => ({
           expr: ser.expr,
           indexMode: ser.indexMode,

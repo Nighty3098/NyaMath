@@ -11,7 +11,7 @@ import {
   evaluateLine,
   preprocessJ,
   preprocessRanges,
-  unitToNumber,
+  unitToSI,
 } from '../engine/mathEngine';
 import { parseUnitScale } from '../engine/unitScale';
 import type { EvalFunction } from 'mathjs';
@@ -210,6 +210,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
     yticks,
     polar,
     raw: table,
+    autoYUnit,
   } = useMemo(() => {
     const fail = (e: string) => ({
       series: [] as Series[],
@@ -246,10 +247,14 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         evalScope.x = x;
         return code.evaluate(evalScope);
       };
+      /** Единицы значений по Y (SI) для авто-подписи оси. */
+      const yUnits = new Set<string>();
       const numOf = (v: unknown): number | null => {
-        // Единицы → число в SI; комплексные → модуль.
-        const u = unitToNumber(v);
-        if (u !== null) return u;
+        const r = unitToSI(v);
+        if (r) {
+          if (r.unit) yUnits.add(r.unit);
+          return r.value;
+        }
         if (v !== null && typeof v === 'object' && 're' in (v as object)) {
           const c = v as { re: number; im?: number };
           const mag = Math.hypot(Number(c.re), Number(c.im ?? 0));
@@ -613,6 +618,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         yticks: niceTicks(lo, hi),
         polar: null,
         raw,
+        autoYUnit: yUnits.size === 1 ? [...yUnits][0] : undefined,
       };
     } catch (e) {
       return fail(e instanceof Error ? e.message : String(e));
@@ -642,6 +648,14 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
   ]);
 
   const Y = (y: number) => ph - PAD_B - ((y - ymin) / (ymax - ymin)) * (ph - padT - PAD_B);
+  // Авто-единица из данных: ручная подпись/единица всегда важнее.
+  const yAxisLabelFinal = yUnitRaw
+    ? yAxisLabel
+    : yLabel
+      ? autoYUnit
+        ? `${yLabel}, ${autoYUnit}`
+        : yLabel
+      : (autoYUnit ?? '');
 
   /** Панорама графика мышью: тянем содержимое во все стороны. */
   const onPlotPanDown = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -1013,7 +1027,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
             <span className="ml-auto math-input text-[11px] text-[var(--faint)]">
               {proj === 'polar'
                 ? `r ≤ ${fmtTick(polar?.maxR ?? ymax)}`
-                : `y ∈ [${fmtTick(ymin)}, ${fmtTick(ymax)}]`}
+                : `y ∈ [${fmtTick(ymin)}, ${fmtTick(ymax)}]${autoYUnit ? ` ${autoYUnit}` : ''}`}
             </span>
           </div>
           {optsOpen && (
@@ -1649,7 +1663,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
                 {xAxisLabel}
               </text>
             )}
-            {yAxisLabel && (
+            {yAxisLabelFinal && (
               <text
                 x={12}
                 y={(padT + ph - PAD_B) / 2}
@@ -1658,7 +1672,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
                 textAnchor="middle"
                 transform={`rotate(-90 12 ${(padT + ph - PAD_B) / 2})`}
               >
-                {yAxisLabel}
+                {yAxisLabelFinal}
               </text>
             )}
             {y2 && (y2Label || y2Text) && (

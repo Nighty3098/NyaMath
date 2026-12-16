@@ -29,5 +29,7 @@ describe('samplePlotBlock: комплексные значения', () => {
     const ys = (s?.series[0]?.ys ?? []).map((y) => Number(y));
     expect(ys[0]).toBeCloseTo(0.1, 12);
     expect(ys[1]).toBe(1);
+    // обе точки в SI-метрах → авто-подпись оси
+    expect(s?.yUnit).toBe('m');
   });
 });

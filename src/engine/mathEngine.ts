@@ -1690,28 +1690,35 @@ function fmtPrecision(): number {
 }
 
 /**
- * Unit → число в единицах СИ (сэмплинг графиков: `h·c/x` рисуем числом,
- * а не null). Шкала тиков графика ожидает именно базовые единицы SI:
- * подпись оси «см» делит значение на 0.01. Только публичный API mathjs.
- * Числа проходят как есть, всё остальное → null.
+ * Unit → значение в SI и подпись единицы ('' для безразмерного).
+ * Шкала тиков графика ожидает базовые единицы SI: подпись оси «см» делит
+ * значение на 0.01. Только публичный API mathjs.
  */
-export function unitToNumber(v: unknown): number | null {
-  if (typeof v === 'number') return isFinite(v) ? v : null;
+export function unitToSI(v: unknown): { value: number; unit: string } | null {
+  if (typeof v === 'number') return isFinite(v) ? { value: v, unit: '' } : null;
   if (math.isBigNumber(v)) {
     const n = (v as BigNumber).toNumber();
-    return isFinite(n) ? n : null;
+    return isFinite(n) ? { value: n, unit: '' } : null;
   }
   try {
     if (v !== null && typeof v === 'object' && math.isUnit(v)) {
       const si = (v as Unit).toSI();
       const unit = si.formatUnits();
       const n = si.toNumber(unit);
-      return isFinite(n) ? n : null;
+      return isFinite(n) ? { value: n, unit } : null;
     }
   } catch {
     /* ignore */
   }
   return null;
+}
+
+/**
+ * Unit → число в единицах СИ (сэмплинг графиков: `h·c/x` рисуем числом,
+ * а не null). Числа проходят как есть, всё остальное → null.
+ */
+export function unitToNumber(v: unknown): number | null {
+  return unitToSI(v)?.value ?? null;
 }
 
 function formatNumber(n: number): string {
