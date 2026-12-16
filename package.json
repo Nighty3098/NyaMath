@@ -46,6 +46,10 @@
       {
         "from": "mcp/dist",
         "to": "mcp"
+      },
+      {
+        "from": "public/NyaMath.db",
+        "to": "NyaMath.db"
       }
     ],
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",

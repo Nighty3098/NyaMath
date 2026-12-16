@@ -23,17 +23,25 @@ export function mcpEntry({ appPath, resourcesPath, isPackaged }) {
     : resolve(appPath, 'mcp', 'dist', 'index.js');
 }
 
+/** NyaMath.db для MCP: extraResources в упакованном, public/ в разработке. */
+export function mcpDbPath({ appPath, resourcesPath, isPackaged }) {
+  return isPackaged
+    ? resolve(resourcesPath, 'NyaMath.db')
+    : resolve(appPath, 'public', 'NyaMath.db');
+}
+
 /** Аргументы: только HTTP-шина, stdio-клиента у фонового процесса нет. */
 export function mcpArgs(entry, port = MCP_PORT) {
   return [entry, '--http-only', `--port=${port}`];
 }
 
-/** Окружение: Electron как Node, loopback, документ в userData. */
-export function mcpEnv(base, { docPath, port = MCP_PORT }) {
+/** Окружение: Electron как Node, loopback, документ и БД в userData/ресурсах. */
+export function mcpEnv(base, { docPath, dbPath, port = MCP_PORT }) {
   return {
     ...base,
     ELECTRON_RUN_AS_NODE: '1',
     NYAMATH_DOC: docPath,
+    NYAMATH_DB: dbPath,
     NYAMATH_PORT: String(port),
     NYAMATH_HOST: '127.0.0.1',
     NYAMATH_HTTP_ONLY: '1',
@@ -74,6 +82,7 @@ export async function startMcpService({
   const entry = mcpEntry({ appPath, resourcesPath, isPackaged });
   if (!existsSync(entry)) return null;
   if (await portBusy(port)) return null;
+  const dbPath = mcpDbPath({ appPath, resourcesPath, isPackaged });
 
   const logFile = resolve(userData, 'mcp.log');
   try {
@@ -83,7 +92,11 @@ export async function startMcpService({
   }
   const log = createWriteStream(logFile, { flags: 'a' });
   const child = spawn(execPath, mcpArgs(entry, port), {
-    env: mcpEnv(env, { docPath: resolve(userData, 'nyamath-doc.json'), port }),
+    env: mcpEnv(env, {
+      docPath: resolve(userData, 'nyamath-doc.json'),
+      dbPath,
+      port,
+    }),
     stdio: ['ignore', 'ignore', 'pipe'],
     windowsHide: true,
   });
