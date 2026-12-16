@@ -1690,8 +1690,9 @@ function fmtPrecision(): number {
 }
 
 /**
- * Unit → число в текущих единицах (сэмплинг графиков: `h·c/x` рисуем числом,
- * а не null). Только публичный API mathjs (formatUnits/toNumber).
+ * Unit → число в единицах СИ (сэмплинг графиков: `h·c/x` рисуем числом,
+ * а не null). Шкала тиков графика ожидает именно базовые единицы SI:
+ * подпись оси «см» делит значение на 0.01. Только публичный API mathjs.
  * Числа проходят как есть, всё остальное → null.
  */
 export function unitToNumber(v: unknown): number | null {
@@ -1702,8 +1703,9 @@ export function unitToNumber(v: unknown): number | null {
   }
   try {
     if (v !== null && typeof v === 'object' && math.isUnit(v)) {
-      const u = v as Unit;
-      const n = u.toNumber(u.formatUnits());
+      const si = (v as Unit).toSI();
+      const unit = si.formatUnits();
+      const n = si.toNumber(unit);
       return isFinite(n) ? n : null;
     }
   } catch {

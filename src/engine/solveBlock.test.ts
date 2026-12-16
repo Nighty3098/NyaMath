@@ -133,4 +133,20 @@ describe('solve blocks: расчёт', () => {
     ]);
     expect(lines).toContain('y(t) := linterp(t, __odeT_y, __odeV_y)');
   });
+
+  it('solve-блок с units: результат в исходных единицах', () => {
+    const res = solveSheet(['x := 1 m', 'y := 1 m'], 'Given\nx + y = 3 m\nx - y = 1 m\nFind(x, y)');
+    const x = res.scope.x as { toNumber: (u?: string) => number; formatUnits: () => string };
+    const y = res.scope.y as { toNumber: (u?: string) => number };
+    expect(x.formatUnits()).toBe('m');
+    expect(x.toNumber('m')).toBeCloseTo(2, 6);
+    expect(y.toNumber('m')).toBeCloseTo(1, 6);
+  });
+
+  it('solve-блок с units: 100 cm не превращается в 1 cm', () => {
+    const res = solveSheet(['x := 100 cm'], 'Given\nx = 1 m\nFind(x)');
+    const x = res.scope.x as { toNumber: (u?: string) => number; formatUnits: () => string };
+    expect(x.formatUnits()).toBe('cm');
+    expect(x.toNumber('cm')).toBeCloseTo(100, 6);
+  });
 });

@@ -21,4 +21,13 @@ describe('samplePlotBlock: комплексные значения', () => {
     // неотрицательные данные: ось не уходит ниже нуля
     expect(s?.ymin).toBeGreaterThanOrEqual(0);
   });
+
+  it('смешанные единицы в одной серии приводятся к SI', () => {
+    const scope = createBaseScope();
+    scope.v = [math.unit('10 cm'), math.unit('1 m')];
+    const s = samplePlotBlock('v', scope, 0, 1, 10);
+    const ys = (s?.series[0]?.ys ?? []).map((y) => Number(y));
+    expect(ys[0]).toBeCloseTo(0.1, 12);
+    expect(ys[1]).toBe(1);
+  });
 });

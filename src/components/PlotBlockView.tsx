@@ -6,7 +6,13 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { compilePlotExpr, evaluateLine, preprocessJ, preprocessRanges } from '../engine/mathEngine';
+import {
+  compilePlotExpr,
+  evaluateLine,
+  preprocessJ,
+  preprocessRanges,
+  unitToNumber,
+} from '../engine/mathEngine';
 import { parseUnitScale } from '../engine/unitScale';
 import type { EvalFunction } from 'mathjs';
 import { useDocScope } from './useDocScope';
@@ -241,10 +247,13 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         return code.evaluate(evalScope);
       };
       const numOf = (v: unknown): number | null => {
-        if (typeof v === 'number' && isFinite(v)) return v;
+        // Единицы → число в SI; комплексные → модуль.
+        const u = unitToNumber(v);
+        if (u !== null) return u;
         if (v !== null && typeof v === 'object' && 're' in (v as object)) {
-          const re = Number((v as { re: number }).re);
-          return isFinite(re) ? re : null;
+          const c = v as { re: number; im?: number };
+          const mag = Math.hypot(Number(c.re), Number(c.im ?? 0));
+          return isFinite(mag) ? mag : null;
         }
         return null;
       };
@@ -527,9 +536,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
         // панорама/зум двигали и кривую, а не только сетку.
         const firstI = r.xs[0] ?? 0;
         const lastI = r.xs[r.xs.length - 1] ?? 0;
-        const XX = idxMode
-          ? (x: number) => X(indexToWindow(x, firstI, lastI, xmin, xmax))
-          : X;
+        const XX = idxMode ? (x: number) => X(indexToWindow(x, firstI, lastI, xmin, xmax)) : X;
         if (trace === 'bar') {
           // прореживание до MAX_BARS столбцов, группы серий рядом
           const n = r.xs.length;
@@ -1632,18 +1639,24 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
             {series.map((s, i) => renderErrors(s.errs, s.color, i))}
             {/* подписи осей */}
             {xAxisLabel && (
-              <text x={pw - padR} y={ph - 4} fontSize={10} fill={pal.tick} textAnchor="end">
+              <text
+                x={(PAD_L + pw - padR) / 2}
+                y={ph - 4}
+                fontSize={10}
+                fill={pal.tick}
+                textAnchor="middle"
+              >
                 {xAxisLabel}
               </text>
             )}
             {yAxisLabel && (
               <text
                 x={12}
-                y={padT + 4}
+                y={(padT + ph - PAD_B) / 2}
                 fontSize={10}
                 fill={pal.tick}
-                textAnchor="start"
-                transform={`rotate(-90 12 ${padT + 4})`}
+                textAnchor="middle"
+                transform={`rotate(-90 12 ${(padT + ph - PAD_B) / 2})`}
               >
                 {yAxisLabel}
               </text>

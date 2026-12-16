@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBaseScope, evaluateLine } from './mathEngine';
+import { createBaseScope, evaluateLine, math, unitToNumber } from './mathEngine';
 
 function calc(src: string): unknown {
   const r = evaluateLine(src, createBaseScope());
@@ -43,5 +43,13 @@ describe('units: сохранение и явное снятие', () => {
   it('функция без поддержки units даёт понятную ошибку, а не теряет единицу', () => {
     const r = evaluateLine('fract(2.5 m) =', createBaseScope());
     expect(r.error).toContain('magnitude');
+  });
+
+  it('unitToNumber переводит в SI (для графиков)', () => {
+    expect(unitToNumber(math.unit('10 cm'))).toBeCloseTo(0.1, 12);
+    expect(unitToNumber(math.unit('1 m'))).toBe(1);
+    expect(unitToNumber(math.unit('20 degC'))).toBeCloseTo(293.15, 9);
+    expect(unitToNumber(5)).toBe(5);
+    expect(unitToNumber('нет')).toBeNull();
   });
 });

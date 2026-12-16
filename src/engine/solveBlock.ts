@@ -133,6 +133,25 @@ export interface SolveOutcome {
   noTable?: boolean;
 }
 
+interface UnitLike {
+  isUnit?: boolean;
+  formatUnits?: () => string;
+  toSI?: () => { formatUnits: () => string; toNumber: (u: string) => number };
+}
+
+/** Число в базовых единицах SI (решатели работают в SI, потом возвращаем unit). */
+function toSiNumber(v: unknown): number {
+  if (v !== null && typeof v === 'object' && (v as UnitLike).isUnit) {
+    try {
+      const si = (v as UnitLike).toSI?.();
+      if (si) return si.toNumber(si.formatUnits());
+    } catch {
+      /* ниже обычный Number */
+    }
+  }
+  return Number(v);
+}
+
 /**
  * Зависимости solve-блока: имена из ограничений и цели минус переменные решения.
  * Чистая функция: используется и при расчёте, и при анализе порядка блоков.
@@ -163,10 +182,21 @@ export function runSolveBlock(pb: ParsedSolveBlock, scope: Scope): SolveOutcome 
     return runOdesolve(pb, scope, deps);
   }
 
-  const guess = vars.map((v) => {
+  const varUnits = vars.map((v) => {
     const val = scope[v];
-    const n = Number(val);
-    return typeof val === 'number' && isFinite(n) ? n : 1;
+    if (val !== null && typeof val === 'object' && (val as UnitLike).isUnit) {
+      try {
+        const si = (val as UnitLike).toSI?.();
+        return { label: (val as UnitLike).formatUnits?.() ?? '', si: si?.formatUnits() ?? '' };
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
+  const guess = vars.map((v) => {
+    const n = toSiNumber(scope[v]);
+    return Number.isFinite(n) ? n : 1;
   });
 
   const constrs = pb.constraints.map(constraintOf).filter((c): c is NonNullable<typeof c> => !!c);
@@ -191,7 +221,7 @@ export function runSolveBlock(pb: ParsedSolveBlock, scope: Scope): SolveOutcome 
   const evalNum = (expr: string): number => {
     const r = evaluateLine(expr, local);
     if (r.error) throw new Error(r.error);
-    const n = Number(r.value);
+    const n = toSiNumber(r.value);
     if (!isFinite(n)) throw new Error('Solve: выражение не дало число');
     return n;
   };
@@ -267,16 +297,25 @@ export function runSolveBlock(pb: ParsedSolveBlock, scope: Scope): SolveOutcome 
   }
 
   const values: Record<string, unknown> = {};
-  vars.forEach((v, i) => {
-    local[v] = solution[i];
-    scope[v] = solution[i];
-    values[v] = solution[i];
+  const solved = vars.map((_v, i) => {
+    const info = varUnits[i];
+    if (!info) return solution[i];
+    try {
+      const inSi = math.unit(solution[i] as number, info.si as never);
+      return info.label ? inSi.to(info.label as never) : inSi;
+    } catch {
+      return solution[i];
+    }
   });
-  const result = solution.length === 1 ? solution[0] : solution;
+  vars.forEach((v, i) => {
+    scope[v] = solved[i];
+    values[v] = solved[i];
+  });
+  const result = solved.length === 1 ? solved[0] : solved;
   return {
     values,
     result,
-    resultStr: vars.map((v, i) => `${v} = ${formatResult(solution[i])}`).join(', '),
+    resultStr: vars.map((v, i) => `${v} = ${formatResult(solved[i])}`).join(', '),
     error: null,
     dependencies: deps,
   };
@@ -327,7 +366,7 @@ function runOdesolve(pb: ParsedSolveBlock, scope: Scope, deps: string[]): SolveO
   const num = (expr: string): number => {
     const r = evaluateLine(expr, local);
     if (r.error) throw new Error(r.error);
-    const n = Number(r.value);
+    const n = toSiNumber(r.value);
     if (!isFinite(n)) throw new Error(`Odesolve: не число: ${expr}`);
     return n;
   };
@@ -352,7 +391,7 @@ function runOdesolve(pb: ParsedSolveBlock, scope: Scope, deps: string[]): SolveO
         }
         const r = evaluateLine(expr, local);
         if (r.error) throw new Error(r.error);
-        const n = Number(r.value);
+        const n = toSiNumber(r.value);
         if (!isFinite(n)) throw new Error('Odesolve: производная не дала число');
         return n;
       });
