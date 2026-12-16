@@ -89,6 +89,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   'origin-1': IGrid,
   animation: ISim,
   projector: ISun,
+  subst: IFormula,
   'code-export': IProgram,
   'formula-solver': IFormula,
   'input-form': ITable,
@@ -182,6 +183,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'projector':
       st.setProjectorMode(!st.projectorMode);
+      break;
+    case 'subst':
+      st.setShowSubst(!st.showSubst);
       break;
     case 'code-export':
       st.setCodeExportOpen(true);

@@ -187,6 +187,8 @@ export default function MenuBar({
   const setAnimOpen = useCanvasStore((s) => s.setAnimOpen);
   const projectorMode = useCanvasStore((s) => s.projectorMode);
   const setProjectorMode = useCanvasStore((s) => s.setProjectorMode);
+  const showSubst = useCanvasStore((s) => s.showSubst);
+  const setShowSubst = useCanvasStore((s) => s.setShowSubst);
   const toolbarHidden = useCanvasStore((s) => s.toolbarHidden);
   const toggleToolbarItem = useCanvasStore((s) => s.toggleToolbarItem);
   const setReferenceOpen = useCanvasStore((s) => s.setReferenceOpen);
@@ -776,6 +778,13 @@ export default function MenuBar({
           label: t('menu.projector'),
           checked: projectorMode,
           action: run(() => setProjectorMode(!projectorMode)),
+        },
+        {
+          id: 'subst',
+          icon: <IFx />,
+          label: t('menu.subst'),
+          checked: showSubst,
+          action: run(() => setShowSubst(!showSubst)),
         },
         {
           id: 'toolbar-sub',

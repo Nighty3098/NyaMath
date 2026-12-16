@@ -33,6 +33,7 @@ export type CmdId =
   | 'origin-1'
   | 'animation'
   | 'projector'
+  | 'subst'
   | 'code-export'
   | 'formula-solver'
   | 'input-form'
@@ -191,6 +192,12 @@ export const COMMANDS: CmdSpec[] = [
     ru: 'Режим проектора',
     en: 'Projector mode',
     keywords: ['projector', 'presentation', 'проектор', 'презентация', 'крупно'],
+  },
+  {
+    id: 'subst',
+    ru: 'Показывать подстановку',
+    en: 'Show substitution',
+    keywords: ['substitution', 'подстановка', 'промежуточные', 'значения'],
   },
   {
     id: 'code-export',

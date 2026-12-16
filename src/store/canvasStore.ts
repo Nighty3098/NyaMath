@@ -43,6 +43,7 @@ import {
   loadInspector,
   loadOrigin,
   loadProjector,
+  loadShowSubst,
   loadToolbarHidden,
   loadUnitSys,
   saveAngleMode,
@@ -57,6 +58,7 @@ import {
   saveInspector,
   saveOrigin,
   saveProjector,
+  saveShowSubst,
   saveToolbarHidden,
   saveUnitSys,
 } from './persist';
@@ -93,6 +95,9 @@ export interface CanvasState {
   /** Режим проектора: крупный холст, минимум панелей. */
   projectorMode: boolean;
   setProjectorMode: (v: boolean) => void;
+  /** Показывать промежуточную подстановку (expr = subst = result). */
+  showSubst: boolean;
+  setShowSubst: (v: boolean) => void;
   /** Скрытые кнопки верхнего тулбара (настройка под себя). */
   toolbarHidden: string[];
   toggleToolbarItem: (id: string) => void;
@@ -942,6 +947,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   inspectorOpen: loadInspector(),
   origin: loadOrigin(),
   projectorMode: loadProjector(),
+  showSubst: loadShowSubst(),
   toolbarHidden: loadToolbarHidden(),
   frame: 0,
   frameMax: 20,
@@ -1781,6 +1787,11 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   setProjectorMode: (v) => {
     saveProjector(v);
     set({ projectorMode: v });
+  },
+
+  setShowSubst: (v) => {
+    saveShowSubst(v);
+    set({ showSubst: v });
   },
 
   toggleToolbarItem: (id) =>

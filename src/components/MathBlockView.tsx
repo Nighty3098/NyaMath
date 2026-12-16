@@ -15,6 +15,7 @@ import { lookupFuncDoc, wordAt } from '../lib/funcDoc';
 import AssistantPopup from './AssistantPopup';
 import RichText from './RichText';
 import { classifyPaste } from '../lib/smartPaste';
+import { resultTex } from '../lib/resultDisplay';
 import {
   ASSIST_ALL_LIMIT,
   ASSIST_LIMIT,
@@ -87,6 +88,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   const setEditingId = useCanvasStore((s) => s.setEditingId);
   const kbInsert = useCanvasStore((s) => s.kbInsert);
   const lang = useCanvasStore((s) => s.lang);
+  const showSubst = useCanvasStore((s) => s.showSubst);
   const [editing, setEditing] = useState(block.rawInput === '' && block.kind === 'math');
   const [draft, setDraft] = useState(block.rawInput);
   const [curPos, setCurPos] = useState(0);
@@ -252,25 +254,9 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
     setCommentDraft(null);
   };
 
-  // Инлайн-результат Calcpad-стиля: `expr = subst = result` одной строкой KaTeX
-  const tex = useMemo(() => {
-    if (!block.displayLatex) return '';
-    const lhs = block.displayLatex.replace(/=\s*$/, '').trim();
-    // Матрицы/векторы показываем отдельной таблицей, в формуле оставляем только `=`.
-    if (block.resultTable) return block.isOutput && !block.error ? `${lhs} =` : block.displayLatex;
-    if (block.error || !block.isOutput || !block.resultLatex) return block.displayLatex;
-    const subst = block.kind === 'math' ? (block.substLatex ?? '').trim() : '';
-    if (subst) return `${lhs} = ${subst} = ${block.resultLatex}`;
-    return `${lhs} = ${block.resultLatex}`;
-  }, [
-    block.displayLatex,
-    block.error,
-    block.isOutput,
-    block.resultLatex,
-    block.resultTable,
-    block.kind,
-    block.substLatex,
-  ]);
+  // Инлайн-результат Calcpad-стиля: `expr = subst = result` или сразу
+  // `expr = result`, если подстановка выключена в меню «Вид».
+  const tex = resultTex(block, showSubst);
 
   const html = useMemo(() => {
     if (!tex) return '';

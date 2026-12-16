@@ -34,6 +34,7 @@ const PAGE_MODE_KEY = 'nyamath-page-mode';
 const INSPECTOR_KEY = 'nyamath-inspector';
 const ORIGIN_KEY = 'nyamath-origin';
 const PROJECTOR_KEY = 'nyamath-projector';
+const SHOW_SUBST_KEY = 'nyamath-show-subst';
 const TOOLBAR_KEY = 'nyamath-toolbar-hidden';
 
 /** Кнопки тулбара, которые можно скрыть (id стабильны между версиями). */
@@ -166,6 +167,23 @@ export function loadProjector(): boolean {
 export function saveProjector(v: boolean): void {
   try {
     localStorage.setItem(PROJECTOR_KEY, v ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Показ подстановки значений: по умолчанию включён (историческое поведение). */
+export function loadShowSubst(): boolean {
+  try {
+    return localStorage.getItem(SHOW_SUBST_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function saveShowSubst(v: boolean): void {
+  try {
+    localStorage.setItem(SHOW_SUBST_KEY, v ? '1' : '0');
   } catch {
     /* ignore */
   }
