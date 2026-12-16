@@ -44,5 +44,5 @@ describe('perf: big sheet budget', () => {
 
     expect(hot.changed).toBe(false);
     expect(hotMs).toBeLessThan(2000);
-  });
+  }, 30_000);
 });

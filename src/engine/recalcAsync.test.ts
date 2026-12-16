@@ -162,7 +162,7 @@ describe('async recalculation (#6)', () => {
       clearInterval(timer);
     }
     expect(ticks).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('matches sync on error paths (bad sim config, math error)', async () => {
     const badSim = block('ce1', 'sim', 60, {

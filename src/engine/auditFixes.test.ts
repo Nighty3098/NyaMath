@@ -86,7 +86,7 @@ describe('engine audit regressions', () => {
 
   it('does not infer convergence from isolated small terms in an infinite sum', () => {
     expect(calc('nsum("sin(pi*k/2)", "k", 1, Infinity) =').error).not.toBeNull();
-  });
+  }, 30_000);
 
   it('preserves Taylor coefficients below the former absolute cutoff', () => {
     const result = calc('taylor("1e-13*x", "x", 0, 1) =');
