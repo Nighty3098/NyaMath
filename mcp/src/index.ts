@@ -273,14 +273,21 @@ server.tool(
 server.tool(
   'nya_get_block',
   'Полные данные блока: результат, LaTeX, зависимости, мета превью-графика',
-  { id: z.string().describe('ID блока') },
-  async ({ id }): Promise<CallToolResult> => {
+  {
+    id: z.string().describe('ID блока'),
+    substitution: z
+      .boolean()
+      .optional()
+      .describe('Включать подстановку значений substStr/substLatex (по умолчанию да)'),
+  },
+  async ({ id, substitution }): Promise<CallToolResult> => {
     const b = find(id);
     if (!b) return fail(`Блок ${id} не найден`);
-    const { resultValue: _rv, ...rest } = b;
+    const { resultValue: _rv, substStr, substLatex, ...rest } = b;
     void _rv;
     return ok({
       ...rest,
+      ...(substitution === false ? {} : { substStr, substLatex }),
       resultValue: formatResult(b.resultValue),
       plotPreview: b.plotPreview
         ? {
@@ -296,6 +303,23 @@ server.tool(
     });
   },
 );
+
+const PlotStyleShape = {
+  plotTitle: z.string().optional().describe('Для plot: заголовок'),
+  plotXLabel: z.string().optional().describe('Для plot: подпись оси X'),
+  plotYLabel: z.string().optional().describe('Для plot: подпись оси Y'),
+  plotXUnit: z.string().optional().describe('Для plot: единица оси X (подпись и масштаб тиков)'),
+  plotYUnit: z.string().optional().describe('Для plot: единица оси Y'),
+  plotGrid: z.boolean().optional().describe('Для plot: сетка'),
+  plotLegend: z.boolean().optional().describe('Для plot: легенда'),
+  plotPaper: z.boolean().optional().describe('Для plot: стиль «для статьи»'),
+  plotMaxPoints: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe('Для plot: максимум точек на серию (0 — без ограничения, нет — авто 2000)'),
+};
 
 const AddBlockShape = {
   kind: z.enum(['math', 'text', 'plot', 'plot3d', 'program', 'slider']).default('math'),
@@ -337,6 +361,7 @@ const AddBlockShape = {
   sliderMax: z.number().optional().describe('Для slider: максимум'),
   sliderStep: z.number().optional().describe('Для slider: шаг'),
   sliderVal: z.number().optional().describe('Для slider: текущее значение'),
+  ...PlotStyleShape,
 };
 
 server.tool(
@@ -377,6 +402,15 @@ server.tool(
       sliderMax: args.kind === 'slider' ? (args.sliderMax ?? 10) : undefined,
       sliderStep: args.kind === 'slider' ? (args.sliderStep ?? 0.5) : undefined,
       sliderVal: args.kind === 'slider' ? (args.sliderVal ?? 5) : undefined,
+      plotTitle: args.plotTitle,
+      plotXLabel: args.plotXLabel,
+      plotYLabel: args.plotYLabel,
+      plotXUnit: args.plotXUnit,
+      plotYUnit: args.plotYUnit,
+      plotGrid: args.plotGrid,
+      plotLegend: args.plotLegend,
+      plotPaper: args.plotPaper,
+      plotMaxPoints: args.plotMaxPoints,
     };
     blocks.push(b);
     refresh();
@@ -405,6 +439,7 @@ server.tool(
     sliderMax: z.number().optional(),
     sliderStep: z.number().optional(),
     sliderVal: z.number().optional(),
+    ...PlotStyleShape,
   },
   async ({
     id,
@@ -424,6 +459,15 @@ server.tool(
     sliderMax,
     sliderStep,
     sliderVal,
+    plotTitle,
+    plotXLabel,
+    plotYLabel,
+    plotXUnit,
+    plotYUnit,
+    plotGrid,
+    plotLegend,
+    plotPaper,
+    plotMaxPoints,
   }): Promise<CallToolResult> => {
     const b = find(id);
     if (!b) return fail(`Блок ${id} не найден`);
@@ -443,6 +487,15 @@ server.tool(
     if (sliderMax !== undefined) b.sliderMax = sliderMax;
     if (sliderStep !== undefined) b.sliderStep = sliderStep;
     if (sliderVal !== undefined) b.sliderVal = sliderVal;
+    if (plotTitle !== undefined) b.plotTitle = plotTitle;
+    if (plotXLabel !== undefined) b.plotXLabel = plotXLabel;
+    if (plotYLabel !== undefined) b.plotYLabel = plotYLabel;
+    if (plotXUnit !== undefined) b.plotXUnit = plotXUnit;
+    if (plotYUnit !== undefined) b.plotYUnit = plotYUnit;
+    if (plotGrid !== undefined) b.plotGrid = plotGrid;
+    if (plotLegend !== undefined) b.plotLegend = plotLegend;
+    if (plotPaper !== undefined) b.plotPaper = plotPaper;
+    if (plotMaxPoints !== undefined) b.plotMaxPoints = plotMaxPoints;
     refresh();
     return ok(summarize(find(id) as MathBlockData));
   },
