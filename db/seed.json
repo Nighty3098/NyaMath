@@ -10859,8 +10859,138 @@
    "plot2d": null,
    "plot3d": null,
    "sim": null
-  }
- ],
+  },
+    {
+      "id": "met-1-32-cap-error",
+      "section": "metrology",
+      "ord": 68,
+      "label_ru": "1.32 Погрешность ёмкости (класс 2,5)",
+      "label_en": "1.32 Capacitance error (class 2.5)",
+      "hint_ru": "ΔC = γ/100·C_к; δC = ΔC/C·100 — класс нормирован по пределу шкалы",
+      "hint_en": "ΔC = γ/100·C_k; δC = ΔC/C·100 — class normalized to full scale",
+      "code": "C := 163.512e-12 F\nC_k := 199.999e-12 F\ngamma := 2.5\nDelta_C := gamma/100*C_k\ndelta_C := Delta_C/C*100\nDelta_C =\ndelta_C =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-1-33-period-error",
+      "section": "metrology",
+      "ord": 69,
+      "label_ru": "1.33 Погрешность периода по частоте (класс 2,0/0,1)",
+      "label_en": "1.33 Period error from frequency (class 2.0/0.1)",
+      "hint_ru": "δf = c + d(f_к/f − 1); T = 1/f; δT = δf; ΔT = T·δT/100",
+      "hint_en": "δf = c + d(f_k/f − 1); T = 1/f; δT = δf; ΔT = T·δT/100",
+      "code": "f := 34473 Hz\nf_k := 10e6 Hz\nc := 2.0\nd := 0.1\ndelta_f := c + d*(f_k/f - 1)\nT := 1/f\ndelta_T := delta_f\nDelta_T := T*delta_T/100\nT_us := T/(1e-6 s)\nDelta_T_us := Delta_T/(1e-6 s)\ndelta_f =\nT_us =\nDelta_T_us =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-2-32-verification",
+      "section": "metrology",
+      "ord": 70,
+      "label_ru": "2.32 Поверка вольтметра: систематика и доверительные границы",
+      "label_en": "2.32 Voltmeter verification: bias and confidence bounds",
+      "hint_ru": "Δс = U_п − U_обр; Δдов = t·S; интервал Δс ± Δдов; Δпред = γ·U_к/100",
+      "hint_en": "Δc = U_p − U_ref; Δconf = t·S; interval Δc ± Δconf; Δlim = γ·U_k/100",
+      "code": "U_p := [1, 3, 5, 7, 9]\nU_ref := [1.1, 2.8, 5.2, 6.9, 9]\nS := [0.16, 0.32, 0.29, 0.15, 0.20]\nt := 2.015\nU_k := 10 V\ngamma := 2.5\nDelta_c := U_p - U_ref\nDelta_dov := t*S\nDelta_pred := gamma/100*U_k\nDelta_c =\nDelta_dov =\nDelta_pred =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-2-33-rms-mean",
+      "section": "metrology",
+      "ord": 71,
+      "label_ru": "2.33 СКО наблюдения и результата измерения",
+      "label_en": "2.33 Std. deviation of an observation and of the mean",
+      "hint_ru": "Δ = U·δU/100; S(Ū) = Δ/t; S = S(Ū)·√n",
+      "hint_en": "Δ = U·δU/100; S(Ū) = Δ/t; S = S(Ū)·√n",
+      "code": "U := 48.27 V\ndelta_U := 0.36\nn := 15\nt := 2.976\nDelta := U*delta_U/100\nS_mean := Delta/t\nS := S_mean*sqrt(n)\nDelta =\nS_mean =\nS =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-3-32-crest-factor",
+      "section": "metrology",
+      "ord": 72,
+      "label_ru": "3.32 Коэффициент амплитуды по трём вольтметрам",
+      "label_en": "3.32 Crest factor from three voltmeters",
+      "hint_ru": "U_м = U_пик/0,7071; k_а = U_м/U; k_ф = U/U_ср.в",
+      "hint_en": "U_pk = U_peak/0.7071; k_a = U_pk/U; k_f = U/U_avg",
+      "code": "U_peak_rdg := 30 V\nU_avg_rdg := 15 V\nU_rms_rdg := 20 V\nk_grad_peak := 1/sqrt(2)\nk_grad_avg := pi/(2*sqrt(2))\nU_m := U_peak_rdg/k_grad_peak\nU := U_rms_rdg\nU_avg := U_avg_rdg/k_grad_avg\nk_a := U_m/U\nk_f := U/U_avg\nU_m =\nk_a =\nk_f =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-3-33-rms-params",
+      "section": "metrology",
+      "ord": 73,
+      "label_ru": "3.33 Параметры сигнала по квадратичному вольтметру",
+      "label_en": "3.33 Signal parameters from an RMS voltmeter",
+      "hint_ru": "U = U_пок; U_м = k_а·U; U_ср.в = U/k_ф",
+      "hint_en": "U = U_rdg; U_pk = k_a·U; U_avg = U/k_f",
+      "code": "U := 2 V\nk_a := 3\nk_f := 2\nU_m := k_a*U\nU_avg := U/k_f\nU_m =\nU_avg =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-4-32-scope-period",
+      "section": "metrology",
+      "ord": 74,
+      "label_ru": "4.32 Период по осциллограмме",
+      "label_en": "4.32 Period from an oscillogram",
+      "hint_ru": "T = l·k_р; ΔT = δk_р/100·T",
+      "hint_en": "T = l·k_sweep; ΔT = δk/100·T",
+      "code": "l := 2\nk_sweep := 5e-3 s\ndelta_k := 5\nT := l*k_sweep\nDelta_T := delta_k/100*T\nT =\nDelta_T =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-4-33-lissajous",
+      "section": "metrology",
+      "ord": 75,
+      "label_ru": "4.33 Время прохода S-фигуры Лиссажу",
+      "label_en": "4.33 Sweep time of an S-shaped Lissajous figure",
+      "hint_ru": "f_X = 3·f_Y; T_повт = 1/f_Y; Δt = T_повт/2",
+      "hint_en": "f_X = 3·f_Y; T_rep = 1/f_Y; Δt = T_rep/2",
+      "code": "f_Y := 1200 Hz\nf_X := 3*f_Y\nT_Y := 1/f_Y\nDelta_t := T_Y/2\nT_Y_us := T_Y/(1e-6 s)\nDelta_t_us := Delta_t/(1e-6 s)\nf_X =\nT_Y_us =\nDelta_t_us =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-5-32-lissajous-gen",
+      "section": "metrology",
+      "ord": 76,
+      "label_ru": "5.32 Период по фигуре Лиссажу и генератору",
+      "label_en": "5.32 Period from a Lissajous figure and a generator",
+      "hint_ru": "f_Y = 2·f_X; Δf_Y = 2·Δf_X; T = 1/f_Y; δT = δf_X",
+      "hint_en": "f_Y = 2·f_X; Δf_Y = 2·Δf_X; T = 1/f_Y; δT = δf_X",
+      "code": "f_X := 600 Hz\nDelta_f_X := 10 Hz\nf_Y := 2*f_X\nDelta_f_Y := 2*Delta_f_X\nT := 1/f_Y\ndelta_f := Delta_f_X/f_X*100\ndelta_T := delta_f\nDelta_T := T*delta_T/100\nT_us := T/(1e-6 s)\nDelta_T_us := Delta_T/(1e-6 s)\nf_Y =\nT_us =\nDelta_T_us =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    },
+    {
+      "id": "met-5-33-periodometer",
+      "section": "metrology",
+      "ord": 77,
+      "label_ru": "5.33 Погрешность дискретности периодомера",
+      "label_en": "5.33 Period meter quantization error",
+      "hint_ru": "T_0 = последний разряд; f_0 = 1/T_0; N = T_x/T_0; δд = 100/N",
+      "hint_en": "T_0 = last digit; f_0 = 1/T_0; N = T_x/T_0; δq = 100/N",
+      "code": "T_x := 56.8720e-3 s\nT_0 := 0.0001e-3 s\nf_0 := 1/T_0\nN := T_x/T_0\ndelta_d := 100/N\nDelta_T := T_0\nf_0 =\nN =\ndelta_d =\nDelta_T =",
+      "plot2d": null,
+      "plot3d": null,
+      "sim": null
+    }
+  ],
  "formula_sources": [
   {
    "formula_id": "vel-uniform",
@@ -15415,8 +15545,110 @@
    "ord": 0,
    "title": "Частотомер — Википедия",
    "url": "https://ru.wikipedia.org/wiki/Частотомер"
-  }
- ],
+  },
+    {
+      "formula_id": "met-1-32-cap-error",
+      "ord": 0,
+      "title": "Электрическая ёмкость",
+      "url": "https://ru.wikipedia.org/wiki/Электрическая_ёмкость"
+    },
+    {
+      "formula_id": "met-1-32-cap-error",
+      "ord": 1,
+      "title": "Класс точности",
+      "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 0,
+      "title": "Частотомер",
+      "url": "https://ru.wikipedia.org/wiki/Частотомер"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 1,
+      "title": "Класс точности",
+      "url": "https://ru.wikipedia.org/wiki/Класс_точности"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 0,
+      "title": "Поверка средства измерений",
+      "url": "https://ru.wikipedia.org/wiki/Поверка_средства_измерений"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 1,
+      "title": "Распределение Стьюдента",
+      "url": "https://ru.wikipedia.org/wiki/Распределение_Стьюдента"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 0,
+      "title": "Среднеквадратическое отклонение",
+      "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_отклонение"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 1,
+      "title": "Распределение Стьюдента",
+      "url": "https://ru.wikipedia.org/wiki/Распределение_Стьюдента"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 0,
+      "title": "Среднеквадратическое значение",
+      "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_значение"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 1,
+      "title": "Вольтметр",
+      "url": "https://ru.wikipedia.org/wiki/Вольтметр"
+    },
+    {
+      "formula_id": "met-3-33-rms-params",
+      "ord": 0,
+      "title": "Среднеквадратическое значение",
+      "url": "https://ru.wikipedia.org/wiki/Среднеквадратическое_значение"
+    },
+    {
+      "formula_id": "met-3-33-rms-params",
+      "ord": 1,
+      "title": "Вольтметр",
+      "url": "https://ru.wikipedia.org/wiki/Вольтметр"
+    },
+    {
+      "formula_id": "met-4-32-scope-period",
+      "ord": 0,
+      "title": "Осциллограф",
+      "url": "https://ru.wikipedia.org/wiki/Осциллограф"
+    },
+    {
+      "formula_id": "met-4-33-lissajous",
+      "ord": 0,
+      "title": "Фигуры Лиссажу",
+      "url": "https://ru.wikipedia.org/wiki/Фигуры_Лиссажу"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 0,
+      "title": "Фигуры Лиссажу",
+      "url": "https://ru.wikipedia.org/wiki/Фигуры_Лиссажу"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 1,
+      "title": "Частотомер",
+      "url": "https://ru.wikipedia.org/wiki/Частотомер"
+    },
+    {
+      "formula_id": "met-5-33-periodometer",
+      "ord": 0,
+      "title": "Частотомер",
+      "url": "https://ru.wikipedia.org/wiki/Частотомер"
+    }
+  ],
  "formula_vars": [
   {
    "formula_id": "vel-uniform",
@@ -31013,8 +31245,519 @@
    "name": "delta",
    "label_ru": "относительная погрешность, %",
    "label_en": "relative error, %"
-  }
- ],
+  },
+    {
+      "formula_id": "met-1-32-cap-error",
+      "ord": 0,
+      "name": "C",
+      "label_ru": "измеренная ёмкость",
+      "label_en": "measured capacitance"
+    },
+    {
+      "formula_id": "met-1-32-cap-error",
+      "ord": 1,
+      "name": "C_k",
+      "label_ru": "верхний предел шкалы",
+      "label_en": "full-scale value"
+    },
+    {
+      "formula_id": "met-1-32-cap-error",
+      "ord": 2,
+      "name": "gamma",
+      "label_ru": "класс точности, %",
+      "label_en": "accuracy class, %"
+    },
+    {
+      "formula_id": "met-1-32-cap-error",
+      "ord": 3,
+      "name": "Delta_C",
+      "label_ru": "предел абсолютной погрешности",
+      "label_en": "absolute error limit"
+    },
+    {
+      "formula_id": "met-1-32-cap-error",
+      "ord": 4,
+      "name": "delta_C",
+      "label_ru": "относительная погрешность, %",
+      "label_en": "relative error, %"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 0,
+      "name": "f",
+      "label_ru": "измеренная частота",
+      "label_en": "measured frequency"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 1,
+      "name": "f_k",
+      "label_ru": "верхний предел частотомера",
+      "label_en": "frequency meter full scale"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 2,
+      "name": "c",
+      "label_ru": "класс: постоянная часть",
+      "label_en": "class: constant term"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 3,
+      "name": "d",
+      "label_ru": "класс: множитель при |X_к/X|",
+      "label_en": "class: |X_k/X| factor"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 4,
+      "name": "delta_f",
+      "label_ru": "относительная погрешность частоты, %",
+      "label_en": "relative frequency error, %"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 5,
+      "name": "T",
+      "label_ru": "период",
+      "label_en": "period"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 6,
+      "name": "delta_T",
+      "label_ru": "относительная погрешность периода, %",
+      "label_en": "relative period error, %"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 7,
+      "name": "Delta_T",
+      "label_ru": "абсолютная погрешность периода",
+      "label_en": "absolute period error"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 8,
+      "name": "T_us",
+      "label_ru": "период, мкс",
+      "label_en": "period, µs"
+    },
+    {
+      "formula_id": "met-1-33-period-error",
+      "ord": 9,
+      "name": "Delta_T_us",
+      "label_ru": "погрешность периода, мкс",
+      "label_en": "period error, µs"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 0,
+      "name": "U_p",
+      "label_ru": "показания поверяемого прибора",
+      "label_en": "device readings"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 1,
+      "name": "U_ref",
+      "label_ru": "средние показания образцового",
+      "label_en": "reference readings"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 2,
+      "name": "S",
+      "label_ru": "оценки СКО случайной составляющей",
+      "label_en": "random component std. estimates"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 3,
+      "name": "t",
+      "label_ru": "коэффициент Стьюдента",
+      "label_en": "Student factor"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 4,
+      "name": "U_k",
+      "label_ru": "верхний предел шкалы",
+      "label_en": "full-scale value"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 5,
+      "name": "gamma",
+      "label_ru": "класс точности, %",
+      "label_en": "accuracy class, %"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 6,
+      "name": "Delta_c",
+      "label_ru": "систематическая составляющая",
+      "label_en": "systematic component"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 7,
+      "name": "Delta_dov",
+      "label_ru": "доверительная граница случайной",
+      "label_en": "random confidence bound"
+    },
+    {
+      "formula_id": "met-2-32-verification",
+      "ord": 8,
+      "name": "Delta_pred",
+      "label_ru": "допускаемая погрешность",
+      "label_en": "permissible error"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 0,
+      "name": "U",
+      "label_ru": "результат измерения",
+      "label_en": "measurement result"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 1,
+      "name": "delta_U",
+      "label_ru": "относительная граница, %",
+      "label_en": "relative bound, %"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 2,
+      "name": "n",
+      "label_ru": "число наблюдений",
+      "label_en": "observations"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 3,
+      "name": "t",
+      "label_ru": "коэффициент Стьюдента",
+      "label_en": "Student factor"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 4,
+      "name": "Delta",
+      "label_ru": "абсолютная граница",
+      "label_en": "absolute bound"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 5,
+      "name": "S_mean",
+      "label_ru": "СКО среднего S(Ū)",
+      "label_en": "std. deviation of the mean"
+    },
+    {
+      "formula_id": "met-2-33-rms-mean",
+      "ord": 6,
+      "name": "S",
+      "label_ru": "СКО единичного наблюдения",
+      "label_en": "std. deviation of one observation"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 0,
+      "name": "U_peak_rdg",
+      "label_ru": "показание пикового",
+      "label_en": "peak voltmeter reading"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 1,
+      "name": "U_avg_rdg",
+      "label_ru": "показание средневыпрямленного",
+      "label_en": "average voltmeter reading"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 2,
+      "name": "U_rms_rdg",
+      "label_ru": "показание среднеквадратического",
+      "label_en": "RMS voltmeter reading"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 3,
+      "name": "k_grad_peak",
+      "label_ru": "коэффициент градуировки пикового",
+      "label_en": "peak meter calibration factor"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 4,
+      "name": "k_grad_avg",
+      "label_ru": "коэффициент градуировки ср.-выпрямл.",
+      "label_en": "average meter calibration factor"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 5,
+      "name": "U_m",
+      "label_ru": "пиковое значение",
+      "label_en": "peak value"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 6,
+      "name": "U",
+      "label_ru": "среднеквадратическое значение",
+      "label_en": "RMS value"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 7,
+      "name": "U_avg",
+      "label_ru": "средневыпрямленное значение",
+      "label_en": "average rectified value"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 8,
+      "name": "k_a",
+      "label_ru": "коэффициент амплитуды",
+      "label_en": "crest factor"
+    },
+    {
+      "formula_id": "met-3-32-crest-factor",
+      "ord": 9,
+      "name": "k_f",
+      "label_ru": "коэффициент формы",
+      "label_en": "form factor"
+    },
+    {
+      "formula_id": "met-3-33-rms-params",
+      "ord": 0,
+      "name": "U",
+      "label_ru": "среднеквадратическое значение",
+      "label_en": "RMS value"
+    },
+    {
+      "formula_id": "met-3-33-rms-params",
+      "ord": 1,
+      "name": "k_a",
+      "label_ru": "коэффициент амплитуды",
+      "label_en": "crest factor"
+    },
+    {
+      "formula_id": "met-3-33-rms-params",
+      "ord": 2,
+      "name": "k_f",
+      "label_ru": "коэффициент формы",
+      "label_en": "form factor"
+    },
+    {
+      "formula_id": "met-3-33-rms-params",
+      "ord": 3,
+      "name": "U_m",
+      "label_ru": "пиковое значение",
+      "label_en": "peak value"
+    },
+    {
+      "formula_id": "met-3-33-rms-params",
+      "ord": 4,
+      "name": "U_avg",
+      "label_ru": "средневыпрямленное значение",
+      "label_en": "average rectified value"
+    },
+    {
+      "formula_id": "met-4-32-scope-period",
+      "ord": 0,
+      "name": "l",
+      "label_ru": "длина периода в делениях",
+      "label_en": "period length in divisions"
+    },
+    {
+      "formula_id": "met-4-32-scope-period",
+      "ord": 1,
+      "name": "k_sweep",
+      "label_ru": "коэффициент развёртки",
+      "label_en": "sweep coefficient"
+    },
+    {
+      "formula_id": "met-4-32-scope-period",
+      "ord": 2,
+      "name": "delta_k",
+      "label_ru": "погрешность коэффициента, %",
+      "label_en": "coefficient error, %"
+    },
+    {
+      "formula_id": "met-4-32-scope-period",
+      "ord": 3,
+      "name": "T",
+      "label_ru": "период",
+      "label_en": "period"
+    },
+    {
+      "formula_id": "met-4-32-scope-period",
+      "ord": 4,
+      "name": "Delta_T",
+      "label_ru": "абсолютная погрешность периода",
+      "label_en": "absolute period error"
+    },
+    {
+      "formula_id": "met-4-33-lissajous",
+      "ord": 0,
+      "name": "f_Y",
+      "label_ru": "частота канала Y",
+      "label_en": "Y channel frequency"
+    },
+    {
+      "formula_id": "met-4-33-lissajous",
+      "ord": 1,
+      "name": "f_X",
+      "label_ru": "частота канала X",
+      "label_en": "X channel frequency"
+    },
+    {
+      "formula_id": "met-4-33-lissajous",
+      "ord": 2,
+      "name": "T_Y",
+      "label_ru": "период Y",
+      "label_en": "Y period"
+    },
+    {
+      "formula_id": "met-4-33-lissajous",
+      "ord": 3,
+      "name": "Delta_t",
+      "label_ru": "время одного прохода",
+      "label_en": "single sweep time"
+    },
+    {
+      "formula_id": "met-4-33-lissajous",
+      "ord": 4,
+      "name": "T_Y_us",
+      "label_ru": "период Y, мкс",
+      "label_en": "Y period, µs"
+    },
+    {
+      "formula_id": "met-4-33-lissajous",
+      "ord": 5,
+      "name": "Delta_t_us",
+      "label_ru": "время прохода, мкс",
+      "label_en": "sweep time, µs"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 0,
+      "name": "f_X",
+      "label_ru": "частота образцового генератора",
+      "label_en": "reference generator frequency"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 1,
+      "name": "Delta_f_X",
+      "label_ru": "абсолютная погрешность генератора",
+      "label_en": "generator absolute error"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 2,
+      "name": "f_Y",
+      "label_ru": "частота исследуемого сигнала",
+      "label_en": "measured signal frequency"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 3,
+      "name": "Delta_f_Y",
+      "label_ru": "погрешность f_Y",
+      "label_en": "f_Y error"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 4,
+      "name": "T",
+      "label_ru": "период исследуемого сигнала",
+      "label_en": "measured period"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 5,
+      "name": "delta_f",
+      "label_ru": "относительная погрешность частоты, %",
+      "label_en": "relative frequency error, %"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 6,
+      "name": "delta_T",
+      "label_ru": "относительная погрешность периода, %",
+      "label_en": "relative period error, %"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 7,
+      "name": "Delta_T",
+      "label_ru": "абсолютная погрешность периода",
+      "label_en": "absolute period error"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 8,
+      "name": "T_us",
+      "label_ru": "период, мкс",
+      "label_en": "period, µs"
+    },
+    {
+      "formula_id": "met-5-32-lissajous-gen",
+      "ord": 9,
+      "name": "Delta_T_us",
+      "label_ru": "погрешность периода, мкс",
+      "label_en": "period error, µs"
+    },
+    {
+      "formula_id": "met-5-33-periodometer",
+      "ord": 0,
+      "name": "T_x",
+      "label_ru": "показание периодомера",
+      "label_en": "period meter reading"
+    },
+    {
+      "formula_id": "met-5-33-periodometer",
+      "ord": 1,
+      "name": "T_0",
+      "label_ru": "шаг дискретности",
+      "label_en": "quantization step"
+    },
+    {
+      "formula_id": "met-5-33-periodometer",
+      "ord": 2,
+      "name": "f_0",
+      "label_ru": "частота тактовых импульсов",
+      "label_en": "clock frequency"
+    },
+    {
+      "formula_id": "met-5-33-periodometer",
+      "ord": 3,
+      "name": "N",
+      "label_ru": "число импульсов",
+      "label_en": "impulse count"
+    },
+    {
+      "formula_id": "met-5-33-periodometer",
+      "ord": 4,
+      "name": "delta_d",
+      "label_ru": "погрешность дискретности, %",
+      "label_en": "quantization error, %"
+    },
+    {
+      "formula_id": "met-5-33-periodometer",
+      "ord": 5,
+      "name": "Delta_T",
+      "label_ru": "абсолютная погрешность дискретности",
+      "label_en": "absolute quantization error"
+    }
+  ],
  "const_sections": [
   {
    "id": "fundamental",
