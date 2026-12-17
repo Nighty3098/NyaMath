@@ -951,6 +951,7 @@ function ZoomBtn({
       type="button"
       aria-label={label}
       className="nya-tbtn nya-tbtn-big w-10 h-10 text-[17px]"
+      style={{ borderRadius: '50%' }}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
