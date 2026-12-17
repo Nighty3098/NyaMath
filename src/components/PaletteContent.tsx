@@ -373,7 +373,7 @@ export default function PaletteContent({
                       <span className="text-[var(--accent)] shrink-0" aria-hidden="true">
                         <KindIcon />
                       </span>
-                      <span className="text-[13px] leading-4 truncate">{s.label}</span>
+                      <span className="min-w-0 text-[13px] leading-4 break-words">{s.label}</span>
                       <span
                         className="ml-auto text-[var(--faint)] group-hover:text-[var(--accent)] group-hover:opacity-100 opacity-0 text-[15px] leading-4 shrink-0 transition-opacity"
                         aria-hidden="true"
@@ -381,12 +381,12 @@ export default function PaletteContent({
                         +
                       </span>
                     </div>
-                    <div className="math-input text-[11.5px] leading-4 text-[var(--chrome-soft)] truncate pl-6 mt-0.5">
+                    <div className="math-input text-[11.5px] leading-4 text-[var(--chrome-soft)] break-words pl-6 mt-0.5">
                       {s.code.split('\n')[0]}
                       {s.code.includes('\n') ? ' …' : ''}
                     </div>
                     {(s.doc ?? s.hint) && (
-                      <div className="math-input text-[10.5px] leading-4 text-[var(--faint)] truncate pl-6 mt-0.5">
+                      <div className="math-input text-[10.5px] leading-4 text-[var(--faint)] break-words pl-6 mt-0.5">
                         {s.doc ?? s.hint}
                       </div>
                     )}
@@ -398,7 +398,7 @@ export default function PaletteContent({
                         {s.vars.map((v) => (
                           <div
                             key={v.name}
-                            className="math-input text-[11px] leading-4 text-[var(--chrome-soft)] truncate"
+                            className="math-input text-[11px] leading-4 text-[var(--chrome-soft)] break-words"
                           >
                             <span className="text-[var(--accent)]">{v.name}</span>
                             {' — '}
@@ -453,7 +453,7 @@ export default function PaletteContent({
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="text-[10.5px] leading-4 text-[var(--accent)] underline truncate max-w-full"
+                            className="text-[10.5px] leading-4 text-[var(--accent)] underline break-words max-w-full"
                           >
                             {src.title}
                           </a>
