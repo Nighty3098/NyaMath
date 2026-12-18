@@ -5,17 +5,31 @@ import type { MathBlockData } from '../engine/dependencies';
 import { useCanvasStore } from '../store/canvasStore';
 import { t, type Lang } from '../i18n';
 import { useRegionDrag, useRegionResize } from './useRegionDrag';
-import { IGrip, ICheck, IComment, ICopy, IPause, IPlay, IPlot, IPlot3d, IWarn, IX } from './Icon';
+import {
+  IGrip,
+  ICheck,
+  IComment,
+  ICopy,
+  IGrid,
+  IPause,
+  IPlay,
+  IPlot,
+  IPlot3d,
+  IWarn,
+  IX,
+} from './Icon';
 import StaleChip from './StaleChip';
 import { copyTextToClipboard } from '../lib/exportFiles';
 import { applyColonShortcut } from '../lib/canvasLayout';
+import { matrixDraftFrom } from '../lib/matrixEdit';
+import MatrixEditor from './MatrixEditor';
 import { hoverNameOf, isVarRelated } from '../lib/varHighlight';
 import { expandSelection, insertSnippet, skipCloser, wrapSelection } from '../lib/mathEdit';
 import { lookupFuncDoc, wordAt } from '../lib/funcDoc';
 import AssistantPopup from './AssistantPopup';
 import RichText from './RichText';
 import { classifyPaste } from '../lib/smartPaste';
-import { resultTex } from '../lib/resultDisplay';
+import { resultTex, showMatrixTable } from '../lib/resultDisplay';
 import {
   ASSIST_ALL_LIMIT,
   ASSIST_LIMIT,
@@ -91,6 +105,8 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   const showSubst = useCanvasStore((s) => s.showSubst);
   const [editing, setEditing] = useState(block.rawInput === '' && block.kind === 'math');
   const [draft, setDraft] = useState(block.rawInput);
+  /** Матрица редактируется сеткой «в скобках» (Mathcad-режим). */
+  const [matrixMode, setMatrixMode] = useState(false);
   const [curPos, setCurPos] = useState(0);
   const [copied, setCopied] = useState(false);
   /** Открытый редактор заметки: null — закрыт, строка — черновик. */
@@ -129,23 +145,35 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   useEffect(() => {
     // При потоковой печати MCP блок может быть в авто-редакторе (пустая формула),
     // но его draft всё равно должен следовать за rawInput побуквенно.
-    if (!editing || block.streaming) setDraft(block.rawInput);
+    if (block.streaming) {
+      setDraft(block.rawInput);
+      return;
+    }
+    if (!editing) {
+      setDraft(block.rawInput);
+      return;
+    }
+    // Пока редактируем, draft и rawInput обычно совпадают (каждая правка
+    // сразу уходит в стор). Расхождение = внешнее изменение (undo/redo,
+    // live sync) — подхватываем его, а не затираем при выходе из редактора.
+    setDraft((d) => (d === block.rawInput ? d : block.rawInput));
   }, [block.rawInput, block.streaming, editing]);
 
   useEffect(() => {
-    if (editing) {
+    if (editing && !matrixMode) {
       const el = (taRef.current ?? inputRef.current) as
         HTMLTextAreaElement | HTMLInputElement | null;
       el?.focus();
       const len = el?.value.length ?? 0;
       el?.setSelectionRange?.(len, len);
     }
-  }, [editing]);
+  }, [editing, matrixMode]);
 
   // Печать с прицела: открыть редактор сразу после создания блока
   useEffect(() => {
     if (useCanvasStore.getState().consumePendingEdit(block.id)) {
       setDraft(block.rawInput);
+      setMatrixMode(matrixDraftFrom(block.rawInput) !== null);
       setEditing(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,7 +198,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   // Вставка с экранной клавиатуры в позицию курсора открытого редактора
   const kbSeq = kbInsert?.seq ?? 0;
   useEffect(() => {
-    if (!editing || !kbInsert || kbInsert.id !== block.id) return;
+    if (!editing || matrixMode || !kbInsert || kbInsert.id !== block.id) return;
     const el = (taRef.current ?? inputRef.current) as HTMLTextAreaElement | HTMLInputElement | null;
     const s = el?.selectionStart ?? draft.length;
     const e = el?.selectionEnd ?? s;
@@ -271,6 +299,8 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
     }
   }, [tex]);
   const hasMatrix = /\\begin\{(?:smallmatrix|[pbBvV]?matrix|array)\}/i.test(tex);
+  /** Текущий черновик как матрица — для режима сетки и переключателя. */
+  const matrix = useMemo(() => (editing ? matrixDraftFrom(draft) : null), [editing, draft]);
 
   const selected = selectedIds.includes(block.id);
   const isText = block.kind === 'text';
@@ -278,6 +308,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
 
   const startEdit = () => {
     setDraft(block.rawInput);
+    setMatrixMode(matrixDraftFrom(block.rawInput) !== null);
     setEditing(true);
   };
 
@@ -295,6 +326,16 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
     else updateInput(block.id, value);
     setAssist(null);
     setEditing(false);
+  };
+
+  /** Отмена (Esc): пустой ввод удаляет блок, иначе возвращаем исходный текст. */
+  const cancelEdit = () => {
+    setAssist(null);
+    if (draft.trim() === '') removeBlock(block.id);
+    else {
+      setDraft(block.rawInput);
+      setEditing(false);
+    }
   };
 
   /** Enter в редакторе: подтвердить и увести прицел строкой ниже */
@@ -316,7 +357,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
 
   return (
     <div
-      className={`nya-region absolute ${editing ? 'z-20' : 'z-10'}`}
+      className={`nya-region absolute ${block.kind === 'text' && block.w == null ? 'nya-region-text' : ''} ${editing ? 'z-20' : 'z-10'}`}
       style={{ left: block.x, top: block.y }}
       data-visibility={block.visibility ?? 'show'}
       onMouseEnter={() => {
@@ -332,6 +373,16 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
           x: Math.min(e.clientX, window.innerWidth - 250),
           y: Math.min(e.clientY, window.innerHeight - 300),
         });
+      }}
+      onKeyDown={(e) => {
+        // Esc закрывает поле редактирования, даже если фокус не в textarea
+        // (кнопки тулбара, переключатель режима и т.п.). Внутренние обработчики
+        // textarea/ячеек гасят событие раньше и имеют приоритет.
+        if (e.key === 'Escape' && editing) {
+          e.preventDefault();
+          e.stopPropagation();
+          cancelEdit();
+        }
       }}
     >
       <div
@@ -352,7 +403,15 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                     'outline outline-2 outline-[var(--accent-line)] bg-[var(--accent-soft)]/40'
                   : 'hover:outline hover:outline-1 hover:outline-[var(--hover-line)]'
         }`}
-        style={block.w ? { width: block.w } : undefined}
+        style={
+          block.w
+            ? hasMatrix && !isText
+              ? // матрица шире ручной ширины не обрезается и не скроллится:
+                // w работает как минимум, блок растягивается по содержимому
+                { minWidth: block.w }
+              : { width: block.w }
+            : undefined
+        }
         onClick={(e) => {
           e.stopPropagation();
           if (e.shiftKey) toggleSelect(block.id);
@@ -503,19 +562,41 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') commitAndStepDown(draft);
                 if (e.key === 'Escape') {
-                  if (draft.trim() === '') removeBlock(block.id);
-                  else {
-                    setDraft(block.rawInput);
-                    setEditing(false);
-                  }
+                  cancelEdit();
                 }
                 e.stopPropagation();
               }}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
             />
+          ) : matrixMode && matrix ? (
+            <MatrixEditor
+              blockId={block.id}
+              matrix={matrix}
+              onChange={(v) => {
+                setDraft(v);
+                updateInput(block.id, v);
+              }}
+              onFinish={() => finishEdit(draft)}
+              onCancel={cancelEdit}
+              onTextMode={() => setMatrixMode(false)}
+            />
           ) : (
             <>
+              {matrix && (
+                <div className="mb-1 flex justify-end">
+                  <button
+                    type="button"
+                    className="flex min-h-[24px] items-center gap-1 rounded-md px-1.5 text-[11px] text-[var(--ink-soft)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink)] cursor-pointer"
+                    title={t('mx.gridMode')}
+                    aria-label={t('mx.gridMode')}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setMatrixMode(true)}
+                  >
+                    <IGrid />
+                  </button>
+                </div>
+              )}
               <div className="relative">
                 <textarea
                   ref={taRef}
@@ -648,11 +729,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                       commitAndStepDown(draft);
                     }
                     if (e.key === 'Escape') {
-                      if (draft.trim() === '') removeBlock(block.id);
-                      else {
-                        setDraft(block.rawInput);
-                        setEditing(false);
-                      }
+                      cancelEdit();
                     }
                     e.stopPropagation();
                   }}
@@ -705,8 +782,9 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
               </div>
               {/* документация по функции под курсором вместо статичной подсказки */}
               <FuncDocLine draft={draft} curPos={curPos} lang={lang} />
-              {/* живой предпросмотр «как в книге» прямо при наборе */}
-              {draft.trim() !== '' && html !== '' && (
+              {/* живой предпросмотр «как в книге» прямо при наборе; для матриц его
+                  заменяет сеточный редактор, поэтому не дублируем */}
+              {draft.trim() !== '' && html !== '' && !matrix && (
                 <div className="mt-1 opacity-70 pointer-events-none select-none" aria-hidden="true">
                   <div
                     className="text-[17px] leading-8"
@@ -737,7 +815,10 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
             {html ? (
               <div
                 className={`text-[17px] leading-8 max-w-full ${
-                  hasMatrix ? 'overflow-x-auto' : 'nya-math-wrap'
+                  // матрица: блок всегда подстраивается под неё (см. minWidth
+                  // региона), поэтому скролл-контейнер не нужен — он давал
+                  // полосу прокрутки из-за дробных пикселей ширины KaTeX
+                  hasMatrix ? 'overflow-visible' : 'nya-math-wrap'
                 }`}
                 dangerouslySetInnerHTML={{ __html: html }}
               />
@@ -746,7 +827,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                 {block.rawInput || '—'}
               </div>
             )}
-            {block.resultTable && !block.error && (
+            {block.resultTable && showMatrixTable(block.resultTable) && !block.error && (
               <div
                 className="mt-1 max-w-full"
                 onClick={(e) => e.stopPropagation()}
@@ -761,7 +842,7 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
                   </span>
                   {block.resultTable.truncated && <span>{t('m.matrixTruncated')}</span>}
                 </div>
-                <div className="max-w-full overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--input-bg)]">
+                <div className="max-w-full overflow-x-auto overflow-y-hidden rounded-lg border border-[var(--line)] bg-[var(--input-bg)]">
                   <table className="w-max border-collapse text-[12px] tabular-nums text-[var(--ink)]">
                     <thead>
                       <tr>
