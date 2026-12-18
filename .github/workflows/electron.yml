@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# Новый пуш в main отменяет предыдущую сборку: не копим очередь из тяжёлых
+# macOS-раннеров (в run #70 mac-джоба так и не получила раннер и была отменена).
+concurrency:
+  group: electron-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build ${{ matrix.target }}
@@ -25,6 +31,8 @@ jobs:
           - os: windows-latest
             target: win
     runs-on: ${{ matrix.os }}
+    # Зависший шаг не должен держать раннер часами.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -65,6 +73,7 @@ jobs:
     name: Publish GitHub release
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
