@@ -658,6 +658,8 @@ const initialDetachedSide = loadDetachedSide();
 const HISTORY_LIMIT = 100;
 const SNAPSHOT_WINDOW_MS = 2000;
 let lastPushAt = 0;
+/** Блок, чей набор уже лёг в историю: следующие буквы коалесятся с ним. */
+let lastInputPushId: string | null = null;
 
 type SetFn = (p: Partial<CanvasState> | ((s: CanvasState) => Partial<CanvasState>)) => void;
 type GetFn = () => CanvasState;
@@ -672,6 +674,9 @@ function pushHistory(get: GetFn, set: SetFn, force = false): void {
     if (now - lastPushAt < SNAPSHOT_WINDOW_MS) return;
   }
   lastPushAt = now;
+  // Дискретное действие завершает серию набора: следующий ввод в блок
+  // снова станет отдельным шагом отмены (см. updateInput).
+  if (force) lastInputPushId = null;
   const past = [...get().past, get().blocks];
   if (past.length > HISTORY_LIMIT) past.splice(0, past.length - HISTORY_LIMIT);
   set({ past, future: [] });
@@ -1300,6 +1305,12 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   undo: () => {
     const st = get();
     if (!st.past.length) return;
+    // Гасим текущую джобу пересчёта: её результат посчитан по блокам ДО
+    // отмены и иначе перезапишет только что откаченное состояние.
+    st.cancelRecalc();
+    // Следующий набор после отмены начинает новую серию истории.
+    lastPushAt = 0;
+    lastInputPushId = null;
     const cur = st.blocks;
     // пропускаем снапшоты, идентичные текущему (клик без движения и т.п.)
     const past = [...st.past];
@@ -1325,6 +1336,9 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   redo: () => {
     const st = get();
     if (!st.future.length) return;
+    st.cancelRecalc();
+    lastPushAt = 0;
+    lastInputPushId = null;
     const cur = st.blocks;
     const [target, ...future] = st.future;
     persist(target);
@@ -1628,7 +1642,11 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   updateInput: (id, raw) => {
     const cur = get().blocks[id];
     if (!cur) return;
-    pushHistory(get, set as SetFn);
+    // Первый ввод в блок после другого действия — отдельный шаг истории,
+    // дальнейший набор коалесится троттлингом pushHistory.
+    const newBurst = lastInputPushId !== id;
+    pushHistory(get, set as SetFn, newBurst);
+    lastInputPushId = id;
     set({ blocks: { ...get().blocks, [id]: { ...cur, rawInput: raw } } });
     scheduleRecalcAsync(150);
   },
