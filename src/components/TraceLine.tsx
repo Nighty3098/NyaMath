@@ -25,7 +25,7 @@ export function TraceLine({ line, prominent }: { line: string; prominent?: boole
   return (
     <div
       aria-label={line}
-      className={`max-w-full overflow-x-auto py-px ${prominent ? 'text-[14px]' : 'text-[13px]'}`}
+      className={`max-w-full overflow-x-auto overflow-y-hidden py-px ${prominent ? 'text-[14px]' : 'text-[13px]'}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
