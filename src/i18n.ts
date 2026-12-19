@@ -1610,7 +1610,8 @@ export type PackId =
   | 'computing'
   | 'em'
   | 'control'
-  | 'materials';
+  | 'materials'
+  | 'electrodynamics';
 
 const packNames: Record<PackId, { ru: string; en: string }> = {
   matrices: { ru: 'Матрицы', en: 'Matrices' },
@@ -1628,6 +1629,7 @@ const packNames: Record<PackId, { ru: string; en: string }> = {
   em: { ru: 'ЭМ поля', en: 'EM fields' },
   control: { ru: 'САУ / АЧХ', en: 'Control / Bode' },
   materials: { ru: 'Материалы', en: 'Materials' },
+  electrodynamics: { ru: 'Электродинамика', en: 'Electrodynamics' },
 };
 
 /** Название пака сниппетов на текущем языке. */

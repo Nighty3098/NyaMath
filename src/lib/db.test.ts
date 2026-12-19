@@ -143,8 +143,9 @@ describe('NyaMath.db integrity', () => {
     seed.functions = catalog.functions;
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nyadb-'));
     const rebuilt = path.join(tmp, 'NyaMath.db');
+    const db = new DatabaseSync(rebuilt);
+    let live: DatabaseSync | null = null;
     try {
-      const db = new DatabaseSync(rebuilt);
       db.exec(schema);
       const toSql = (v: unknown): number | string | null => {
         if (v === null || v === undefined) return null;
@@ -159,16 +160,16 @@ describe('NyaMath.db integrity', () => {
         );
         for (const r of rows) stmt.run(...cols.map((k) => toSql(r[k])));
       }
-      const live = new DatabaseSync(dbPath(), { readOnly: true });
+      live = new DatabaseSync(dbPath(), { readOnly: true });
       for (const table of Object.keys(seed)) {
         const a = (db.prepare(`SELECT COUNT(*) n FROM ${table}`).get() as { n: number }).n;
         const b = (live.prepare(`SELECT COUNT(*) n FROM ${table}`).get() as { n: number }).n;
         expect(a, `table ${table} diverged: rebuild seed.json`).toBe(b);
       }
-      live.close();
-      db.close();
     } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
+      live?.close();
+      db.close();
+      fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 120_000);
 

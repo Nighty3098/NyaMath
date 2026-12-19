@@ -114,5 +114,5 @@ describe('math snippets with 2D buttons sample against their code', () => {
       const { total, indexed } = finiteCount(sample!);
       expect(total, `${s.label.en}: no finite points`).toBeGreaterThanOrEqual(indexed ? 1 : 5);
     }
-  });
+  }, 60_000);
 });

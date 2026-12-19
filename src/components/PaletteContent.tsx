@@ -48,6 +48,7 @@ const PACKS: PackId[] = [
   'programs',
   'plots',
   'sim',
+  'electrodynamics',
 ];
 
 const PACK_ICONS: Record<PackId, () => React.JSX.Element> = {
@@ -66,6 +67,7 @@ const PACK_ICONS: Record<PackId, () => React.JSX.Element> = {
   programs: IProgram,
   plots: IPlot,
   sim: ISim,
+  electrodynamics: IField,
 };
 
 const KIND_ICONS: Record<Snippet['kind'], () => React.JSX.Element> = {
