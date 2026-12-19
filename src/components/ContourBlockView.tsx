@@ -143,8 +143,7 @@ function ContourBlockView({ block, scale }: { block: MathBlockData; scale: numbe
   const duplicateBlock = useCanvasStore((s) => s.duplicateBlock);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
-  const blocks = useCanvasStore((s) => s.blocks);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
   const theme = useCanvasStore((s) => s.theme);
   // подписка ради перерендера при смене языка
   useCanvasStore((s) => s.lang);
@@ -161,7 +160,7 @@ function ContourBlockView({ block, scale }: { block: MathBlockData; scale: numbe
   const showGrid = block.plotGrid ?? true;
   const title = (block.plotTitle ?? '').trim();
   // Scope последнего пересчёта стора (#2): без повторного recalculateAll.
-  const base = useDocScope(blocks);
+  const base = useDocScope();
   // Дебаунс + превью (#8): пока документ «живой» — половинная сетка,
   // по окончании жеста — полный кадр.
   const { value: dbBase, live } = useDebouncedValue(base, RESAMPLE_DEBOUNCE_MS);
@@ -230,7 +229,6 @@ function ContourBlockView({ block, scale }: { block: MathBlockData; scale: numbe
     }
   }, [fnText, xmin, xmax, ymin, ymax, effRes, dbBase, pw, ph, pal]);
 
-  const selected = selectedIds.includes(block.id);
 
   useEffect(() => {
     const measure = () => {

@@ -43,8 +43,7 @@ export default function ReferenceBook() {
     result: string;
     error: string | null;
   } | null>(null);
-  const blocks = useCanvasStore((s) => s.blocks);
-  const scope = useDocScope(blocks);
+  const scope = useDocScope();
   const dialogRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);

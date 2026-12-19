@@ -1,20 +1,20 @@
 import { useMemo } from 'react';
 import { getLastScope } from '../engine/dependencies';
-import type { MathBlockData } from '../engine/dependencies';
 import type { Scope } from '../engine/mathEngine';
+import { useCanvasStore } from '../store/canvasStore';
 
 /**
- * Снапшот scope документа из последнего recalculateAll стора.
+ * Снапшот scope документа из последнего пересчёта.
  *
- * `blocks` — ревизия документа: сам scope хранится вне React (модульный
- * getLastScope), поэтому явно ссылаемся на blocks в теле useMemo — иначе
- * сэмплинг графиков/отладчик не обновятся при изменении документа.
- * Возвращаем копию: сэмплинг пишет x/y/t в свой объект и не должен
- * пачкать общий scope пересчёта.
+ * Подписываемся на `recalcCounter`, а не на весь `blocks`: перемещение блоков,
+ * выделение и набор текста не должны пересэмплировать все графики. Scope
+ * хранится вне React (модульный `getLastScope`), счётчик — его ревизия.
+ * Возвращаем копию: сэмплинг пишет x/y/t в свой объект и не пачкает общий scope.
  */
-export function useDocScope(blocks: Record<string, MathBlockData>): Scope {
+export function useDocScope(): Scope {
+  const rev = useCanvasStore((s) => s.recalcCounter);
   return useMemo(() => {
-    void blocks;
+    void rev;
     return { ...getLastScope() };
-  }, [blocks]);
+  }, [rev]);
 }

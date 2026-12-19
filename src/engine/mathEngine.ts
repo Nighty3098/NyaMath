@@ -2121,7 +2121,7 @@ export interface MatrixTableData {
   truncated: boolean;
 }
 
-const TABLE_MAX_ROWS = 500;
+const TABLE_MAX_ROWS = 100;
 const TABLE_MAX_COLS = 100;
 const TABLE_MAX_CELL_CHARS = 48;
 

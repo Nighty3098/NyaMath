@@ -96,11 +96,16 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   const select = useCanvasStore((s) => s.select);
   const addPlot3dBlock = useCanvasStore((s) => s.addPlot3dBlock);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
-  const hoveredVar = useCanvasStore((s) => s.hoveredVar);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
+  const hoveredVar = useCanvasStore((s) => {
+    const h = s.hoveredVar;
+    return h && isVarRelated(block, h) ? h : null;
+  });
   const setHoveredVar = useCanvasStore((s) => s.setHoveredVar);
   const setEditingId = useCanvasStore((s) => s.setEditingId);
-  const kbInsert = useCanvasStore((s) => s.kbInsert);
+  const kbInsert = useCanvasStore((s) =>
+    s.kbInsert?.id === block.id ? s.kbInsert : null,
+  );
   const lang = useCanvasStore((s) => s.lang);
   const showSubst = useCanvasStore((s) => s.showSubst);
   const [editing, setEditing] = useState(block.rawInput === '' && block.kind === 'math');
@@ -302,7 +307,6 @@ function MathBlockView({ block, scale, lateDeps }: Props) {
   /** Текущий черновик как матрица — для режима сетки и переключателя. */
   const matrix = useMemo(() => (editing ? matrixDraftFrom(draft) : null), [editing, draft]);
 
-  const selected = selectedIds.includes(block.id);
   const isText = block.kind === 'text';
   const comment = isText ? block.rawInput.replace(/^(\/\/|#)\s?/, '') : '';
 

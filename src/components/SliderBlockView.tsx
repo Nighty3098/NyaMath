@@ -24,7 +24,7 @@ function SliderBlockView({ block, scale }: Props) {
   const removeBlock = useCanvasStore((s) => s.removeBlock);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
   const numFmt = useCanvasStore((s) => s.numFmt);
   // подписка ради перерендера при смене языка
   useCanvasStore((s) => s.lang);
@@ -33,7 +33,6 @@ function SliderBlockView({ block, scale }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef(false);
 
-  const selected = selectedIds.includes(block.id);
   const lo = numOr(block.sliderMin, 0);
   const hi = numOr(block.sliderMax, 10);
   const step = numOr(block.sliderStep, (hi - lo) / 100 || 1);

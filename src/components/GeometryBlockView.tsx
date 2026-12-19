@@ -5,7 +5,7 @@
  * блока), поэтому блок можно двигать по холсту, не трогая фигуры.
  * Во время drag рисуем локальное состояние, в стор пишем на отпускании.
  */
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import type { MathBlockData } from '../engine/dependencies';
 import { useCanvasStore } from '../store/canvasStore';
 import {
@@ -29,11 +29,11 @@ interface Props {
 const DEFAULT_W = 460;
 const DEFAULT_H = 320;
 
-export default function GeometryBlockView({ block, scale }: Props) {
+function GeometryBlockView({ block, scale }: Props) {
   const updatePlot = useCanvasStore((s) => s.updatePlot);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; dx: number; dy: number; latest: GeometryData } | null>(null);
@@ -53,7 +53,6 @@ export default function GeometryBlockView({ block, scale }: Props) {
   const ph = block.h ?? DEFAULT_H;
   const geo = block.geometry ?? emptyGeometry();
   const shown = drag ?? geo;
-  const selected = selectedIds.includes(block.id);
 
   const localXY = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
     const r = svgRef.current?.getBoundingClientRect();
@@ -272,3 +271,5 @@ export default function GeometryBlockView({ block, scale }: Props) {
     </div>
   );
 }
+
+export default memo(GeometryBlockView);

@@ -119,8 +119,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
   const duplicatePlot = useCanvasStore((s) => s.duplicatePlot);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
-  const blocks = useCanvasStore((s) => s.blocks);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
   const theme = useCanvasStore((s) => s.theme);
   const palBase = plotPalettes[theme];
   // подписка ради перерендера при смене языка
@@ -199,7 +198,7 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
   const X = geom.X;
   const xAt = geom.xAt;
   // Scope последнего пересчёта стора (#2): без повторного recalculateAll.
-  const base = useDocScope(blocks);
+  const base = useDocScope();
 
   const {
     series,
@@ -821,7 +820,6 @@ function PlotBlockView({ block, scale }: { block: MathBlockData; scale: number }
     if (footRef.current) ro.observe(footRef.current);
     return () => ro.disconnect();
   }, [optsOpen, theme, title, err]);
-  const selected = selectedIds.includes(block.id);
   const baseName = safeFilename(title || fnText, 'plot');
 
   /** PNG снимок отрендеренного SVG (×2) */

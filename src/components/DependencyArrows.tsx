@@ -26,12 +26,16 @@ export default function DependencyArrows() {
    * а состояние хранить не нужно (иначе лишний каскадный рендер из эффекта).
    */
   const sized = useMemo(() => {
+    if (!varName || typeof document === 'undefined') return blocks;
+    // Один запрос по DOM вместо querySelector на каждый блок (было O(n²)).
+    const els = new Map<string, HTMLElement>();
+    document.querySelectorAll<HTMLElement>('[data-block-id]').forEach((el) => {
+      const id = el.dataset.blockId;
+      if (id) els.set(id, el);
+    });
     const out: typeof blocks = {};
     for (const [id, b] of Object.entries(blocks)) {
-      const el =
-        varName && typeof document !== 'undefined'
-          ? document.querySelector<HTMLElement>(`[data-block-id="${id}"]`)
-          : null;
+      const el = els.get(id);
       out[id] =
         el && el.offsetWidth > 0 && el.offsetHeight > 0
           ? { ...b, w: el.offsetWidth, h: el.offsetHeight }

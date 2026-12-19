@@ -35,7 +35,7 @@ function SimBlockView({ block, scale }: { block: MathBlockData; scale: number })
   const updatePlot = useCanvasStore((s) => s.updatePlot);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
   const computeActive = useCanvasStore((s) => s.computeActive);
   const computeSimId = useCanvasStore((s) => s.computeSimId);
   const computeProgress = useCanvasStore((s) => s.computeProgress);
@@ -63,7 +63,6 @@ function SimBlockView({ block, scale }: { block: MathBlockData; scale: number })
 
   const pw = block.w ?? W;
   const ph = Math.max(220, (block.h ?? PH + headH) - headH);
-  const selected = selectedIds.includes(block.id);
   // Прогресс фонового пересчёта (#6): determinate — доля, иначе пульсация
   const showProgress = computeActive && computeSimId === block.id;
 

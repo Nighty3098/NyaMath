@@ -38,8 +38,7 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
   const duplicateBlock = useCanvasStore((s) => s.duplicateBlock);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
-  const blocks = useCanvasStore((s) => s.blocks);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
   const theme = useCanvasStore((s) => s.theme);
   const pal = plotPalettes[theme];
   // подписка ради перерендера при смене языка
@@ -73,7 +72,7 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
   const [glError, setGlError] = useState<string | null>(null);
   const ph = Math.max(240, (block.h ?? W) - chromeH);
   // Scope последнего пересчёта стора (#2): без повторного recalculateAll.
-  const base = useDocScope(blocks);
+  const base = useDocScope();
   // Дебаунс + превью (#8): пока документ «живой» — половинная сетка,
   // по окончании жеста — полный кадр. Перестройка Three-сцены тоже редеет.
   const { value: dbBase, live } = useDebouncedValue(base, RESAMPLE_DEBOUNCE_MS);
@@ -374,7 +373,6 @@ function Plot3dBlockView({ block, scale }: { block: MathBlockData; scale: number
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sample, theme, wire, pw, ph]);
 
-  const selected = selectedIds.includes(block.id);
   const sub =
     sample?.mode === 'points'
       ? t('p3.points', { n: sample.pts.length, lo: fmt(sample.zmin), hi: fmt(sample.zmax) })

@@ -31,10 +31,9 @@ function ProgramBlockView({ block, scale, lateDeps }: Props) {
   const toggleBlockDisabled = useCanvasStore((s) => s.toggleBlockDisabled);
   const select = useCanvasStore((s) => s.select);
   const toggleSelect = useCanvasStore((s) => s.toggleSelect);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
+  const selected = useCanvasStore((s) => s.selectedIds.includes(block.id));
   // подписка ради перерендера при смене языка
   useCanvasStore((s) => s.lang);
-  const blocks = useCanvasStore((s) => s.blocks);
   const [editing, setEditing] = useState(block.rawInput === '');
   const [draft, setDraft] = useState(block.rawInput);
   const [showDebug, setShowDebug] = useState(false);
@@ -70,11 +69,10 @@ function ProgramBlockView({ block, scale, lateDeps }: Props) {
     }
   }, [block.resultLatex, block.error]);
 
-  const selected = selectedIds.includes(block.id);
   const rows = Math.min(16, Math.max(5, draft.split('\n').length + 1));
 
   /** Данные отладчика: пошаговый прогон в контексте переменных документа. */
-  const base = useDocScope(blocks);
+  const base = useDocScope();
   const debug = useMemo(() => {
     if (!showDebug) return null;
     try {

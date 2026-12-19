@@ -39,6 +39,7 @@ import {
 } from './simEngine';
 import { parseSolveBlock, runSolveBlock, solveBlockDependencies } from './solveBlock';
 import { t } from '../i18n';
+import { decimateIndices } from '../lib/downsample';
 
 /** Режим видимости блока в отчёте. Вынесен сюда, чтобы его видели движок, стор и экспорт. */
 export type BlockVisibility = 'show' | 'hide' | 'input' | 'result';
@@ -1201,12 +1202,15 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
         (lastP.kind === 'assign' ? lastP.expr.replace(/=+\s*$/, '').trim() : lastP.expr);
       if (exprV) {
         const [lo, hi] = padRange(Math.min(...cells.flat), Math.max(...cells.flat));
+        // Превью рисует столбики по всем точкам: 50k элементов = 50k DOM-узлов.
+        // Прореживаем min/max-конвертом, диапазон оставляем полный.
+        const keep = decimateIndices(cells.flat, 200);
         cur.plotPreview = {
           source: 'vector',
           label: definedVar ?? exprV,
           expr: exprV,
-          xs: cells.flat.map((_, k) => k),
-          ys: cells.flat,
+          xs: keep,
+          ys: keep.map((k) => cells.flat[k] as number),
           xmin: -0.5,
           xmax: cells.flat.length - 0.5,
           ymin: lo,
