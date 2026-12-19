@@ -25,6 +25,7 @@ import {
 import { getCompiledPre, preprocessJ, preprocessRanges } from './mathEngine';
 import type { Scope } from './core';
 import { MATHCAD_COMPAT_NAMES } from './mathcadCompat';
+import { fft } from './fft';
 import {
   adaptiveSimpson,
   brent,
@@ -641,85 +642,16 @@ export function buildPackScope(math: MathJsInstance): Scope {
     }
     throw new Error(t('e.calcArgs'));
   };
-  /** БПФ radix-2 для степени двойки (итеративное DIT с бит-реверсом). */
-  const fftPow2 = (a: CNum[], invert: boolean): CNum[] => {
-    const n = a.length;
-    if (n <= 1) return a.map((z) => ({ re: z.re, im: z.im }));
-    const bits = Math.round(Math.log2(n));
-    const out: CNum[] = new Array(n);
-    for (let i = 0; i < n; i++) {
-      let r = 0;
-      for (let b = 0; b < bits; b++) r |= ((i >>> b) & 1) << (bits - 1 - b);
-      out[r] = { re: a[i].re, im: a[i].im };
-    }
-    for (let len = 2; len <= n; len <<= 1) {
-      const ang = ((invert ? 2 : -2) * Math.PI) / len;
-      const wlen = { re: Math.cos(ang), im: Math.sin(ang) };
-      for (let i = 0; i < n; i += len) {
-        let w = { re: 1, im: 0 };
-        for (let j = 0; j < len / 2; j++) {
-          const u = out[i + j];
-          const v0 = out[i + j + len / 2];
-          const v = { re: v0.re * w.re - v0.im * w.im, im: v0.re * w.im + v0.im * w.re };
-          out[i + j] = { re: u.re + v.re, im: u.im + v.im };
-          out[i + j + len / 2] = { re: u.re - v.re, im: u.im - v.im };
-          w = { re: w.re * wlen.re - w.im * wlen.im, im: w.re * wlen.im + w.im * wlen.re };
-        }
-      }
-    }
-    if (invert) {
-      for (const z of out) {
-        z.re /= n;
-        z.im /= n;
-      }
-    }
-    return out;
-  };
-
-  /**
-   * БПФ любой длины: степень двойки — radix-2, иначе Bluestein (chirp-z):
-   * сворачиваем x_k·w_k с сопряжённым чирпом на длине-степени двойки.
-   */
+  /** БПФ массива комплексных чисел (обёртка над типизированным ядром fft.ts). */
   const fftCore = (a: CNum[], invert: boolean): CNum[] => {
-    const n = a.length;
-    if (n <= 1) return a.map((z) => ({ re: z.re, im: z.im }));
-    if ((n & (n - 1)) === 0) return fftPow2(a, invert);
-    const sign = invert ? 1 : -1;
-    let m = 1;
-    while (m < 2 * n + 1) m <<= 1;
-    const chirp = (k: number): CNum => {
-      const ang = (sign * Math.PI * ((k * k) % (2 * n))) / n;
-      return { re: Math.cos(ang), im: Math.sin(ang) };
-    };
-    const A: CNum[] = Array.from({ length: m }, () => ({ re: 0, im: 0 }));
-    const B: CNum[] = Array.from({ length: m }, () => ({ re: 0, im: 0 }));
-    for (let k = 0; k < n; k++) {
-      const w = chirp(k);
-      const x = a[k] as CNum;
-      A[k] = { re: x.re * w.re - x.im * w.im, im: x.re * w.im + x.im * w.re };
-      B[k] = { re: w.re, im: -w.im };
-      if (k > 0) B[m - k] = { re: w.re, im: -w.im };
-    }
-    const FA = fftPow2(A, false);
-    const FB = fftPow2(B, false);
-    const FC = FA.map((z, k) => {
-      const y = FB[k] as CNum;
-      return { re: z.re * y.re - z.im * y.im, im: z.re * y.im + z.im * y.re };
+    const re = new Float64Array(a.length);
+    const im = new Float64Array(a.length);
+    a.forEach((z, k) => {
+      re[k] = z.re;
+      im[k] = z.im;
     });
-    const C = fftPow2(FC, true);
-    const out: CNum[] = [];
-    for (let k = 0; k < n; k++) {
-      const w = chirp(k);
-      const z = C[k] as CNum;
-      out.push({ re: z.re * w.re - z.im * w.im, im: z.re * w.im + z.im * w.re });
-    }
-    if (invert) {
-      for (const z of out) {
-        z.re /= n;
-        z.im /= n;
-      }
-    }
-    return out;
+    const out = fft(re, im, invert);
+    return Array.from(out.re, (r, k) => ({ re: r, im: out.im[k] as number }));
   };
   const dftImpl = (v: unknown, invert: boolean): unknown => {
     const arr = asArrD(v);
