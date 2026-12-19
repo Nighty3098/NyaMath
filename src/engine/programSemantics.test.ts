@@ -106,6 +106,15 @@ describe('program semantics: матрицы', () => {
     const arr = Array.isArray(rv) ? rv : rv.toArray?.();
     expect(arr).toEqual([1, 2]);
   });
+
+  it('кэш индексных присваиваний не протекает через алиас', () => {
+    const out = recalculateAll([
+      block('b1', 'program', 'A[1] := 1\nB := A\nA[2] := 2\n[length(B), length(A)]'),
+    ]);
+    const rv = out.blocks.b1?.resultValue as { toArray?: () => unknown } | unknown[];
+    const arr = Array.isArray(rv) ? rv : rv.toArray?.();
+    expect(arr).toEqual([1, 2]);
+  });
   it('индексное присваивание в вектор-столбец пишет элемент, а не строку', () => {
     const out = recalculateAll([
       block('b1', 'math', 'A := [1; 2; 3]'),

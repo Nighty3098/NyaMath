@@ -657,6 +657,11 @@ export function runProgram(
           continue;
         }
         last = evalExpr(a[3], no);
+        // Если значение — кэшированный массив, он теперь доступен и под другим
+        // именем: дальнейшие in-place присваивания не должны менять алиас.
+        for (const [k, arr] of mutableArrays) {
+          if (arr === last) mutableArrays.delete(k);
+        }
         mutableArrays.delete(name);
         local[name] = last;
         scope[name] = last;
