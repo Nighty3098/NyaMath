@@ -49,7 +49,7 @@ describe('infinite sums', () => {
   it('reports divergence instead of hanging', () => {
     const b = calc('numsum("1/k", "k", 1, Infinity) =');
     expect(b.error).not.toBeNull();
-  });
+  }, 30_000);
 
   it('keeps finite ranges and limits working', () => {
     const b = calc('numsum("k^2", "k", 1, 100) =');

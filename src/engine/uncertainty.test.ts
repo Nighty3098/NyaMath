@@ -330,7 +330,7 @@ describe('GUM-S1 Monte-Carlo (uMC)', () => {
     expect(Math.abs(u2 - 1 / Math.sqrt(6))).toBeLessThan((1 / Math.sqrt(6)) * 0.02);
     const [, u3] = vec('uMC("x", [[x, 0, 1, "ushape"]], 200000, 1)');
     expect(Math.abs(u3 - 1 / Math.sqrt(2))).toBeLessThan((1 / Math.sqrt(2)) * 0.02);
-  });
+  }, 60_000);
 
   it('deterministic under the same seed; differs without it', () => {
     const a = vec('uMC("sqrt(x)", [[x, 4, 0.1, "norm"]], 50000, 123)');

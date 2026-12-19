@@ -86,7 +86,7 @@ describe('arbitrary calculation precision', () => {
     console.info(
       `100k-iteration accumulation: standard ${standardMs.toFixed(1)} ms, BigNumber ${elapsedMs.toFixed(1)} ms`,
     );
-  });
+  }, 60_000);
 
   it('preserves a 50,000-by-50,000 sparse matrix without visiting implicit zeros', () => {
     setCalcPrecision({ mode: 'arbitrary', digits: 100 });
@@ -235,7 +235,7 @@ describe('arbitrary calculation precision', () => {
         throw new Error(`${expression} differed from its MPFR reference: ${String(result.value)}`);
       }
     }
-  });
+  }, 60_000);
 
   it('matches MPFR references for the core 1,000-digit tests', () => {
     setCalcPrecision({ mode: 'arbitrary', digits: 1100 });

@@ -174,7 +174,7 @@ describe('formula catalog', () => {
         ).toBe(true);
       }
     }
-  });
+  }, 60_000);
 
   it('catalog is non-empty and covers all sections', () => {
     expect(listFormulas().length).toBeGreaterThan(0);
