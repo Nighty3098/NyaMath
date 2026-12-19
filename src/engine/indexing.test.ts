@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createBaseScope, evaluateLine, setOrigin } from './mathEngine';
+import { createBaseScope, evaluateLine, mcIndex, setOrigin } from './mathEngine';
 
 function calc(expr: string, prelude: string[] = []): unknown {
   const scope = createBaseScope();
@@ -56,5 +56,22 @@ describe('Mathcad-индексация', () => {
     const r = evaluateLine('A[2] * 2 =', scope);
     expect(r.error).toBeNull();
     expect(r.value).toBe(40);
+  });
+
+  it('обычный JS-массив индексируется напрямую (быстрый путь)', () => {
+    expect(mcIndex([[10], [20], [30]], 2)).toBe(20);
+    expect(mcIndex([[10], [20], [30]], 2, 1)).toBe(20);
+    expect(mcIndex([[10], [20], [30]], 4)).toBeUndefined();
+    expect(mcIndex([5, 6, 7], 2)).toBe(6);
+    expect(
+      mcIndex(
+        [
+          [1, 2],
+          [3, 4],
+        ],
+        2,
+        1,
+      ),
+    ).toBe(3);
   });
 });

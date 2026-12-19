@@ -213,7 +213,7 @@ function setIndexed(target: unknown[], indices: number[], value: unknown): void 
     // вектор-строка 1×n
     if (target.length === 1 && Array.isArray(target[0])) {
       const row = target[0] as unknown[];
-      for (let k = 0; k < z; k++) if (row[k] === undefined) row[k] = 0;
+      for (let k = row.length; k < z; k++) row[k] = 0;
       row[z] = value;
       return;
     }
@@ -230,8 +230,10 @@ function setIndexed(target: unknown[], indices: number[], value: unknown): void 
     cur = cur[idx] as unknown[];
   }
   const last = zero[zero.length - 1] as number;
-  // Mathcad авто-инициализирует незаданные элементы нулём, а не дырками.
-  for (let k = 0; k < last; k++) if (cur[k] === undefined) cur[k] = 0;
+  // Mathcad авто-инициализирует незаданные элементы нулём. Заполняем только
+  // НОВЫЕ позиции (cur.length..last): иначе каждое присваивание в растущий
+  // вектор было O(n), а весь цикл — O(n²) (digital_signal: 50k → 105 c).
+  for (let k = cur.length; k < last; k++) cur[k] = 0;
   cur[last] = value;
 }
 
@@ -278,6 +280,12 @@ export function runProgram(
   // в цикле на 100k итераций это 100k спредов + 100k parse внутри evaluate.
   const local: Scope = {};
   const scope: Scope = { ...globals };
+  /**
+   * Изменяемые копии массивов для индексных присваиваний: `A[i] := …` в цикле
+   * не должен копировать весь A на каждой итерации (было O(n²)).
+   * Сбрасывается при обычном присваивании того же имени.
+   */
+  const mutableArrays = new Map<string, unknown[]>();
 
   /** Предобработка без on-error/unit-разбора (для trace: часть считается целиком, как раньше). */
   interface PlainPrep {
@@ -507,6 +515,7 @@ export function runProgram(
         };
         local[fnName] = fn;
         scope[fnName] = fn;
+        mutableArrays.delete(fnName);
         last = fn;
         step('assign', no, text, fn);
         i++;
@@ -522,11 +531,15 @@ export function runProgram(
           .map((s) => Math.round(Number(evalExpr(s.trim(), no))))
           .filter((v) => Number.isFinite(v));
         const value = evalExpr(ia[4], no);
-        const base = scope[ia[1]] ?? local[ia[1]];
-        const arr = toMutableArray(base);
+        const name = ia[1] as string;
+        let arr = mutableArrays.get(name);
+        if (!arr) {
+          arr = toMutableArray(scope[name] ?? local[name]);
+          mutableArrays.set(name, arr);
+        }
         setIndexed(arr, indices, value);
-        local[ia[1]] = arr;
-        scope[ia[1]] = arr;
+        local[name] = arr;
+        scope[name] = arr;
         last = value;
         step('assign', no, text, value);
         i++;
@@ -536,6 +549,7 @@ export function runProgram(
       const a = text.match(ASSIGN_RE);
       if (a) {
         last = evalExpr(a[3], no);
+        mutableArrays.delete(a[1] as string);
         local[a[1]] = last;
         scope[a[1]] = last;
         step('assign', no, text, last);
@@ -615,6 +629,8 @@ export function runProgram(
         const arr = toArray(evalExpr(rangeToSeq(f[2]), no), no);
         if (arr.length > MAX_FOR) throw { line: no, msg: t('e.forIters', { max: MAX_FOR }) };
         for (const item of arr) {
+          // переменная цикла меняется: кэш изменяемых массивов для неё невалиден
+          mutableArrays.delete(f[1] as string);
           local[f[1]] = item;
           scope[f[1]] = item;
           const res = exec(i + 1, endIdx);

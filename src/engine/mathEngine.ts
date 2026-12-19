@@ -122,6 +122,28 @@ export function mcIndex(value: unknown, ...dims: unknown[]): unknown {
   if (parts.some((p) => typeof p === 'string')) {
     return (value as Record<string, unknown>)[parts[0] as string];
   }
+  // Обычный JS-массив индексируем напрямую: math.subset на нём ~0.6 мс
+  // (typed-function + валидация), а на 50k обращений это десятки секунд.
+  if (Array.isArray(value)) {
+    if (parts.length === 1 && typeof parts[0] === 'number') {
+      const z = parts[0];
+      const first = value[0];
+      if (Array.isArray(first)) {
+        if (first.length === 1) return (value[z] as unknown[] | undefined)?.[0];
+        if (value.length === 1) return (value[0] as unknown[])[z];
+        return value[z];
+      }
+      return value[z];
+    }
+    if (parts.every((p) => typeof p === 'number')) {
+      let cur: unknown = value;
+      for (const p of parts as number[]) {
+        if (!Array.isArray(cur)) return undefined;
+        cur = cur[p];
+      }
+      return cur;
+    }
+  }
   let size: number[] = [];
   try {
     size = math.size(value as never) as number[];
