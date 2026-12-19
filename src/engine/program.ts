@@ -205,8 +205,43 @@ function toMutableArray(v: unknown): unknown[] {
 /** Записать значение по индексам (1 или 2) в массив, создавая строки при необходимости.
  *  Индексы приходят из mathjs-выражений (1-based), внутренний массив — 0-based.
  *  Для вектора-столбца/строки один индекс пишет ЭЛЕМЕНТ, а не всю строку. */
+/**
+ * Можно ли `V := stack(V, …)` дописывать на месте: имя не должно быть
+ * алиасом другой переменной. Разрешаем только присваивания V, `stack(V,` и
+ * голое V (возврат) в тексте программы.
+ */
+function canAppendInPlace(src: string, name: string): boolean {
+  const re = new RegExp(`(?<![\\p{L}\\p{N}_])${name}(?![\\p{L}\\p{N}_])`, 'u');
+  const assign = new RegExp(`^${name}\\s*:=`);
+  for (const line of src.split('\n')) {
+    const s = line.trim();
+    if (!re.test(s)) continue;
+    if (assign.test(s) || s === name || s.includes(`stack(${name},`)) continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ * 1×1 Matrix → скаляр: иначе `A[i] := xor(...)` пишет в массив матрицы-обёртки,
+ * и следующая операция получает «массив из матриц».
+ */
+function scalarize(v: unknown): unknown {
+  try {
+    const m = v as { isMatrix?: boolean; size?: () => number[]; get?: (i: number[]) => unknown };
+    if (v !== null && typeof v === 'object' && m.isMatrix && m.size && m.get) {
+      const s = m.size();
+      if (s.length <= 2 && s.every((x) => x === 1)) return m.get(s.map(() => 0));
+    }
+  } catch {
+    /* оставляем как есть */
+  }
+  return v;
+}
+
 function setIndexed(target: unknown[], indices: number[], value: unknown): void {
   if (!indices.length) return;
+  const val = scalarize(value);
   const zero = indices.map((i) => i - 1);
   if (zero.length === 1) {
     const z = zero[0] as number;
@@ -214,12 +249,12 @@ function setIndexed(target: unknown[], indices: number[], value: unknown): void 
     if (target.length === 1 && Array.isArray(target[0])) {
       const row = target[0] as unknown[];
       for (let k = row.length; k < z; k++) row[k] = 0;
-      row[z] = value;
+      row[z] = val;
       return;
     }
     // вектор-столбец n×1 (или строка единичной длины)
     if (Array.isArray(target[z]) && (target[z] as unknown[]).length === 1) {
-      (target[z] as unknown[])[0] = value;
+      (target[z] as unknown[])[0] = val;
       return;
     }
   }
@@ -234,7 +269,7 @@ function setIndexed(target: unknown[], indices: number[], value: unknown): void 
   // НОВЫЕ позиции (cur.length..last): иначе каждое присваивание в растущий
   // вектор было O(n), а весь цикл — O(n²) (digital_signal: 50k → 105 c).
   for (let k = cur.length; k < last; k++) cur[k] = 0;
-  cur[last] = value;
+  cur[last] = val;
 }
 
 export interface ProgramResult {
@@ -480,14 +515,61 @@ export function runProgram(
   };
 
   // exec(start, end) — выполнить lines[start..end), вернуть сигнал
+  interface LineMatches {
+    lf: RegExpMatchArray | null;
+    ia: RegExpMatchArray | null;
+    a: RegExpMatchArray | null;
+    r: RegExpMatchArray | null;
+    am: RegExpMatchArray | null;
+    tr: RegExpMatchArray | null;
+    iff: RegExpMatchArray | null;
+    f: RegExpMatchArray | null;
+    w: RegExpMatchArray | null;
+    elseIf: RegExpMatchArray | null;
+    isElse: boolean;
+    isEnd: boolean;
+    isBreak: boolean;
+    isContinue: boolean;
+    isBreakpoint: boolean;
+  }
+  /**
+   * Разбор строки один раз на прогон: в цикле на 100k итераций те же строки
+   * матчатся заново миллионы раз (12 regex на оператор).
+   */
+  const lineMatchCache = new Map<string, LineMatches>();
+  const matchesOf = (text: string): LineMatches => {
+    const hit = lineMatchCache.get(text);
+    if (hit) return hit;
+    const v: LineMatches = {
+      lf: text.match(LOCAL_FN_RE),
+      ia: text.match(INDEX_ASSIGN_RE),
+      a: text.match(ASSIGN_RE),
+      r: text.match(RETURN_RE),
+      am: text.match(ASSERT_RE),
+      tr: text.match(TRACE_RE),
+      iff: text.match(IF_RE),
+      f: text.match(FOR_RE),
+      w: text.match(WHILE_RE),
+      elseIf: text.match(ELSE_IF_RE),
+      isElse: /^else$/i.test(text),
+      isEnd: /^end$/i.test(text),
+      isBreak: /^break$/i.test(text),
+      isContinue: /^continue$/i.test(text),
+      isBreakpoint: BREAKPOINT_RE.test(text),
+    };
+    lineMatchCache.set(text, v);
+    return v;
+  };
+
   const exec = (start: number, end: number): { sig: Signal; last: unknown } => {
     let last: unknown = null;
     let i = start;
     while (i < end) {
       const { no, text } = lines[i];
+      const mm = matchesOf(text);
 
       // --- локальная функция: f(x) := … (видна ниже и может рекурсировать) ---
-      const lf = text.match(LOCAL_FN_RE);
+      const lf = mm.lf;
       if (lf) {
         const fnName = lf[1] as string;
         const params = (lf[2] ?? '')
@@ -522,7 +604,7 @@ export function runProgram(
         continue;
       }
       // --- присваивание элемента массива: A[i] := … / M[i,j] := … ---
-      const ia = text.match(INDEX_ASSIGN_RE);
+      const ia = mm.ia;
       if (ia) {
         // Mathcad-индексы целочисленные; Td/T в циклах даёт 0.999999… из-за
         // плавающей точки — округляем, иначе в массиве остаются дыры (null).
@@ -546,39 +628,65 @@ export function runProgram(
         continue;
       }
       // --- присваивание ---
-      const a = text.match(ASSIGN_RE);
+      const a = mm.a;
       if (a) {
+        const name = a[1] as string;
+        // V := stack(V, …) в цикле: дописываем строки на месте (иначе O(n²)).
+        const st = /^stack\(\s*([A-Za-z_]\w*)\s*,\s*([\s\S]+)\)\s*$/.exec(a[3] as string);
+        if (
+          st &&
+          st[1] === name &&
+          splitTop(st[2] as string).length === 1 &&
+          canAppendInPlace(src, name)
+        ) {
+          let rows = mutableArrays.get(name);
+          if (!rows) {
+            const cur = toMutableArray(scope[name] ?? local[name]);
+            rows = cur.length && Array.isArray(cur[0]) ? cur : cur.length ? [cur] : [];
+            mutableArrays.set(name, rows);
+          }
+          const addVal = evalExpr(st[2] as string, no);
+          const addArr = toMutableArray(addVal);
+          const addRows = addArr.length && Array.isArray(addArr[0]) ? addArr : [addArr];
+          (rows as unknown[]).push(...addRows);
+          local[name] = rows;
+          scope[name] = rows;
+          last = rows;
+          step('assign', no, text, rows);
+          i++;
+          continue;
+        }
         last = evalExpr(a[3], no);
-        mutableArrays.delete(a[1] as string);
-        local[a[1]] = last;
-        scope[a[1]] = last;
+        mutableArrays.delete(name);
+        local[name] = last;
+        scope[name] = last;
         step('assign', no, text, last);
         i++;
         continue;
       }
       // --- return / break / continue / trace / breakpoint ---
-      const r = text.match(RETURN_RE);
+      const r = mm.r;
       if (r) {
         const v = r[1] ? evalExpr(r[1], no) : last;
         step('return', no, text, v);
         return { sig: { ret: v }, last: v };
       }
-      if (/^break$/i.test(text)) return { sig: 'break', last };
-      if (/^continue$/i.test(text)) return { sig: 'continue', last };
+      if (mm.isBreak) return { sig: 'break', last };
+      if (mm.isContinue) return { sig: 'continue', last };
       // --- assert: контракт, ложь = ошибка с номером строки ---
-      const am = text.match(ASSERT_RE);
+      const am = mm.am;
       if (am) {
         const ok = truthy(evalExpr(am[1], no), no);
         if (!ok) throw { line: no, msg: t('e.assertFail', { cond: am[1].slice(0, 80) }) };
         i++;
         continue;
       }
-      if (BREAKPOINT_RE.test(text)) {
+      if (mm.isBreakpoint) {
         step('breakpoint', no, text, last);
         i++;
         continue;
       }
-      const tr = text.match(TRACE_RE);
+      const tr = mm.tr;
       if (tr) {
         doTrace(tr[1]);
         i++;
@@ -586,7 +694,7 @@ export function runProgram(
       }
 
       // --- if / else if-цепочка ---
-      const iff = text.match(IF_RE);
+      const iff = mm.iff;
       if (iff) {
         const { elseIdx, endIdx } = findIfBounds(i, end, no);
         if (truthy(evalExpr(iff[1], no), no)) {
@@ -598,7 +706,7 @@ export function runProgram(
           let k = elseIdx;
           for (;;) {
             const lk = lines[k].text;
-            const m2 = lk.match(ELSE_IF_RE);
+            const m2 = matchesOf(lk).elseIf;
             if (!m2) {
               // голый else
               const res = exec(k + 1, endIdx);
@@ -623,7 +731,7 @@ export function runProgram(
       }
 
       // --- for ---
-      const f = text.match(FOR_RE);
+      const f = mm.f;
       if (f) {
         const endIdx = findEnd(i, end, no);
         const arr = toArray(evalExpr(rangeToSeq(f[2]), no), no);
@@ -644,7 +752,7 @@ export function runProgram(
       }
 
       // --- while ---
-      const w = text.match(WHILE_RE);
+      const w = mm.w;
       if (w) {
         const endIdx = findEnd(i, end, no);
         let iter = 0;
@@ -660,7 +768,7 @@ export function runProgram(
         continue;
       }
 
-      if (/^(end|else(\s+if\b.*)?)$/i.test(text)) {
+      if (mm.isEnd || mm.isElse || mm.elseIf) {
         throw { line: no, msg: t('e.strayEnd', { text }) };
       }
 

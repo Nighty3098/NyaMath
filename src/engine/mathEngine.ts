@@ -2101,7 +2101,17 @@ export function valueToLatex(value: unknown): string {
       // отдельно — это запасной путь для экспорта/старых снимков.
       return `\\text{[}${rowsArr.length}×${rowsArr[0]?.length ?? total}\\text{]: }${preview},\\;\\dots`;
     }
-    const body = rowsArr.map((r) => r.map(entryLatex).join(' & ')).join(' \\\\ ');
+    const rowCells = (r: unknown): unknown[] => {
+      if (Array.isArray(r)) return r;
+      if (r !== null && typeof r === 'object' && 'toArray' in r) {
+        const q = (r as { toArray: () => unknown }).toArray();
+        return Array.isArray(q) ? q : [q];
+      }
+      return [r];
+    };
+    const body = rowsArr
+      .map((r) => rowCells(r).map(entryLatex).join(' & '))
+      .join(' \\\\ ');
     return `\\begin{bmatrix}${body}\\end{bmatrix}`;
   }
   if (typeof value === 'object' && value !== null && 're' in value && 'im' in value) {

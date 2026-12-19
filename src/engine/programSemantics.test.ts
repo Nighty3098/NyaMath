@@ -85,6 +85,27 @@ describe('program semantics: строки', () => {
 });
 
 describe('program semantics: матрицы', () => {
+  it('stack(V, …) в цикле даёт тот же результат', () => {
+    const out = recalculateAll([
+      block('b1', 'program', 'V := [1, 2]\nfor i in 1..3\n  V := stack(V, [i, i])\nend\nV'),
+    ]);
+    expect(out.blocks.b1?.error).toBeNull();
+    expect(out.blocks.b1?.resultValue as unknown[]).toEqual([
+      [1, 2],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ]);
+  });
+
+  it('алиасинг отключает оптимизацию stack', () => {
+    const out = recalculateAll([
+      block('b1', 'program', 'V := [1]\nW := V\nV := stack(V, [2])\n[length(W), length(V)]'),
+    ]);
+    const rv = out.blocks.b1?.resultValue as { toArray?: () => unknown } | unknown[];
+    const arr = Array.isArray(rv) ? rv : rv.toArray?.();
+    expect(arr).toEqual([1, 2]);
+  });
   it('индексное присваивание в вектор-столбец пишет элемент, а не строку', () => {
     const out = recalculateAll([
       block('b1', 'math', 'A := [1; 2; 3]'),
