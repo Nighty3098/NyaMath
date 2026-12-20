@@ -79,6 +79,8 @@ export const MATHCAD_COMPAT_NAMES = [
   'log1p',
   'logGamma',
   'erfc',
+  'J_n',
+  'I_n',
   'norm1',
   'norm2',
   'norme',
@@ -564,6 +566,36 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
     return a.reduce((s, v) => s + (v - m) ** 2, 0) / d;
   };
   const sdOf = (a: number[], sample = false): number => Math.sqrt(varianceOf(a, sample));
+  /** Бессель J_n(x) целого порядка: степенной ряд (умеренные |x|). */
+  const besselJ = (order: number, x: number): number => {
+    const n = Math.round(order);
+    if (n < 0 || !isFinite(x)) throw new Error(t('e.calcArgs'));
+    const half = x / 2;
+    let term = half ** n;
+    for (let k = 2; k <= n; k++) term /= k;
+    let sum = term;
+    for (let k = 1; k < 500; k++) {
+      term *= -(half * half) / (k * (k + n));
+      sum += term;
+      if (Math.abs(term) < 1e-17 * Math.max(1, Math.abs(sum))) break;
+    }
+    return sum;
+  };
+  /** Модифицированный Бессель I_n(x): тот же ряд без чередования знака. */
+  const besselI = (order: number, x: number): number => {
+    const n = Math.round(order);
+    if (n < 0 || !isFinite(x)) throw new Error(t('e.calcArgs'));
+    const half = x / 2;
+    let term = half ** n;
+    for (let k = 2; k <= n; k++) term /= k;
+    let sum = term;
+    for (let k = 1; k < 500; k++) {
+      term *= (half * half) / (k * (k + n));
+      sum += term;
+      if (Math.abs(term) < 1e-17 * Math.max(1, Math.abs(sum))) break;
+    }
+    return sum;
+  };
   const sortedOf = (a: number[]): number[] => a.slice().sort((x, y) => x - y);
   const complexParts = (v: unknown): { re: number; im: number } => {
     if (v !== null && typeof v === 'object' && 're' in (v as object) && 'im' in (v as object)) {
@@ -938,6 +970,10 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
     log1p: (x: unknown) => Math.log1p(asNum(x)),
     logGamma,
     erfc: (x: unknown) => 1 - erf(asNum(x)),
+    /** Бессель J_n(x), целый порядок (Mathcad: Jn, рус. учебники: J_n). */
+    J_n: (n: unknown, x: unknown) => besselJ(asNum(n), asNum(x)),
+    /** Модифицированный Бессель I_n(x). */
+    I_n: (n: unknown, x: unknown) => besselI(asNum(n), asNum(x)),
     norm1: (v: unknown) => {
       const a = toArr(v);
       if (!a.length) return 0;
