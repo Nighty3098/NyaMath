@@ -25,6 +25,19 @@ describe('Bessel J_n / I_n', () => {
     expect(val('I_n(1, 2) =')).toBeCloseTo(1.590636854637329, 10);
   });
 
+  it('Y_n и K_n', () => {
+    expect(val('Y_n(0, 1) =')).toBeCloseTo(0.08825696421567697, 5);
+    expect(val('Y_n(1, 1) =')).toBeCloseTo(-0.7812128213002887, 5);
+    expect(val('K_n(0, 1) =')).toBeCloseTo(0.42102443824070834, 5);
+    expect(val('K_n(1, 1) =')).toBeCloseTo(0.6019072301972346, 5);
+    expect(val('K_n(2, 1) =')).toBeCloseTo(1.6248388986351774, 5);
+  });
+
+  it('K_n/Y_n при x ≤ 0 → ошибка', () => {
+    expect(evaluateLine('K_n(0, 0) =', createBaseScope()).error).not.toBeNull();
+    expect(evaluateLine('Y_n(0, -1) =', createBaseScope()).error).not.toBeNull();
+  });
+
   it('отрицательный порядок → ошибка', () => {
     expect(evaluateLine('J_n(-1, 1) =', createBaseScope()).error).not.toBeNull();
   });

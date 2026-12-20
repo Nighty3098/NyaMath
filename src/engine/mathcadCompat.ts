@@ -81,6 +81,8 @@ export const MATHCAD_COMPAT_NAMES = [
   'erfc',
   'J_n',
   'I_n',
+  'Y_n',
+  'K_n',
   'norm1',
   'norm2',
   'norme',
@@ -596,6 +598,45 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
     }
     return sum;
   };
+  /** J_ν для вещественного ν (Γ вместо факториала) — нужен для предела Y_n. */
+  const besselJnu = (nu: number, x: number): number => {
+    const half = x / 2;
+    let term = half ** nu / (math.gamma(nu + 1) as number);
+    let sum = term;
+    for (let k = 1; k < 1000; k++) {
+      term *= -(half * half) / (k * (k + nu));
+      sum += term;
+      if (Math.abs(term) < 1e-17 * Math.max(1, Math.abs(sum))) break;
+    }
+    return sum;
+  };
+  const besselInu = (nu: number, x: number): number => {
+    const half = x / 2;
+    let term = half ** nu / (math.gamma(nu + 1) as number);
+    let sum = term;
+    for (let k = 1; k < 1000; k++) {
+      term *= (half * half) / (k * (k + nu));
+      sum += term;
+      if (Math.abs(term) < 1e-17 * Math.max(1, Math.abs(sum))) break;
+    }
+    return sum;
+  };
+  /** Y_n(x) = lim (J_ν cos νπ − J_{−ν}) / sin νπ при ν → n. */
+  const besselY = (order: number, x: number): number => {
+    const n = Math.round(order);
+    if (n < 0 || !(x > 0) || !isFinite(x)) throw new Error(t('e.calcArgs'));
+    const nu = n + 1e-6;
+    const s = Math.sin(Math.PI * nu);
+    return (besselJnu(nu, x) * Math.cos(Math.PI * nu) - besselJnu(-nu, x)) / s;
+  };
+  /** K_n(x) = (π/2) lim (I_{−ν} − I_ν) / sin νπ при ν → n. */
+  const besselK = (order: number, x: number): number => {
+    const n = Math.round(order);
+    if (n < 0 || !(x > 0) || !isFinite(x)) throw new Error(t('e.calcArgs'));
+    const nu = n + 1e-6;
+    const s = Math.sin(Math.PI * nu);
+    return ((Math.PI / 2) * (besselInu(-nu, x) - besselInu(nu, x))) / s;
+  };
   const sortedOf = (a: number[]): number[] => a.slice().sort((x, y) => x - y);
   const complexParts = (v: unknown): { re: number; im: number } => {
     if (v !== null && typeof v === 'object' && 're' in (v as object) && 'im' in (v as object)) {
@@ -974,6 +1015,10 @@ export function buildMathcadScope(math: MathJsInstance): Scope {
     J_n: (n: unknown, x: unknown) => besselJ(asNum(n), asNum(x)),
     /** Модифицированный Бессель I_n(x). */
     I_n: (n: unknown, x: unknown) => besselI(asNum(n), asNum(x)),
+    /** Бессель второго рода Y_n(x), x > 0. */
+    Y_n: (n: unknown, x: unknown) => besselY(asNum(n), asNum(x)),
+    /** Макдональд K_n(x), x > 0. */
+    K_n: (n: unknown, x: unknown) => besselK(asNum(n), asNum(x)),
     norm1: (v: unknown) => {
       const a = toArr(v);
       if (!a.length) return 0;
