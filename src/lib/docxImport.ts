@@ -932,7 +932,7 @@ export function normalizeDocxMath(input: string): string {
   let s = input
     .replace(/\u00a0|\u202f|\u2009/g, ' ')
     .replace(/[−–—]/g, '-')
-    .replace(/[·⋅×∙∗]/g, '*')
+    .replace(/[·⋅×∙∗·]/g, '*')
     .replace(/÷/g, '/')
     .replace(/≤/g, '<=')
     .replace(/≥/g, '>=')
