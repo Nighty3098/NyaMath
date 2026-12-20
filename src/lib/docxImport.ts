@@ -932,7 +932,7 @@ export function normalizeDocxMath(input: string): string {
   let s = input
     .replace(/\u00a0|\u202f|\u2009/g, ' ')
     .replace(/[−–—]/g, '-')
-    .replace(/[·⋅×]/g, '*')
+    .replace(/[·⋅×∙∗]/g, '*')
     .replace(/÷/g, '/')
     .replace(/≤/g, '<=')
     .replace(/≥/g, '>=')
@@ -1291,6 +1291,16 @@ function splitFormulaStatements(raw: string): string[] {
   return out.map((s) => s.trim()).filter(Boolean);
 }
 
+/** Word иногда теряет закрывающую скобку при переносе формулы: добиваем баланс. */
+export function balanceParens(s: string): string {
+  let depth = 0;
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+  }
+  return depth > 0 ? s + ')'.repeat(depth) : s;
+}
+
 /** Сегмент текста → формула NyaMath или null. */
 function formulaFromSegment(segment: string, cleanParens = true): string | null {
   let s = segment.trim();
@@ -1315,7 +1325,7 @@ function formulaFromSegment(segment: string, cleanParens = true): string | null 
   // диапазоны «3,98…4,90» — не одно значение, не пытаемся присвоить
   if (/…|\.\.\./.test(rhs1)) return null;
   const lhs = normalizeDocxMath(lhsRaw);
-  const rhs = normalizeDocxMath(rhs1);
+  const rhs = balanceParens(normalizeDocxMath(rhs1));
   if (!lhs || !rhs) return null;
   if (isAssignable(lhs)) return `${lhs} := ${rhs} =`;
   return `${lhs} =`;

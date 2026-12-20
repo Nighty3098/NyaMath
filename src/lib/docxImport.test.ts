@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { deflateRawSync } from 'node:zlib';
-import { docxToImport, normalizeDocxMath, parseDocxFile, type DocxParseResult } from './docxImport';
+import {
+  balanceParens,
+  docxToImport,
+  normalizeDocxMath,
+  parseDocxFile,
+  type DocxParseResult,
+} from './docxImport';
 
 /* ---------------- минимальный ZIP-конструктор ---------------- */
 
@@ -297,3 +303,16 @@ function emptyStats(): DocxParseResult['stats'] {
     objects: 0,
   };
 }
+
+describe('docxImport: нормализация формул', () => {
+  it('точка-умножение ∙ и ∗ → *', () => {
+    expect(normalizeDocxMath('a∙b')).toBe('a*b');
+    expect(normalizeDocxMath('a∗b')).toBe('a*b');
+  });
+
+  it('balanceParens добивает пропущенную )', () => {
+    expect(balanceParens('sin(x')).toBe('sin(x)');
+    expect(balanceParens('sin(x)')).toBe('sin(x)');
+    expect(balanceParens('(a+(b')).toBe('(a+(b))');
+  });
+});

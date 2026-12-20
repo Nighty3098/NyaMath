@@ -45,10 +45,21 @@ export const RU_FUNCTION_ALIASES: Record<string, string> = {
 
 const RU_CALL = /(?<![\p{L}\p{N}_])([\p{Script=Cyrillic}_][\p{L}\p{N}_]*)\s*(?=\()/gu;
 
-/** Заменить русские имена вызываемых функций на канонические. */
+/** Латинская инженерная нотация (tg, sh, ch…), тоже только для вызовов. */
+const LATIN_ALIASES: Record<string, string> = {
+  tg: 'tan',
+  ctg: 'cot',
+  sh: 'sinh',
+  ch: 'cosh',
+  th: 'tanh',
+  arctg: 'atan',
+  lg: 'log10',
+};
+const LATIN_CALL = /(?<![\p{L}\p{N}_])(arctg|ctg|tg|sh|ch|th|lg)\s*(?=\()/gu;
+
+/** Заменить русские и латинские инженерные имена вызываемых функций. */
 export function localizeFunctionNames(input: string): string {
-  return input.replace(RU_CALL, (whole, name: string) => {
-    const mapped = RU_FUNCTION_ALIASES[name.toLowerCase()];
-    return mapped ?? whole;
-  });
+  return input
+    .replace(RU_CALL, (whole, name: string) => RU_FUNCTION_ALIASES[name.toLowerCase()] ?? whole)
+    .replace(LATIN_CALL, (whole, name: string) => LATIN_ALIASES[name] ?? whole);
 }
