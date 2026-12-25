@@ -8,17 +8,12 @@
  * зависят от CSS-transform холста), иначе стрелка начиналась бы у края
  * воображаемой 640-пиксельной рамки.
  */
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { arrowPath, depArrows } from '../lib/depArrows';
 
-export default function DependencyArrows() {
+const DependencyArrowsSvg = memo(function DependencyArrowsSvg({ varName }: { varName: string }) {
   const blocks = useCanvasStore((s) => s.blocks);
-  const hoveredVar = useCanvasStore((s) => s.hoveredVar);
-  const selectedIds = useCanvasStore((s) => s.selectedIds);
-  const selectedVar =
-    selectedIds.length === 1 ? (blocks[selectedIds[0] as string]?.definedVar ?? null) : null;
-  const varName = hoveredVar ?? selectedVar;
 
   /**
    * Реальные размеры регионов на холсте (мировые px, без масштаба вьюпорта).
@@ -26,7 +21,7 @@ export default function DependencyArrows() {
    * а состояние хранить не нужно (иначе лишний каскадный рендер из эффекта).
    */
   const sized = useMemo(() => {
-    if (!varName || typeof document === 'undefined') return blocks;
+    if (typeof document === 'undefined') return blocks;
     // Один запрос по DOM вместо querySelector на каждый блок (было O(n²)).
     const els = new Map<string, HTMLElement>();
     document.querySelectorAll<HTMLElement>('[data-block-id]').forEach((el) => {
@@ -42,7 +37,7 @@ export default function DependencyArrows() {
           : b;
     }
     return out;
-  }, [blocks, varName]);
+  }, [blocks]);
 
   const arrows = useMemo(() => depArrows(sized, varName), [sized, varName]);
   if (!arrows.length) return null;
@@ -96,4 +91,20 @@ export default function DependencyArrows() {
       })}
     </svg>
   );
-}
+});
+
+/**
+ * Внешняя оболочка подписана только на имя активной переменной (примитив):
+ * без наведения/выделения блока с определением правки листа не перерисовывают
+ * слой стрелок и не сканируют DOM.
+ */
+export default memo(function DependencyArrows() {
+  const hoveredVar = useCanvasStore((s) => s.hoveredVar);
+  const selectedVar = useCanvasStore((s) => {
+    if (s.selectedIds.length !== 1) return null;
+    return s.blocks[s.selectedIds[0] as string]?.definedVar ?? null;
+  });
+  const varName = hoveredVar ?? selectedVar;
+  if (!varName) return null;
+  return <DependencyArrowsSvg varName={varName} />;
+});

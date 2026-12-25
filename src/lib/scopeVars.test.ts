@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { recalculateAll, type MathBlockData } from '../engine/dependencies';
-import { collectScopeVars } from './scopeVars';
+import { collectScopeVars, scopeVarCount } from './scopeVars';
 
 let id = 0;
 function block(
@@ -58,5 +58,17 @@ describe('scope telemetry', () => {
     ];
     const rec = recalculateAll(list);
     expect(collectScopeVars(rec.blocks)).toEqual([]);
+  });
+
+  it('scopeVarCount кэширует счётчик по ссылке и обновляется на новых blocks', () => {
+    const rec1 = recalculateAll([
+      block('math', 60, { rawInput: 'x := 5' }),
+      block('math', 124, { rawInput: 'y := x + 1 =' }),
+      block('math', 188, { rawInput: 'x := 7' }),
+    ]);
+    expect(scopeVarCount(rec1.blocks)).toBe(2);
+    expect(scopeVarCount(rec1.blocks)).toBe(2);
+    const rec2 = recalculateAll([block('math', 60, { rawInput: 'z := 1' })]);
+    expect(scopeVarCount(rec2.blocks)).toBe(1);
   });
 });

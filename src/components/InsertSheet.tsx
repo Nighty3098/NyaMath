@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { t } from '../i18n';
 import {
@@ -21,7 +21,7 @@ import { useDialogFocus } from './useDialogFocus';
  * на узких экранах (md:hidden). Вставляет в центр текущего вида, а не
  * в прицел: на телефоне прицел легко увезти за край экрана паном.
  */
-export default function InsertSheet({ center }: { center: () => { x: number; y: number } }) {
+export default memo(function InsertSheet({ center }: { center: () => { x: number; y: number } }) {
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -125,4 +125,4 @@ export default function InsertSheet({ center }: { center: () => { x: number; y: 
       )}
     </>
   );
-}
+});

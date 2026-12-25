@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
-import { collectScopeVars } from '../lib/scopeVars';
+import { scopeVarCount } from '../lib/scopeVars';
 import { statusTone, type StatusTone } from '../lib/status';
 import { t } from '../i18n';
 
@@ -17,7 +16,6 @@ const DOT: Record<StatusTone, string> = {
  * кликабельного нет — действия остаются в MenuBar.
  */
 export default function StatusBar({ onOpenNavigator }: { onOpenNavigator?: () => void }) {
-  const blocks = useCanvasStore((s) => s.blocks);
   const calcMs = useCanvasStore((s) => s.calcMs);
   const staleIds = useCanvasStore((s) => s.staleIds);
   const calcStale = useCanvasStore((s) => s.calcStale);
@@ -29,9 +27,14 @@ export default function StatusBar({ onOpenNavigator }: { onOpenNavigator?: () =>
   const angleMode = useCanvasStore((s) => s.angleMode);
   useCanvasStore((s) => s.lang);
 
-  const errCount = useMemo(() => Object.values(blocks).filter((b) => b.error).length, [blocks]);
-  const varCount = useMemo(() => collectScopeVars(blocks).length, [blocks]);
-  const blockCount = Object.keys(blocks).length;
+  // Примитивные селекторы: правки без изменения счётчиков не рендерят статусбар.
+  const errCount = useCanvasStore((s) => {
+    let n = 0;
+    for (const b of Object.values(s.blocks)) if (b.error) n++;
+    return n;
+  });
+  const varCount = useCanvasStore((s) => scopeVarCount(s.blocks));
+  const blockCount = useCanvasStore((s) => Object.keys(s.blocks).length);
   const stale = staleIds.length > 0 || calcStale;
   const tone = statusTone(errCount, staleIds.length, computeActive);
 

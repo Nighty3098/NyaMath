@@ -792,7 +792,6 @@ body {
   display: grid;
   place-items: center;
   background: var(--accent-soft);
-  backdrop-filter: blur(2px);
 }
 .nya-drop-card {
   padding: 26px 38px;
@@ -883,7 +882,6 @@ body {
   --radius-s: 6px;
   --radius-m: 8px;
   --radius-l: 12px;
-  --chrome-blur: saturate(1.1) blur(10px);
 }
 
 /* Тулбар: спокойные кнопки с единой геометрией */
@@ -1085,17 +1083,13 @@ textarea.nya-editor {
   background: var(--danger);
 }
 
-/* Зумбар-пилюля и палитра: стекло, минимум шума */
+/* Зумбар-пилюля и палитра: без backdrop-filter — он переплавляет фон
+   каждый кадр панорамы/скролла и был заметным источником лагов. */
 .nya-zoombar {
   border-radius: 999px;
-  backdrop-filter: var(--chrome-blur);
 }
 .pal-pack {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  backdrop-filter: var(--chrome-blur);
-  background: color-mix(in srgb, var(--chrome) 88%, transparent);
+  background: var(--chrome);
 }
 
 /* ===== Выпадающие меню: одноразовый вход при монтировании — keyframes ===== */

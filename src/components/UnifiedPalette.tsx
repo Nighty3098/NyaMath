@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   saveUnifiedUi,
   useCanvasStore,
@@ -12,7 +12,7 @@ import PaletteContent from './PaletteContent';
 import ElementsContent from './ElementsContent';
 import VariablesContent from './VariablesContent';
 import { saveDetachedPos } from '../lib/detachedPos';
-import { collectScopeVars } from '../lib/scopeVars';
+import { scopeVarCount } from '../lib/scopeVars';
 import { useGlobalEscape } from './useDialogFocus';
 
 const POS_KEY = 'nyamath-unified-palette-pos';
@@ -35,6 +35,17 @@ function loadPos(): { x: number; y: number } {
   } catch {
     return fallback;
   }
+}
+
+/** Бейдж числа переменных живёт только внутри открытой палитры:
+ *  скрытая палитра не пересчитывает scope на каждую правку листа. */
+function PaletteVarBadge() {
+  const count = useCanvasStore((s) => scopeVarCount(s.blocks));
+  return (
+    <span className="math-input tabular-nums text-[9px] opacity-70 absolute bottom-0.5">
+      {count}
+    </span>
+  );
 }
 
 interface TabDef {
@@ -70,7 +81,6 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
   const setPaletteSize = useCanvasStore((s) => s.setUnifiedSize);
   const dockW = useCanvasStore((s) => s.unifiedDockW);
   const setDockW = useCanvasStore((s) => s.setUnifiedDockW);
-  const blocks = useCanvasStore((s) => s.blocks);
   // подписка ради перерендера при смене языка
   useCanvasStore((s) => s.lang);
 
@@ -126,7 +136,6 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
     if (st.scopeMonOpen) st.toggleScopeMon();
   };
   useGlobalEscape(closeAll, mode === 'float' && visible);
-  const varCount = useMemo(() => collectScopeVars(blocks).length, [blocks]);
 
   // Функции и формулы — одна вкладка: id 'functions' сохраняем для стора,
   // но показываем объединённый список с общим поиском.
@@ -428,11 +437,7 @@ export default function UnifiedPalette({ onOpenNavigator }: { onOpenNavigator?: 
               }}
             />
             <Icon />
-            {tb.id === 'variables' && (
-              <span className="math-input tabular-nums text-[9px] opacity-70 absolute bottom-0.5">
-                {varCount}
-              </span>
-            )}
+            {tb.id === 'variables' && <PaletteVarBadge />}
           </button>
         );
       })}

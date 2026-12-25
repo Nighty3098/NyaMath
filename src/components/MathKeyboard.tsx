@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { ICalc, IX } from './Icon';
 import { t } from '../i18n';
@@ -33,7 +33,7 @@ const KEYS: { label: string; text: string; hint: string }[] = [
  * onPointerDown + preventDefault: клик не уводит фокус из редактора,
  * иначе blur закроет редактор раньше вставки.
  */
-export default function MathKeyboard() {
+export default memo(function MathKeyboard() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   useCanvasStore((s) => s.lang);
@@ -85,4 +85,4 @@ export default function MathKeyboard() {
       </button>
     </div>
   );
-}
+});

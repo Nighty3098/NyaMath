@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCanvasStore } from '../store/canvasStore';
 import { ask, notify, openShare } from '../store/uiStore';
@@ -155,7 +155,6 @@ export default function MenuBar({
   onOpenNavigator,
   onOpenProblems,
 }: MenuBarProps) {
-  const blocks = useCanvasStore((s) => s.blocks);
   const addBlock = useCanvasStore((s) => s.addBlock);
   const addPlotBlock = useCanvasStore((s) => s.addPlotBlock);
   const addContourBlock = useCanvasStore((s) => s.addContourBlock);
@@ -247,8 +246,13 @@ export default function MenuBar({
   const showWindowControls =
     window.nyaElectron?.platform === 'win32' || window.nyaElectron?.platform === 'linux';
   const [windowMaximized, setWindowMaximized] = useState(false);
-  // Кружок состояния расчёта: зелёный — чисто, красный — есть ошибки
-  const errCount = useMemo(() => Object.values(blocks).filter((b) => b.error).length, [blocks]);
+  // Кружок состояния расчёта: зелёный — чисто, красный — есть ошибки.
+  // Примитив в селекторе: правки блоков без ошибок не рендерят менюбар.
+  const errCount = useCanvasStore((s) => {
+    let n = 0;
+    for (const b of Object.values(s.blocks)) if (b.error) n++;
+    return n;
+  });
 
   useEffect(() => {
     if (!showWindowControls || !windowControls) return;
@@ -525,7 +529,7 @@ export default function MenuBar({
           icon: <ISave />,
           label: t('menu.save'),
           hint: 'Ctrl+S',
-          action: run(() => void saveDocument(blocks, calcPrecision)),
+          action: run(() => void saveDocument(useCanvasStore.getState().blocks, calcPrecision)),
         },
         { id: 'open', icon: <IOpen />, label: t('menu.open'), action: run(onOpenFile) },
         {
@@ -552,25 +556,25 @@ export default function MenuBar({
           id: 'export-md',
           icon: <ICopy />,
           label: t('menu.exportMd'),
-          action: run(() => downloadMarkdown(blocks)),
+          action: run(() => downloadMarkdown(useCanvasStore.getState().blocks)),
         },
         {
           id: 'export-tex',
           icon: <ICopy />,
           label: t('menu.exportTex'),
-          action: run(() => downloadLatexReport(blocks)),
+          action: run(() => downloadLatexReport(useCanvasStore.getState().blocks)),
         },
         {
           id: 'export-doc',
           icon: <ICopy />,
           label: t('menu.exportDoc'),
-          action: run(() => downloadDocx(blocks, lang)),
+          action: run(() => downloadDocx(useCanvasStore.getState().blocks, lang)),
         },
         {
           id: 'export-mcdx',
           icon: <ICopy />,
           label: t('menu.exportMcdx'),
-          action: run(() => downloadMcdx(blocks)),
+          action: run(() => downloadMcdx(useCanvasStore.getState().blocks)),
         },
         {
           id: 'export-code',
@@ -589,13 +593,13 @@ export default function MenuBar({
           id: 'export-scope-csv',
           icon: <ICopy />,
           label: t('menu.exportScopeCsv'),
-          action: run(() => downloadScopeCsv(blocks)),
+          action: run(() => downloadScopeCsv(useCanvasStore.getState().blocks)),
         },
         {
           id: 'export-scope-xls',
           icon: <ICopy />,
           label: t('menu.exportScopeXls'),
-          action: run(() => downloadScopeXlsx(blocks, lang)),
+          action: run(() => downloadScopeXlsx(useCanvasStore.getState().blocks, lang)),
         },
         {
           id: 'snaps-sub',

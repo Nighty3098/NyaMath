@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useCanvasStore } from '../store/canvasStore';
 import { IFormula, IPlot, IZap } from './Icon';
 import { t } from '../i18n';
@@ -7,7 +8,7 @@ import { t } from '../i18n';
  * с тремя чипами в один клик. Показывается, только если блоков нет
  * (приветствие уже закрыто). В печати скрыта.
  */
-export default function EmptyStarter() {
+export default memo(function EmptyStarter() {
   const addBlock = useCanvasStore((s) => s.addBlock);
   const addPlotBlock = useCanvasStore((s) => s.addPlotBlock);
   const loadQuickstart = useCanvasStore((s) => s.loadQuickstart);
@@ -68,4 +69,4 @@ export default function EmptyStarter() {
       </div>
     </div>
   );
-}
+});

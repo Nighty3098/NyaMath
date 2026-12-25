@@ -60,7 +60,7 @@ function notesText(notes: string[]): string {
 export default function App() {
   const theme = useCanvasStore((s) => s.theme);
   const lang = useCanvasStore((s) => s.lang);
-  const blocks = useCanvasStore((s) => s.blocks);
+  const hasBlocks = useCanvasStore((s) => Object.keys(s.blocks).length > 0);
   const inspectorOpen = useCanvasStore((s) => s.inspectorOpen);
   const projectorMode = useCanvasStore((s) => s.projectorMode);
   const referenceOpen = useCanvasStore((s) => s.referenceOpen);
@@ -470,8 +470,7 @@ export default function App() {
   };
   const closeUpdate = useCallback(() => setUpdateInfo(null), []);
   const showWelcome =
-    !updateInfo &&
-    (welcomeForced || (!welcomeDismissed && !shareIncoming && Object.keys(blocks).length === 0));
+    !updateInfo && (welcomeForced || (!welcomeDismissed && !shareIncoming && !hasBlocks));
 
   return (
     <div

@@ -747,6 +747,11 @@ export default function Canvas() {
   const dataRef = useRef({ list, view, size });
   dataRef.current = { list, view, size };
   useEffect(() => {
+    if (!virtualize) {
+      // Без виртуализации все блоки смонтированы: Calculate Now считает весь лист.
+      useCanvasStore.getState().setVisibleIds([]);
+      return;
+    }
     const push = () => {
       const d = dataRef.current;
       const rect = viewportRect({ x: d.view.x, y: d.view.y, k: d.view.k }, d.size);
@@ -755,7 +760,7 @@ export default function Canvas() {
     push();
     const t = setInterval(push, 500);
     return () => clearInterval(t);
-  }, []);
+  }, [virtualize]);
 
   // Точечная сетка в экранных координатах (Notion-стиль): шаг следует за камерой
   const mod = (a: number, n: number) => ((a % n) + n) % n;
