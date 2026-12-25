@@ -276,6 +276,30 @@ export function slimWorkerInput(b: MathBlockData): SlimBlock {
   return o as SlimBlock;
 }
 
+/** Совпадают ли входные поля блока (то, что реально считает воркер). */
+export function sameWorkerInput(a: MathBlockData, b: MathBlockData): boolean {
+  if (a === b) return true;
+  for (const k of SLIM_KEYS) {
+    if (!Object.is(a[k], b[k])) return false;
+  }
+  return true;
+}
+
+/** Не изменились ли входы расчёта, пока джоба считалась в воркере. */
+export function sameBlocksInput(
+  a: Record<string, MathBlockData>,
+  b: Record<string, MathBlockData>,
+): boolean {
+  if (a === b) return true;
+  const ids = Object.keys(a);
+  if (ids.length !== Object.keys(b).length) return false;
+  for (const id of ids) {
+    const bb = b[id];
+    if (!bb || !sameWorkerInput(a[id], bb)) return false;
+  }
+  return true;
+}
+
 /* ---------------- def-строки для пересборки scope ---------------- */
 
 /**

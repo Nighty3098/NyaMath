@@ -4,6 +4,8 @@ import {
   collectDefLines,
   deserializeScopeValue,
   rebuildMainScope,
+  sameBlocksInput,
+  sameWorkerInput,
   serializeScopeValue,
   slimWorkerInput,
   type SerVal,
@@ -136,6 +138,39 @@ describe('workerProtocol: slim', () => {
     expect(s.rawInput).toBe('x := 5');
     expect(s.sliderVar).toBe('k');
     expect(s.exportName).toBe('e');
+  });
+
+  it('sameWorkerInput сравнивает только входы расчёта', () => {
+    const base = block(60, { rawInput: 'x := 5' });
+    expect(sameWorkerInput(base, { ...base })).toBe(true);
+    // derived/UI-поля не влияют на вход
+    expect(
+      sameWorkerInput(base, {
+        ...base,
+        resultStr: '5',
+        error: 'старое',
+        comment: 'заметка',
+        visibility: 'hide',
+        geometry: null,
+      }),
+    ).toBe(true);
+    expect(sameWorkerInput(base, { ...base, rawInput: 'x := 6' })).toBe(false);
+    expect(sameWorkerInput(base, { ...base, disabled: true })).toBe(false);
+    expect(sameWorkerInput(base, { ...base, y: 124 })).toBe(false);
+  });
+
+  it('sameBlocksInput ловит правки, добавление и удаление блоков', () => {
+    const a = block(60, { rawInput: 'a := 1' });
+    const b = block(124, { rawInput: 'b := a + 1' });
+    const one = { [a.id]: a, [b.id]: b };
+    const copy = { [a.id]: { ...a, resultStr: '1' }, [b.id]: { ...b, comment: 'c' } };
+    expect(sameBlocksInput(one, one)).toBe(true);
+    expect(sameBlocksInput(one, copy)).toBe(true);
+    expect(sameBlocksInput(one, { ...copy, [a.id]: { ...a, rawInput: 'a := 2' } })).toBe(false);
+    const extra = block(188, { rawInput: 'c := 3' });
+    expect(sameBlocksInput(one, { ...copy, [extra.id]: extra })).toBe(false);
+    const withoutB = { [a.id]: copy[a.id] };
+    expect(sameBlocksInput(one, withoutB)).toBe(false);
   });
 });
 

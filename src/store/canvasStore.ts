@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { v4 as uuid } from 'uuid';
-import type { BlockVisibility, MathBlockData } from '../engine/dependencies';
+import {
+  getLastScope,
+  setLastScope,
+  type BlockVisibility,
+  type MathBlockData,
+} from '../engine/dependencies';
+import { sameBlocksInput } from '../engine/workerProtocol';
 import { getDemoItems, getDemoLines, getTemplate } from '../lib/db';
 import { loadTheme, saveTheme, THEMES, type ThemeName } from '../theme';
 import { getSimModel, listSimModels, simModelPatch } from '../engine/simEngine';
@@ -466,8 +472,6 @@ function restore(): Record<string, MathBlockData> {
       const b = migrate(item);
       if (b) rec[b.id] = b;
     }
-    // стартовый пересчёт — тоже в воркере: restore обязан вернуться синхронно
-    scheduleRecalcAsync(30);
     return rec;
   } catch {
     return {};
@@ -823,7 +827,10 @@ async function runRecalcJob(only?: Set<string>): Promise<void> {
       rerunRequested = false;
       const rev = ++recalcRev;
       const st0 = useCanvasStore.getState();
-      const list = Object.values(st0.blocks);
+      const snapshotBlocks = st0.blocks;
+      const list = Object.values(snapshotBlocks);
+      // scope до джобы: если входы успели измениться, вернём его, а не устаревший
+      const prevScope = getLastScope();
       // only фиксируем на входе попытки (видимость могла уже сдвинуться)
       const attemptOnly = only && only.size > 0 ? new Set(only) : undefined;
       useCanvasStore.setState({ computeActive: true, computeError: null });
@@ -869,11 +876,28 @@ async function runRecalcJob(only?: Set<string>): Promise<void> {
         if (!rerunRequested) break;
         continue;
       }
+      // Пока воркер считал, пользователь мог продолжить набор/поменять входы.
+      // Такой результат устарел целиком (inputs → scope → зависимые блоки):
+      // не затираем свежий ввод и ждём перезапуск джобы по дебаунсу.
+      if (!sameBlocksInput(snapshotBlocks, useCanvasStore.getState().blocks)) {
+        setLastScope(prevScope);
+        if (!rerunRequested) break;
+        continue;
+      }
       if (outcome.changed) {
-        persist(outcome.blocks);
+        // Воркер видит только slim-входы; поверх них переносим результат на
+        // актуальные блоки, сохраняя не входящие в расчёт поля (заметки,
+        // видимость, геометрия и т.п.), которые тоже могли поменяться.
+        const curBlocks = useCanvasStore.getState().blocks;
+        const merged: Record<string, MathBlockData> = {};
+        for (const [id, cur] of Object.entries(curBlocks)) {
+          const out = outcome.blocks[id];
+          merged[id] = out ? { ...cur, ...out } : cur;
+        }
+        persist(merged);
         const s = useCanvasStore.getState();
         useCanvasStore.setState({
-          blocks: outcome.blocks,
+          blocks: merged,
           recalcCounter: s.recalcCounter + 1,
           calcMs: stampMs(t0),
         });
@@ -2279,8 +2303,8 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
 // Стартовый пересчёт восстановленного документа — тоже в воркере:
 // restore обязан вернуться синхронно, сохранённые результаты видны сразу,
-// джоба дотягивает свежесть следом.
-scheduleRecalcAsync(30);
+// джоба дотягивает свежесть следом. На пустом листе воркер не поднимаем.
+if (Object.keys(useCanvasStore.getState().blocks).length > 0) scheduleRecalcAsync(30);
 
 /** Сохранить режим/размеры/показ палитры (вызывать по окончании жеста ресайза/дока). */
 export function savePaletteUi(variant: 'functions' | 'formulas' | 'constants' = 'functions') {
