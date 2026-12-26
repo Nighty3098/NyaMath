@@ -75,6 +75,7 @@ import { ENGINE_VERSION } from '../engine/version';
 import { blankBlock, normalizeBlock, slimBlockRecord, type BlockKind } from '../lib/blocks';
 import { buildImportedBlocks } from '../lib/importBlocks';
 import { normalizeGeometry } from '../lib/geometry';
+import { normalizeChemConfig } from '../lib/chem/types';
 import type { ImportBlock } from '../lib/importDoc';
 
 /* Настройки листа/форматы/палитры: персист — в store/persist.ts. */
@@ -306,6 +307,8 @@ export interface CanvasState {
   addTocBlock: (x: number, y: number) => void;
   /** Геометрический блок (точки/отрезки/окружности) в точке прицела */
   addGeometryBlock: (x: number, y: number) => void;
+  /** Химико-физический визуализатор (2D/3D) в точке прицела */
+  addChemBlock: (x: number, y: number) => void;
   /** Панель телеметрии переменных */
   scopeMonOpen: boolean;
   toggleScopeMon: () => void;
@@ -385,6 +388,7 @@ const FALLBACK_REGION_W: Record<MathBlockData['kind'], number> = {
   plot3d: 560,
   sim: 560,
   geometry: 460,
+  chem: 640,
 };
 const FALLBACK_REGION_H: Record<MathBlockData['kind'], number> = {
   math: 140,
@@ -396,6 +400,7 @@ const FALLBACK_REGION_H: Record<MathBlockData['kind'], number> = {
   plot3d: 600,
   sim: 900,
   geometry: 320,
+  chem: 680,
 };
 
 type RegionSize = { w: number; h: number };
@@ -1462,6 +1467,24 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     set({ blocks: next, selectedIds: [id] });
   },
 
+  addChemBlock: (x, y) => {
+    pushHistory(get, set as SetFn, true);
+    const id = uuid();
+    const next: Record<string, MathBlockData> = {
+      ...get().blocks,
+      [id]: {
+        ...blank(id, x, y),
+        kind: 'chem',
+        rawInput: 'chem',
+        chem: normalizeChemConfig(undefined),
+        w: fitViewportWidth(640),
+        h: 680,
+      },
+    };
+    persist(next);
+    set({ blocks: next, selectedIds: [id] });
+  },
+
   scopeMonOpen: false,
   toggleScopeMon: () => {
     const open = !get().scopeMonOpen;
@@ -2284,9 +2307,11 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
           ? 600
           : cur.kind === 'sim'
             ? 900
-            : cur.kind === 'program'
-              ? 420
-              : 160;
+            : cur.kind === 'chem'
+              ? 680
+              : cur.kind === 'program'
+                ? 420
+                : 160;
     const below = cur.y + (typeof cur.h === 'number' ? cur.h : fallbackH) + 40;
     const { plotPreview: _pp, resultTable: _rt, simResult: _sr, ...rest } = cur;
     void _pp;
@@ -2294,7 +2319,15 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
     void _sr;
     const next = {
       ...get().blocks,
-      [nid]: { ...rest, id: nid, y: below, plotPreview: null, resultTable: null, simResult: null },
+      [nid]: {
+        ...rest,
+        ...(cur.chem ? { chem: normalizeChemConfig(cur.chem) } : {}),
+        id: nid,
+        y: below,
+        plotPreview: null,
+        resultTable: null,
+        simResult: null,
+      },
     };
     persist(next);
     set({ blocks: next, selectedIds: [nid] });

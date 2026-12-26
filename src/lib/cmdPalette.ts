@@ -18,6 +18,7 @@ export type CmdId =
   | 'ins-sim'
   | 'ins-slider'
   | 'ins-geometry'
+  | 'ins-chem'
   | 'recalc'
   | 'calc-now'
   | 'scope-mon'
@@ -106,7 +107,34 @@ export const COMMANDS: CmdSpec[] = [
     id: 'ins-geometry',
     ru: 'Новая геометрия',
     en: 'New geometry',
-    keywords: ['geometry', 'геометрия', 'точка', 'отрезок', 'окружность', 'point', 'segment', 'circle'],
+    keywords: [
+      'geometry',
+      'геометрия',
+      'точка',
+      'отрезок',
+      'окружность',
+      'point',
+      'segment',
+      'circle',
+    ],
+  },
+  {
+    id: 'ins-chem',
+    ru: 'Химия и частицы (2D/3D)',
+    en: 'Chemistry & particles (2D/3D)',
+    keywords: [
+      'chem',
+      'chemistry',
+      'molecule',
+      'reaction',
+      'particle',
+      'atom',
+      'химия',
+      'молекула',
+      'реакция',
+      'частицы',
+      'атом',
+    ],
   },
   {
     id: 'recalc',

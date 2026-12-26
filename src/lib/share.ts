@@ -15,7 +15,7 @@
  * Формат v1 (compact): `[1, [[dy, kind, main, extra?], …]]`
  *   - `dy` — дельта Y от предыдущего блока (первый — абсолютный), округлена.
  *     Порядок сверху-вниз = порядок вычислений движка.
- *   - `kind`: 0 math, 1 text, 2 plot, 3 plot3d, 4 program, 5 sim, 6 contour, 7 slider.
+ *   - `kind`: 0 math, 1 text, 2 plot, 3 plot3d, 4 program, 5 sim, 6 contour, 7 slider, 8 chem.
  *   - `main`: rawInput (math/text/program), plotFn (plot/plot3d/contour), '' (sim).
  *   - `extra`: только нестандартные поля (x≠80, диапазоны, exportName, sim-поля…).
  *     Пустой extra опускается. id НЕ храним (36 символов × N) — генерим заново.
@@ -34,6 +34,7 @@ import { normalizeCalcPrecision, type CalculationPrecision } from '../engine/pre
 import { getDemoItems, getDemoLines } from './db';
 import { FROZEN_PHRASES } from './sharePhrases';
 import { copyTextToClipboard } from './exportFiles';
+import { normalizeChemConfig } from './chem/types';
 
 const VERSION_DEFLATE = '1';
 const VERSION_PLAIN = '0';
@@ -54,6 +55,7 @@ const KIND_TO_CODE: Record<string, number> = {
   sim: 5,
   contour: 6,
   slider: 7,
+  chem: 8,
 };
 const CODE_TO_KIND = [
   'math',
@@ -64,6 +66,7 @@ const CODE_TO_KIND = [
   'sim',
   'contour',
   'slider',
+  'chem',
 ] as const;
 
 type CompactExtra = Record<string, string | number | boolean>;
@@ -123,6 +126,9 @@ function slimBlocks(blocks: Record<string, SlimSource>): CompactBlock[] {
       put(extra, 'r', b.plotResolution, 48);
       if (b.plotWireframe === true) extra.f = 1;
       out.push(fin(dy, kind, b.plotFn ?? '', extra));
+    } else if (b.kind === 'chem') {
+      if (b.chem != null) extra.chem = JSON.stringify(b.chem);
+      out.push(fin(dy, kind, 'chem', extra));
     } else if (b.kind === 'program') {
       if (b.exportName) extra.e = b.exportName;
       out.push(fin(dy, kind, b.rawInput, extra));
@@ -215,6 +221,16 @@ function expandBlocks(data: CompactBlock[]): Record<string, unknown>[] {
         if (extra.Y !== undefined) b.plotYLabel = extra.Y;
         if (extra.G !== undefined) b.plotGrid = extra.G !== 0;
         if (extra.L !== undefined) b.plotLegend = extra.L !== 0;
+      }
+    } else if (kind === 'chem') {
+      b.rawInput = 'chem';
+      b.chem = normalizeChemConfig(undefined);
+      if (typeof extra.chem === 'string') {
+        try {
+          b.chem = normalizeChemConfig(JSON.parse(extra.chem));
+        } catch {
+          /* битый chem-extra → дефолтная сцена */
+        }
       }
     } else if (kind === 'program') {
       if (typeof extra.e === 'string') b.exportName = extra.e;
@@ -413,6 +429,7 @@ interface SlimSource {
   sliderMax?: number;
   sliderStep?: number;
   sliderVal?: number;
+  chem?: import('./chem/types').ChemConfig | null;
 }
 
 /** Каноническая запись примера — та же геометрия, что в сторе (loadTestScenario). */

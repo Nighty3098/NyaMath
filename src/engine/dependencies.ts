@@ -70,7 +70,17 @@ export interface MathBlockData {
   definedVar: string | null;
   /** true, если последняя строка блока — вывод (expr / expr =): результат показываем инлайн */
   isOutput: boolean;
-  kind: 'math' | 'plot' | 'text' | 'program' | 'plot3d' | 'sim' | 'contour' | 'slider' | 'geometry';
+  kind:
+    | 'math'
+    | 'plot'
+    | 'text'
+    | 'program'
+    | 'plot3d'
+    | 'sim'
+    | 'contour'
+    | 'slider'
+    | 'geometry'
+    | 'chem';
   /** Временная метка потоковой печати MCP: редактор показывает rawInput по буквам. */
   streaming?: boolean;
   /** Disable Evaluation: регион не считается, его имена не видны ниже */
@@ -122,6 +132,8 @@ export interface MathBlockData {
   plotMaxPoints?: number | null;
   /** Геометрический блок: точки/отрезки/окружности в локальных координатах. */
   geometry?: import('../lib/geometry').GeometryData | null;
+  /** Химико-физический визуализатор (2D SVG / 3D Three.js); в расчётах не участвует. */
+  chem?: import('../lib/chem/types').ChemConfig | null;
   plotMode?: 'auto' | 'surface' | 'points' | 'matrix';
   plotResolution?: number;
   plotWireframe?: boolean;
@@ -650,13 +662,14 @@ function createRecalcCtx(list: MathBlockData[], opts?: RecalcOpts): RecalcCtx {
       case 'plot3d':
       case 'contour':
       case 'text':
+      case 'chem':
         // pass-блоки не пишут в scope, но их СОДЕРЖИМОЕ — часть результата
-        // (displayLatex/plotFn). Без него правка текста/формулы графика даёт
+        // (displayLatex/plotFn/chem). Без него правка текста/формулы графика/сцены даёт
         // тот же fingerprint → cache-hit возвращает stale-объект и правка
         // молча откатывается (видно через MCP/sync: пуш принят, rev вырос,
         // а контент старый). Геометрия (x/y/w/h) по-прежнему не входит —
         // её переносит reuseHit.
-        fp = `pass:${b.kind}:${b.rawInput}|${b.plotFn ?? ''}|${b.plotXmin ?? ''}|${b.plotXmax ?? ''}|${b.plotYmin ?? ''}|${b.plotYmax ?? ''}|${b.plotMode ?? ''}|${b.plotResolution ?? ''}|${b.plotTitle ?? ''}|${b.plotXLabel ?? ''}|${b.plotYLabel ?? ''}${ordTag}`;
+        fp = `pass:${b.kind}:${b.rawInput}|${b.plotFn ?? ''}|${b.plotXmin ?? ''}|${b.plotXmax ?? ''}|${b.plotYmin ?? ''}|${b.plotYmax ?? ''}|${b.plotMode ?? ''}|${b.plotResolution ?? ''}|${b.plotTitle ?? ''}|${b.plotXLabel ?? ''}|${b.plotYLabel ?? ''}|${b.kind === 'chem' ? JSON.stringify(b.chem ?? null) : ''}${ordTag}`;
         break;
       default:
         fp = `m:${b.rawInput}${ordTag}|${depTag}`;
@@ -910,7 +923,8 @@ function computeBlockSync(b: MathBlockData, ctx: RecalcCtx): void {
     b.kind === 'plot3d' ||
     b.kind === 'text' ||
     b.kind === 'contour' ||
-    b.kind === 'geometry'
+    b.kind === 'geometry' ||
+    b.kind === 'chem'
   ) {
     const pkey = `${langTag}|${fpOf(b.id)}`;
     const pprev = recalcCache.get(b.id);

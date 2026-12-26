@@ -11,6 +11,23 @@ import { useCanvasStore } from '../store/canvasStore';
 import type { BlockVisibility, MathBlockData } from '../engine/dependencies';
 import { t } from '../i18n';
 import { ICheck, IComment, IX } from './Icon';
+import {
+  CHEM_COLOR_SCHEMES,
+  CHEM_FORCES,
+  CHEM_MODES,
+  CHEM_SCENES,
+  PARTICLE_GROUPS,
+  normalizeChemConfig,
+  type ChemColorScheme,
+  type ChemConfig,
+  type ChemForce,
+  type ChemMode,
+  type ChemScene,
+  type ParticleGroupFilter,
+} from '../lib/chem/types';
+import { prettyFormula } from '../lib/chem/elements';
+import { SUBSTANCES, resolveSubstance } from '../lib/chem/molecules';
+import { REACTIONS } from '../lib/chem/reactions';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -141,6 +158,267 @@ function VisibilitySelect({
   );
 }
 
+function ChemTypeProps({ b }: { b: MathBlockData }) {
+  const updatePlot = useCanvasStore((s) => s.updatePlot);
+  const lang = useCanvasStore((s) => s.lang);
+  const cfg = normalizeChemConfig(b.chem);
+  const patch = (p: Partial<ChemConfig>) =>
+    updatePlot(b.id, { chem: normalizeChemConfig({ ...cfg, ...p }) });
+  const sub = resolveSubstance(cfg.substanceId, cfg.customFormula);
+  const subValue =
+    cfg.substanceId === 'custom'
+      ? 'custom'
+      : (SUBSTANCES.find((m) => m.id === cfg.substanceId)?.id ?? sub.entry?.id ?? cfg.substanceId);
+  const selCls = `${inputCls} cursor-pointer`;
+  return (
+    <>
+      <Section title={t('insp.chem')}>
+        <div className="text-[11px] leading-4 text-[var(--faint)]">{t('insp.chemHint')}</div>
+        <Row label={t('chem.scene')}>
+          <select
+            className={selCls}
+            value={cfg.scene}
+            onChange={(e) => patch({ scene: e.currentTarget.value as ChemScene, selectedId: '' })}
+          >
+            {CHEM_SCENES.map((sc) => (
+              <option key={sc} value={sc}>
+                {t(`chem.scene.${sc}` as 'chem.scene.substance')}
+              </option>
+            ))}
+          </select>
+        </Row>
+        <Row label={t('chem.mode.2d') + ' / ' + t('chem.mode.3d')}>
+          <select
+            className={selCls}
+            value={cfg.mode}
+            onChange={(e) => patch({ mode: e.currentTarget.value as ChemMode })}
+          >
+            {CHEM_MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(m === '2d' ? 'chem.mode.2d' : 'chem.mode.3d')}
+              </option>
+            ))}
+          </select>
+        </Row>
+        {cfg.scene === 'substance' && (
+          <>
+            <Row label={t('chem.substance')}>
+              <select
+                className={selCls}
+                value={subValue}
+                onChange={(e) =>
+                  patch({
+                    substanceId: e.currentTarget.value,
+                    selectedId: '',
+                  })
+                }
+              >
+                <option value="custom">{t('chem.custom')}</option>
+                {SUBSTANCES.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {prettyFormula(m.formula)} — {lang === 'ru' ? m.nameRu : m.nameEn}
+                  </option>
+                ))}
+              </select>
+            </Row>
+            {cfg.substanceId === 'custom' && (
+              <TextCommit
+                label={t('chem.formula')}
+                value={cfg.customFormula}
+                placeholder={t('chem.formulaPh')}
+                onCommit={(v) =>
+                  patch({
+                    substanceId: 'custom',
+                    customFormula: v.trim().slice(0, 64),
+                    selectedId: '',
+                  })
+                }
+              />
+            )}
+          </>
+        )}
+        {cfg.scene === 'reaction' && (
+          <Row label={t('chem.reaction')}>
+            <select
+              className={selCls}
+              value={cfg.reactionId}
+              onChange={(e) => patch({ reactionId: e.currentTarget.value, selectedId: '' })}
+            >
+              {REACTIONS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {lang === 'ru' ? r.titleRu : r.titleEn}
+                </option>
+              ))}
+            </select>
+          </Row>
+        )}
+        {cfg.scene === 'particles' && (
+          <>
+            <Row label={t('chem.group')}>
+              <select
+                className={selCls}
+                value={cfg.particleGroup}
+                onChange={(e) =>
+                  patch({
+                    particleGroup: e.currentTarget.value as ParticleGroupFilter,
+                    selectedId: '',
+                  })
+                }
+              >
+                {PARTICLE_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    {t(
+                      (
+                        {
+                          all: 'chem.group.all',
+                          quark: 'chem.group.quark',
+                          lepton: 'chem.group.lepton',
+                          boson: 'chem.group.boson',
+                          composite: 'chem.group.composite',
+                        } as const
+                      )[g],
+                    )}
+                  </option>
+                ))}
+              </select>
+            </Row>
+            <div className="flex flex-col gap-1 text-[12px] text-[var(--chrome-soft)]">
+              <span>{t('chem.forces')}</span>
+              <div className="grid grid-cols-2 gap-1">
+                {CHEM_FORCES.map((f) => (
+                  <label key={f} className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[var(--accent-line)]"
+                      checked={cfg.activeForces.includes(f)}
+                      onChange={(e) =>
+                        patch({
+                          activeForces: e.currentTarget.checked
+                            ? [...cfg.activeForces, f]
+                            : cfg.activeForces.filter((x) => x !== f),
+                        })
+                      }
+                    />
+                    {t(
+                      (
+                        {
+                          strong: 'chem.force.strong',
+                          electromagnetic: 'chem.force.electromagnetic',
+                          weak: 'chem.force.weak',
+                          higgs: 'chem.force.higgs',
+                        } as const
+                      )[f as ChemForce],
+                    )}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-[12px] text-[var(--chrome-soft)]">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--accent-line)]"
+                checked={cfg.showAntiparticles}
+                onChange={(e) =>
+                  patch({ showAntiparticles: e.currentTarget.checked, selectedId: '' })
+                }
+              />
+              {t('chem.antiparticles')}
+            </label>
+          </>
+        )}
+        <Row label={t('chem.scheme')}>
+          <select
+            className={selCls}
+            value={cfg.colorScheme}
+            onChange={(e) => patch({ colorScheme: e.currentTarget.value as ChemColorScheme })}
+          >
+            {CHEM_COLOR_SCHEMES.map((sc) => (
+              <option key={sc} value={sc}>
+                {t(
+                  (
+                    {
+                      cpk: 'chem.scheme.cpk',
+                      pastel: 'chem.scheme.pastel',
+                      mono: 'chem.scheme.mono',
+                    } as const
+                  )[sc],
+                )}
+              </option>
+            ))}
+          </select>
+        </Row>
+        <Row label={t('chem.scale')}>
+          <input
+            type="range"
+            min={0.5}
+            max={2}
+            step={0.05}
+            value={cfg.atomScale}
+            className="flex-1 min-w-0 accent-[var(--accent-line)]"
+            onChange={(e) => patch({ atomScale: Number(e.currentTarget.value) })}
+          />
+          <span className="w-9 text-right tabular-nums text-[11px] text-[var(--chrome-soft)]">
+            {cfg.atomScale.toFixed(2)}×
+          </span>
+        </Row>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[var(--chrome-soft)]">
+          <label className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[var(--accent-line)]"
+              checked={cfg.showLabels}
+              onChange={(e) => patch({ showLabels: e.currentTarget.checked })}
+            />
+            {t('chem.labels')}
+          </label>
+          {cfg.scene !== 'particles' && (
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--accent-line)]"
+                checked={cfg.showBonds}
+                onChange={(e) => patch({ showBonds: e.currentTarget.checked })}
+              />
+              {t('chem.bonds')}
+            </label>
+          )}
+          {cfg.scene !== 'reaction' && (
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--accent-line)]"
+                checked={cfg.showCharges}
+                onChange={(e) => patch({ showCharges: e.currentTarget.checked })}
+              />
+              {t('chem.charges')}
+            </label>
+          )}
+          <label className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[var(--accent-line)]"
+              checked={cfg.showLegend}
+              onChange={(e) => patch({ showLegend: e.currentTarget.checked })}
+            />
+            {t('chem.legend')}
+          </label>
+          {cfg.mode === '3d' && (
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--accent-line)]"
+                checked={cfg.autoRotate}
+                onChange={(e) => patch({ autoRotate: e.currentTarget.checked })}
+              />
+              {t('chem.autorotate')}
+            </label>
+          )}
+        </div>
+      </Section>
+    </>
+  );
+}
+
 function KindProps({ b }: { b: MathBlockData }) {
   const updatePlot = useCanvasStore((s) => s.updatePlot);
   const updateSlider = useCanvasStore((s) => s.updateSlider);
@@ -148,6 +426,10 @@ function KindProps({ b }: { b: MathBlockData }) {
   const updateSim = useCanvasStore((s) => s.updateSim);
   const setExportName = useCanvasStore((s) => s.setExportName);
   const patch = (p: Partial<MathBlockData>) => updatePlot(b.id, p);
+
+  if (b.kind === 'chem') {
+    return <ChemTypeProps b={b} />;
+  }
 
   if (b.kind === 'plot' || b.kind === 'plot3d' || b.kind === 'contour') {
     return (
@@ -508,31 +790,33 @@ export default function InspectorPanel() {
               </div>
             </Section>
 
-            <Section title={t('insp.content')}>
-              <TextCommit
-                label={t('insp.rawInput')}
-                value={one.rawInput}
-                rows={4}
-                onCommit={(v) => updateInput(one.id, v)}
-              />
-              <div className="flex flex-col gap-1 text-[12px] text-[var(--chrome-soft)]">
-                <span className="flex items-center gap-1">
-                  <IComment /> {t('insp.comment')}
-                </span>
-                <textarea
-                  key={`${one.id}:${one.comment ?? ''}`}
-                  rows={2}
-                  defaultValue={one.comment ?? ''}
-                  placeholder={t('m.notePh')}
-                  className={`${inputCls} py-1`}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.blur();
-                    e.stopPropagation();
-                  }}
-                  onBlur={(e) => setBlockComment(one.id, e.currentTarget.value)}
+            {one.kind !== 'chem' && (
+              <Section title={t('insp.content')}>
+                <TextCommit
+                  label={t('insp.rawInput')}
+                  value={one.rawInput}
+                  rows={4}
+                  onCommit={(v) => updateInput(one.id, v)}
                 />
-              </div>
-            </Section>
+                <div className="flex flex-col gap-1 text-[12px] text-[var(--chrome-soft)]">
+                  <span className="flex items-center gap-1">
+                    <IComment /> {t('insp.comment')}
+                  </span>
+                  <textarea
+                    key={`${one.id}:${one.comment ?? ''}`}
+                    rows={2}
+                    defaultValue={one.comment ?? ''}
+                    placeholder={t('m.notePh')}
+                    className={`${inputCls} py-1`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.blur();
+                      e.stopPropagation();
+                    }}
+                    onBlur={(e) => setBlockComment(one.id, e.currentTarget.value)}
+                  />
+                </div>
+              </Section>
+            )}
 
             <KindProps b={one} />
 

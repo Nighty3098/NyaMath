@@ -217,6 +217,7 @@ export default function MenuBar({
   const addTextBlock = useCanvasStore((s) => s.addTextBlock);
   const addTocBlock = useCanvasStore((s) => s.addTocBlock);
   const addGeometryBlock = useCanvasStore((s) => s.addGeometryBlock);
+  const addChemBlock = useCanvasStore((s) => s.addChemBlock);
   const scopeMonOpen = useCanvasStore((s) => s.scopeMonOpen);
   const toggleScopeMon = useCanvasStore((s) => s.toggleScopeMon);
   const paletteOpen = useCanvasStore((s) => s.paletteOpen);
@@ -658,6 +659,12 @@ export default function MenuBar({
           icon: <IGrid />,
           label: t('menu.insGeometry'),
           action: run(insertAt((x, y) => addGeometryBlock(x, y))),
+        },
+        {
+          id: 'ins-chem',
+          icon: <IField />,
+          label: t('menu.insChem'),
+          action: run(insertAt((x, y) => addChemBlock(x, y))),
         },
         {
           id: 'ins-plot',

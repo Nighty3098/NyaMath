@@ -261,6 +261,7 @@ const SLIM_KEYS = [
   'simExport',
   'simSpeed',
   'simLoop',
+  'chem',
 ] as const;
 
 export type SlimBlock = Pick<MathBlockData, (typeof SLIM_KEYS)[number]>;

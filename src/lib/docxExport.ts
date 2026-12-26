@@ -9,6 +9,7 @@
 import type { MathBlockData } from '../engine/dependencies';
 import { isReportVisible, visibilityOf } from './blocks';
 import { downloadBlob } from './exportFiles';
+import { normalizeChemConfig } from './chem/types';
 import { mathToOmml, xmlEscape } from './omml';
 import { buildOutline, headingOf, isTocText, renderRefText, type OutlineEntry } from './toc';
 import { zipStore } from './zipWrite';
@@ -157,6 +158,25 @@ function blockParagraphs(
           }),
         ),
       ];
+    case 'chem': {
+      const cfg = normalizeChemConfig(b.chem);
+      const cap =
+        cfg.scene === 'substance'
+          ? cfg.substanceId === 'custom'
+            ? cfg.customFormula || 'custom'
+            : cfg.substanceId
+          : cfg.scene === 'reaction'
+            ? cfg.reactionId
+            : cfg.particleGroup;
+      return [
+        para(
+          run(`[${L ? 'Химия' : 'Chemistry'} (${cfg.scene}, ${cfg.mode}): ${cap.slice(0, 120)}]`, {
+            italic: true,
+            color: '595959',
+          }),
+        ),
+      ];
+    }
     default:
       return [];
   }

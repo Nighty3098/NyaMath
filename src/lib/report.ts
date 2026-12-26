@@ -8,13 +8,8 @@
 import type { MathBlockData } from '../engine/dependencies';
 import { isReportVisible, visibilityOf } from './blocks';
 import { downloadTextFile } from './exportFiles';
-import {
-  buildOutline,
-  headingOf,
-  isTocText,
-  renderRefText,
-  tocLines,
-} from './toc';
+import { normalizeChemConfig, type ChemConfig } from './chem/types';
+import { buildOutline, headingOf, isTocText, renderRefText, tocLines } from './toc';
 
 function sortedBlocks(blocks: Record<string, MathBlockData>): MathBlockData[] {
   return Object.values(blocks)
@@ -24,6 +19,14 @@ function sortedBlocks(blocks: Record<string, MathBlockData>): MathBlockData[] {
 
 function commentText(raw: string): string {
   return raw.replace(/^(\/\/|#)\s?/, '').trim();
+}
+
+function chemCaption(cfg: ChemConfig): string {
+  if (cfg.scene === 'substance') {
+    return cfg.substanceId === 'custom' ? cfg.customFormula || 'custom' : cfg.substanceId;
+  }
+  if (cfg.scene === 'reaction') return cfg.reactionId;
+  return cfg.particleGroup;
 }
 
 /** Готовая формула с результатом или пусто (пустые/битые без результата пропускаем молча). */
@@ -48,7 +51,9 @@ function plotCaption(b: MathBlockData): string {
   const title = (b.plotTitle ?? '').trim().slice(0, 120);
   const head = title || fn || 'plot';
   const units =
-    b.plotXUnit || b.plotYUnit ? ` [${b.plotXUnit ?? ''}${b.plotYUnit ? `; ${b.plotYUnit}` : ''}]` : '';
+    b.plotXUnit || b.plotYUnit
+      ? ` [${b.plotXUnit ?? ''}${b.plotYUnit ? `; ${b.plotYUnit}` : ''}]`
+      : '';
   return `${head}${units}`;
 }
 
@@ -101,6 +106,9 @@ export function blocksToMarkdown(blocks: Record<string, MathBlockData>): string 
       const range =
         b.simT0 !== undefined && b.simT1 !== undefined ? ` · t ∈ [${b.simT0}; ${b.simT1}]` : '';
       out.push(`> Simulation: \`${states}\`${solver}${range} (see the app for trajectories)`, '');
+    } else if (b.kind === 'chem') {
+      const cfg = normalizeChemConfig(b.chem);
+      out.push(`> Chemistry (${cfg.scene}, ${cfg.mode}): \`${chemCaption(cfg)}\``, '');
     } else if (b.kind === 'slider') {
       const name = b.sliderVar ?? 'k';
       if (input && result) out.push(`$$${name} = ${b.resultStr || '—'}$$\n`);
@@ -166,6 +174,9 @@ export function blocksToLatex(blocks: Record<string, MathBlockData>): string {
       out.push(`% figure: ${esc(plotCaption(b))}`, '');
     } else if (b.kind === 'sim') {
       out.push(`% simulation: ${esc((b.simStates ?? 'sim').slice(0, 160))}`, '');
+    } else if (b.kind === 'chem') {
+      const cfg = normalizeChemConfig(b.chem);
+      out.push(`% chemistry (${cfg.scene}, ${cfg.mode}): ${esc(chemCaption(cfg))}`, '');
     }
     if ((b.comment ?? '').trim()) out.push(`% 💬 ${esc(b.comment!.trim())}`, '');
   }

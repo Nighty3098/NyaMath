@@ -7,6 +7,15 @@
 import type { MathBlockData } from '../engine/dependencies';
 import { isReportVisible, visibilityOf } from './blocks';
 import { downloadTextFile } from './exportFiles';
+import { normalizeChemConfig, type ChemConfig } from './chem/types';
+
+function chemCaption(cfg: ChemConfig): string {
+  if (cfg.scene === 'substance') {
+    return cfg.substanceId === 'custom' ? cfg.customFormula || 'custom' : cfg.substanceId;
+  }
+  if (cfg.scene === 'reaction') return cfg.reactionId;
+  return cfg.particleGroup;
+}
 
 function sortedBlocks(blocks: Record<string, MathBlockData>): MathBlockData[] {
   return Object.values(blocks)
@@ -75,6 +84,10 @@ export function blocksToWordHtml(
     } else if (b.kind === 'sim') {
       body.push(
         `<p class="fig">[${L ? 'Моделирование' : 'Simulation'}: ${esc((b.simStates ?? '').slice(0, 120))}]</p>`,
+      );
+    } else if (b.kind === 'chem') {
+      body.push(
+        `<p class="fig">[${L ? 'Химия' : 'Chemistry'}: ${esc(chemCaption(normalizeChemConfig(b.chem)))}]</p>`,
       );
     }
   }

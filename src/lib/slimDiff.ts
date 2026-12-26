@@ -24,6 +24,8 @@ function diffBody(b: MathBlockData): string {
       return `${b.simStates ?? ''} | ${b.simDerivs ?? ''} | ${b.simInit ?? ''} | ${b.simSolver ?? ''}`;
     case 'geometry':
       return JSON.stringify(b.geometry ?? {});
+    case 'chem':
+      return JSON.stringify(b.chem ?? {});
   }
 }
 

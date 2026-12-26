@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import {
   IBlank,
   IContour,
+  IField,
   IFormula,
   IPlot,
   IPlot3d,
@@ -49,6 +50,7 @@ export default memo(function InsertSheet({ center }: { center: () => { x: number
       { icon: IProgram, label: t('menu.insProg'), add: (x, y) => st.addProgramBlock(x, y) },
       { icon: ISignal, label: t('menu.insSlider'), add: (x, y) => st.addSliderBlock(x, y) },
       { icon: ISim, label: t('menu.insSim'), add: (x, y) => st.addSimBlock(x, y) },
+      { icon: IField, label: t('menu.insChem'), add: (x, y) => st.addChemBlock(x, y) },
     ];
   })();
 

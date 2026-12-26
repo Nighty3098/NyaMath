@@ -505,6 +505,19 @@ export function blockToCode(b: MathBlockData, lang: CodeLang, ctx?: GenCtx): str
   if (b.kind === 'sim') {
     return [comment(`simulation: ${b.simStates ?? b.simMode ?? 'sim'}`, lang)];
   }
+  if (b.kind === 'chem') {
+    const c = b.chem;
+    const cap = !c
+      ? 'default'
+      : c.scene === 'substance'
+        ? c.substanceId === 'custom'
+          ? c.customFormula || 'custom'
+          : c.substanceId
+        : c.scene === 'reaction'
+          ? c.reactionId
+          : c.particleGroup;
+    return [comment(`chemistry (${c?.scene ?? 'substance'}, ${c?.mode ?? '2d'}): ${cap}`, lang)];
+  }
   if (b.kind === 'slider') {
     return [assignmentStatement(b.sliderVar ?? 'k', null, String(b.sliderVal ?? 0), c)];
   }

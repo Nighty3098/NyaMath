@@ -8,6 +8,7 @@ import {
   IChip,
   IContour,
   IDemo,
+  IField,
   IFormula,
   IGrid,
   IMoon,
@@ -49,6 +50,7 @@ const KIND_LABEL: Record<MathBlockData['kind'], StrKey> = {
   slider: 'nv.kind.slider',
   text: 'nv.kind.text',
   geometry: 'nv.kind.geometry',
+  chem: 'nv.kind.chem',
 };
 
 const KIND_ICON: Record<MathBlockData['kind'], () => React.JSX.Element> = {
@@ -61,6 +63,7 @@ const KIND_ICON: Record<MathBlockData['kind'], () => React.JSX.Element> = {
   slider: ISignal,
   text: IChip,
   geometry: IContour,
+  chem: IField,
 };
 
 const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
@@ -74,6 +77,7 @@ const CMD_ICON: Record<CmdId, () => React.JSX.Element> = {
   'ins-sim': ISim,
   'ins-slider': ISignal,
   'ins-geometry': IContour,
+  'ins-chem': IField,
   recalc: IRecalc,
   'calc-now': IZap,
   'scope-mon': ISignal,
@@ -138,6 +142,9 @@ function runCmd(id: CmdId): void {
       break;
     case 'ins-geometry':
       put((x, y) => st.addGeometryBlock(x, y));
+      break;
+    case 'ins-chem':
+      put((x, y) => st.addChemBlock(x, y));
       break;
     case 'recalc':
       st.recalc();

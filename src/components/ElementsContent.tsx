@@ -3,6 +3,7 @@ import { useCanvasStore } from '../store/canvasStore';
 import { findElement, listElements, type ElementRow } from '../lib/db';
 import { elementBlocks } from '../lib/elements';
 import { t } from '../i18n';
+import { IField } from './Icon';
 
 /**
  * Вкладка «Элементы»: таблица Менделеева 1..118 из NyaMath.db.
@@ -46,6 +47,13 @@ export default function ElementsContent() {
     st.nudgeCross(0, 140 * lines.length);
   };
 
+  const openVisualizer = () => {
+    const st = useCanvasStore.getState();
+    const p = { x: st.cross.x, y: st.cross.y };
+    st.addChemBlock(p.x, p.y);
+    st.nudgeCross(0, 720);
+  };
+
   /** Вторая строка карточки: значения с расшифровкой в title. */
   const details = (e: ElementRow): { text: string; hint: string }[] => {
     const out: { text: string; hint: string }[] = [];
@@ -83,6 +91,16 @@ export default function ElementsContent() {
         <span className="math-input tabular-nums text-[11px] text-[var(--chrome-soft)] shrink-0">
           {filtered.length}
         </span>
+      </div>
+      <div className="px-3 pb-2">
+        <button
+          type="button"
+          onClick={openVisualizer}
+          className="flex w-full items-center justify-center gap-1.5 min-h-[32px] rounded-lg border border-[var(--accent-line)]/60 bg-[var(--accent-soft)]/40 px-2 text-[12px] font-medium text-[var(--chrome-ink)] hover:bg-[var(--accent-soft)] cursor-pointer"
+        >
+          <IField />
+          {t('el.visualize')}
+        </button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto py-1">
         {filtered.length === 0 && (

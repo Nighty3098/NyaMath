@@ -259,6 +259,20 @@ export function blocksToMcdxWorksheet(blocks: Record<string, MathBlockData>): st
       regions.push(textRegion(`[Simulation: ${(b.simStates ?? '').slice(0, 120)}]`, x, y));
       continue;
     }
+    if (b.kind === 'chem') {
+      const c = b.chem;
+      const cap = !c
+        ? 'default'
+        : c.scene === 'substance'
+          ? c.substanceId === 'custom'
+            ? c.customFormula || 'custom'
+            : c.substanceId
+          : c.scene === 'reaction'
+            ? c.reactionId
+            : c.particleGroup;
+      regions.push(textRegion(`[Chemistry (${c?.scene ?? 'substance'}): ${cap}]`, x, y));
+      continue;
+    }
     if (b.kind === 'program') {
       regions.push(textRegion(`[Program]\n${b.rawInput}`, x, y));
       continue;

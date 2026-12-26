@@ -10,6 +10,7 @@
 import { v4 as uuid } from 'uuid';
 import type { BlockVisibility, MathBlockData, PlotTrace } from '../engine/dependencies';
 import { normalizeGeometry } from './geometry';
+import { normalizeChemConfig } from './chem/types';
 
 export type BlockKind = MathBlockData['kind'];
 
@@ -25,6 +26,7 @@ const KINDS: ReadonlySet<string> = new Set([
   'contour',
   'slider',
   'geometry',
+  'chem',
 ]);
 
 /** Нормализованная видимость (битые значения → show, чтобы не терять блоки). */
@@ -135,6 +137,7 @@ export function normalizeBlock(raw: unknown): MathBlockData | null {
     plotYmax: numOrUndef(b.plotYmax),
     plotMaxPoints: numOrUndef(b.plotMaxPoints),
     geometry: b.geometry ? normalizeGeometry(b.geometry) : undefined,
+    chem: b.kind === 'chem' || b.chem != null ? normalizeChemConfig(b.chem) : undefined,
     plotMode:
       b.plotMode === 'surface' || b.plotMode === 'points' || b.plotMode === 'matrix'
         ? b.plotMode

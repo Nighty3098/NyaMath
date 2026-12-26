@@ -48,6 +48,8 @@ export function estBlockHeight(b: Pick<MathBlockData, 'kind' | 'h'>): number {
       return b.h ?? 520;
     case 'plot3d':
       return b.h ?? 600;
+    case 'chem':
+      return b.h ?? 680;
     case 'sim':
       return b.h ?? 900;
     case 'program':

@@ -17,6 +17,7 @@ import EmptyStarter from './EmptyStarter';
 import PageOverlay from './PageOverlay';
 import DependencyArrows from './DependencyArrows';
 import GeometryBlockView from './GeometryBlockView';
+import ChemBlockView from './ChemBlockView';
 import { IMinus, IPlus } from './Icon';
 import { t } from '../i18n';
 
@@ -896,6 +897,8 @@ export default function Canvas() {
             <SliderBlockView key={b.id} block={b} scale={view.k} />
           ) : b.kind === 'geometry' ? (
             <GeometryBlockView key={b.id} block={b} scale={view.k} />
+          ) : b.kind === 'chem' ? (
+            <ChemBlockView key={b.id} block={b} scale={view.k} />
           ) : (
             <MathBlockView key={b.id} block={b} scale={view.k} lateDeps={lateDeps.get(b.id)} />
           ),
