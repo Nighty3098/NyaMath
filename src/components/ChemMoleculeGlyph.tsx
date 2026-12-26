@@ -143,7 +143,7 @@ function ChemMoleculeGlyphImpl({
         const sel = !mini && selectedId === `a:${p.index}`;
         const canClick = !mini && !!onSelect;
         const txt = contrastText(p.color);
-        const symFont = mini ? clamp(p.r * 0.95, 6.5, 10) : clamp(p.r * 0.9, 10, 22);
+        const symFont = mini ? clamp(p.r * 0.95, 6.5, 10) : clamp(p.r * 1.08, 12, 26);
         const showSym = showLabels && (mini ? p.r >= 6.2 : true);
         return (
           <g

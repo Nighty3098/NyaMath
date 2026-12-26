@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCanvasStore } from '../store/canvasStore';
 import { blankBlock } from './blocks';
+import { normalizeChemConfig } from './chem/types';
 import { connectLive, disconnectLive, isLocalLiveUrl } from './liveSync';
 
 type Handler = (ev: { data: string }) => void;
@@ -110,6 +111,44 @@ describe('live sync first snapshot', () => {
     expect(ids).not.toContain('local-a');
     expect(ids).toContain('local-b');
     expect(ids).toContain('remote');
+  });
+
+  it('keeps a just-edited reaction when a remote tombstone arrives before the debounced push', () => {
+    const chem = {
+      ...blankBlock('local-chem', 0, 0, 'chem'),
+      chem: normalizeChemConfig({ scene: 'reaction', reactionId: 'custom' }),
+    };
+    useCanvasStore.getState().applyRemoteBlocks([chem, localB]);
+    connectLive();
+
+    const es = FakeEventSource.last!;
+    es.emit('snapshot', {
+      rev: 1,
+      blocks: [chem, localB],
+      meta: {
+        'local-chem': { clock: 1, actor: 'agent' },
+        'local-b': { clock: 1, actor: 'agent' },
+      },
+      deleted: {},
+    });
+
+    const customReaction = 'H2O(g) → H2(g) + O(g)';
+    const currentChem = useCanvasStore.getState().blocks['local-chem'];
+    expect(currentChem).toBeDefined();
+    useCanvasStore.getState().updatePlot('local-chem', {
+      chem: normalizeChemConfig({ ...currentChem?.chem, customReaction }),
+    });
+
+    es.emit('snapshot', {
+      rev: 2,
+      blocks: [localB],
+      meta: { 'local-b': { clock: 2, actor: 'agent' } },
+      deleted: { 'local-chem': { clock: Date.now() - 10_000, actor: 'agent' } },
+    });
+
+    expect(useCanvasStore.getState().blocks['local-chem']?.chem?.customReaction).toBe(
+      customReaction,
+    );
   });
 });
 

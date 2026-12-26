@@ -106,19 +106,21 @@ export default function FormulaSolverDialog() {
 
   return (
     <div
-      className="welcome-backdrop"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4"
       role="presentation"
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
     >
+      <div
+        className="welcome-backdrop absolute inset-0 bg-black/45"
+        onPointerDown={close}
+        aria-hidden="true"
+      />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('fs.title')}
         tabIndex={-1}
-        className="flex h-[min(680px,84vh)] w-[min(1000px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--sheet)] text-[var(--ink)] shadow-2xl"
+        className="relative z-10 flex h-[min(680px,84vh)] w-[min(1000px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--sheet)] text-[var(--ink)] shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-2.5">
           <span className="text-[var(--accent-line)]" aria-hidden="true">

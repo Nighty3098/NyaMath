@@ -13,7 +13,8 @@ export type ReactionType =
   | 'redox'
   | 'electrolysis'
   | 'biological'
-  | 'reversible';
+  | 'reversible'
+  | 'custom';
 
 export type SpeciesState = 'g' | 'l' | 's' | 'aq';
 
@@ -43,6 +44,15 @@ export interface ReactionEntry {
   deltaH: number | null;
   reversible: boolean;
 }
+
+export type ReactionBalanceError =
+  'arrow' | 'species' | 'formula' | 'unbalanceable' | 'ambiguous' | 'coefficient';
+
+export type ReactionBalanceResult =
+  | { ok: true; reaction: ReactionEntry; equation: string }
+  | { ok: false; error: ReactionBalanceError };
+
+const MAX_REACTION_FORMULA_ATOMS = 128;
 
 function sp(
   coefficient: number,
@@ -348,11 +358,188 @@ export const REACTION_TYPES: readonly ReactionType[] = [
   'electrolysis',
   'biological',
   'reversible',
+  'custom',
 ];
 
 /** Найти реакцию по id (с откатом на первую). */
 export function findReaction(id: string): ReactionEntry {
   return REACTIONS.find((r) => r.id === id) ?? (REACTIONS[0] as ReactionEntry);
+}
+
+interface Fraction {
+  n: bigint;
+  d: bigint;
+}
+
+function gcdBigInt(a: bigint, b: bigint): bigint {
+  a = a < 0n ? -a : a;
+  b = b < 0n ? -b : b;
+  while (b !== 0n) [a, b] = [b, a % b];
+  return a;
+}
+
+function fraction(n: bigint, d = 1n): Fraction {
+  if (d === 0n) throw new Error('division by zero');
+  if (d < 0n) {
+    n = -n;
+    d = -d;
+  }
+  const g = gcdBigInt(n, d) || 1n;
+  return { n: n / g, d: d / g };
+}
+
+const fSub = (a: Fraction, b: Fraction) => fraction(a.n * b.d - b.n * a.d, a.d * b.d);
+const fMul = (a: Fraction, b: Fraction) => fraction(a.n * b.n, a.d * b.d);
+const fDiv = (a: Fraction, b: Fraction) => fraction(a.n * b.d, a.d * b.n);
+const fNeg = (a: Fraction) => fraction(-a.n, a.d);
+
+function parseReactionSide(raw: string): ReactionSpecies[] | null {
+  const parts = raw.split('+').map((part) => part.trim());
+  if (!parts.length || parts.length > 8 || parts.some((part) => !part)) return null;
+  const out: ReactionSpecies[] = [];
+  for (const part of parts) {
+    let formula = part;
+    let state: SpeciesState = 'g';
+    const stateMatch = /\((aq|g|l|s)\)$/i.exec(formula);
+    if (stateMatch) {
+      state = stateMatch[1]?.toLowerCase() as SpeciesState;
+      formula = formula.slice(0, stateMatch.index).trim();
+    }
+    const coefficientMatch = /^\d+\s*(?=[A-Z])/.exec(formula);
+    if (coefficientMatch) {
+      if (Number.parseInt(coefficientMatch[0], 10) < 1) return null;
+      formula = formula.slice(coefficientMatch[0].length).trim();
+    }
+    try {
+      const parsed = parseFormula(formula);
+      if (
+        !Number.isSafeInteger(parsed.totalAtoms) ||
+        parsed.totalAtoms > MAX_REACTION_FORMULA_ATOMS
+      ) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+    out.push({
+      formula,
+      nameRu: formula,
+      nameEn: formula,
+      coefficient: 1,
+      state,
+    });
+  }
+  return out;
+}
+
+/**
+ * Balance a user-provided equation with exact rational row reduction.
+ * The products must be supplied by the user; this only derives stoichiometric
+ * coefficients and does not predict which products a reaction will form.
+ */
+export function balanceReactionEquation(raw: string): ReactionBalanceResult {
+  const input = raw.trim();
+  const arrows = [...input.matchAll(/<=>|->|=>|→|⇌|⇄/g)];
+  if (arrows.length !== 1) return { ok: false, error: 'arrow' };
+  const arrow = arrows[0]?.[0] ?? '';
+  const arrowIndex = arrows[0]?.index ?? -1;
+  const left = parseReactionSide(input.slice(0, arrowIndex));
+  const right = parseReactionSide(input.slice(arrowIndex + arrow.length));
+  if (!left || !right) {
+    const sides =
+      input.slice(0, arrowIndex).trim() && input.slice(arrowIndex + arrow.length).trim();
+    return { ok: false, error: sides ? 'formula' : 'species' };
+  }
+
+  const species = [...left, ...right];
+  const atoms = new Map(species.map((s) => [s, parseFormula(s.formula).atoms] as const));
+  const elements = [...new Set([...atoms.values()].flatMap((a) => Object.keys(a)))];
+  const matrix = elements.map((el) =>
+    species.map((s, i) => {
+      const count = BigInt(atoms.get(s)?.[el] ?? 0);
+      return fraction(i < left.length ? count : -count);
+    }),
+  );
+
+  const pivotColumns: number[] = [];
+  let pivotRow = 0;
+  for (let col = 0; col < species.length && pivotRow < matrix.length; col++) {
+    const found = matrix.findIndex((row, i) => i >= pivotRow && row[col]?.n !== 0n);
+    if (found < 0) continue;
+    [matrix[pivotRow], matrix[found]] = [
+      matrix[found] as Fraction[],
+      matrix[pivotRow] as Fraction[],
+    ];
+    const pivot = matrix[pivotRow]?.[col];
+    if (!pivot) continue;
+    matrix[pivotRow] = (matrix[pivotRow] as Fraction[]).map((v) => fDiv(v, pivot));
+    for (let row = 0; row < matrix.length; row++) {
+      if (row === pivotRow) continue;
+      const factor = matrix[row]?.[col];
+      if (!factor || factor.n === 0n) continue;
+      matrix[row] = (matrix[row] as Fraction[]).map((v, j) =>
+        fSub(v, fMul(factor, (matrix[pivotRow] as Fraction[])[j] as Fraction)),
+      );
+    }
+    pivotColumns.push(col);
+    pivotRow++;
+  }
+
+  const freeColumns = species.map((_, i) => i).filter((i) => !pivotColumns.includes(i));
+  if (!freeColumns.length) return { ok: false, error: 'unbalanceable' };
+  if (freeColumns.length !== 1) return { ok: false, error: 'ambiguous' };
+
+  const freeColumn = freeColumns[0] as number;
+  const solution = species.map(() => fraction(0n));
+  solution[freeColumn] = fraction(1n);
+  pivotColumns.forEach((col, row) => {
+    solution[col] = fNeg((matrix[row] as Fraction[])[freeColumn] as Fraction);
+  });
+  if (solution.some((v) => v.n === 0n)) return { ok: false, error: 'unbalanceable' };
+  if (solution.every((v) => v.n < 0n)) {
+    for (let i = 0; i < solution.length; i++) solution[i] = fNeg(solution[i] as Fraction);
+  }
+  if (solution.some((v) => v.n < 0n)) return { ok: false, error: 'unbalanceable' };
+
+  const lcm = solution.reduce((acc, v) => (acc * v.d) / gcdBigInt(acc, v.d), 1n);
+  const coefficients = solution.map((v) => (v.n * lcm) / v.d);
+  const divisor = coefficients.reduce((acc, v) => gcdBigInt(acc, v), 0n) || 1n;
+  const reduced = coefficients.map((v) => v / divisor);
+  if (reduced.some((v) => v > 1_000_000n)) return { ok: false, error: 'coefficient' };
+
+  left.forEach((s, i) => {
+    s.coefficient = Number(reduced[i]);
+  });
+  right.forEach((s, i) => {
+    s.coefficient = Number(reduced[left.length + i]);
+  });
+  const reversible = arrow === '<=>' || arrow === '⇌' || arrow === '⇄';
+  const formatSide = (side: ReactionSpecies[]) =>
+    side
+      .map(
+        (s) =>
+          `${s.coefficient > 1 ? `${s.coefficient} ` : ''}${s.formula}${s.state === 'g' ? '(g)' : `(${s.state})`}`,
+      )
+      .join(' + ');
+  const equation = `${formatSide(left)} ${reversible ? '⇌' : '→'} ${formatSide(right)}`;
+  return {
+    ok: true,
+    equation,
+    reaction: {
+      id: 'custom',
+      type: 'custom',
+      titleRu: 'Пользовательская реакция',
+      titleEn: 'Custom reaction',
+      descriptionRu: 'Коэффициенты уравнения рассчитаны по сохранению атомов.',
+      descriptionEn: 'Equation coefficients balanced by conservation of atoms.',
+      left,
+      right,
+      conditionsRu: 'Условия реакции не заданы.',
+      conditionsEn: 'Reaction conditions not specified.',
+      deltaH: null,
+      reversible,
+    },
+  };
 }
 
 /** Атомный баланс уравнения (с учётом коэффициентов). */

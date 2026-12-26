@@ -25,6 +25,7 @@ import { crystalModel } from './crystals';
 import {
   REACTIONS,
   REACTION_TYPES,
+  balanceReactionEquation,
   findReaction,
   isReactionBalanced,
   reactionAtomCounts,
@@ -394,6 +395,56 @@ describe('chem/reactions', () => {
     expect(findReaction('haber').reversible).toBe(true);
     expect(findReaction('water_electrolysis').deltaH).toBeGreaterThan(0);
   });
+
+  it('пользовательское уравнение автоматически балансируется и сохраняет состояния', () => {
+    const water = balanceReactionEquation('H2 + O2 -> H2O(l)');
+    expect(water.ok).toBe(true);
+    if (!water.ok) return;
+    expect(water.equation).toBe('2 H2(g) + O2(g) → 2 H2O(l)');
+    expect(isReactionBalanced(water.reaction)).toBe(true);
+    expect(water.reaction.deltaH).toBeNull();
+
+    const rust = balanceReactionEquation('Fe + O2 -> Fe2O3');
+    expect(rust.ok).toBe(true);
+    if (!rust.ok) return;
+    expect(rust.equation).toBe('4 Fe(g) + 3 O2(g) → 2 Fe2O3(g)');
+    expect(isReactionBalanced(rust.reaction)).toBe(true);
+
+    const reversible = balanceReactionEquation('Ca(OH)2 + HCl ⇌ CaCl2 + H2O');
+    expect(reversible.ok).toBe(true);
+    if (!reversible.ok) return;
+    expect(reversible.reaction.reversible).toBe(true);
+    expect(reversible.equation).toBe('Ca(OH)2(g) + 2 HCl(g) ⇌ CaCl2(g) + 2 H2O(g)');
+  });
+
+  it('rejects invalid and ambiguous user equations instead of guessing', () => {
+    expect(balanceReactionEquation('H2 + O2').ok).toBe(false);
+    expect(balanceReactionEquation('H2 + O2 -> ???')).toEqual({
+      ok: false,
+      error: 'formula',
+    });
+    expect(balanceReactionEquation('H2 + O2 -> H2O + H2O')).toEqual({
+      ok: false,
+      error: 'ambiguous',
+    });
+    expect(balanceReactionEquation('H2 + O2 -> CO')).toEqual({
+      ok: false,
+      error: 'unbalanceable',
+    });
+  });
+
+  it('rejects custom species that are too large for a molecule model', () => {
+    expect(balanceReactionEquation('H100000 -> H100000')).toEqual({
+      ok: false,
+      error: 'formula',
+    });
+
+    const overflowingFormula = `${'('.repeat(60)}H${')100000'.repeat(60)}`;
+    expect(balanceReactionEquation(`${overflowingFormula} -> H`)).toEqual({
+      ok: false,
+      error: 'formula',
+    });
+  });
 });
 
 describe('chem/particles', () => {
@@ -619,6 +670,19 @@ describe('chem/types', () => {
     expect(normalizeChemConfig({ atomScale: 1.234 }).atomScale).toBe(1.25);
     expect(normalizeChemConfig({ substanceId: '   ' }).substanceId).toBe('water');
     expect(normalizeChemConfig({ customFormula: 'x'.repeat(100) }).customFormula).toHaveLength(64);
+    expect(
+      normalizeChemConfig({
+        scene: 'reaction',
+        reactionId: 'custom',
+        customReaction: '  2 H2 + O2 -> 2 H2O  ',
+      }),
+    ).toMatchObject({
+      reactionId: 'custom',
+      customReaction: '2 H2 + O2 -> 2 H2O',
+    });
+    expect(normalizeChemConfig({ customReaction: 'x'.repeat(600) }).customReaction).toHaveLength(
+      512,
+    );
   });
 
   it('константы режимов и chemSummary', () => {
@@ -645,6 +709,14 @@ describe('chem/types', () => {
     expect(chemSummary({ ...DEFAULT_CHEM_CONFIG, scene: 'reaction', reactionId: 'haber' })).toBe(
       'reaction/haber',
     );
+    expect(
+      chemSummary({
+        ...DEFAULT_CHEM_CONFIG,
+        scene: 'reaction',
+        reactionId: 'custom',
+        customReaction: '2 H2(g) + O2(g) → 2 H2O(l)',
+      }),
+    ).toBe('reaction/custom/2 H2(g) + O2(g) → 2 H2O(l)');
     expect(
       chemSummary({
         ...DEFAULT_CHEM_CONFIG,

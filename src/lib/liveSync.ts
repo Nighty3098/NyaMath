@@ -218,6 +218,19 @@ function applySnapshot(
     if ((inMeta && typeof inMeta === 'object') || firstMerge) {
       const st = useCanvasStore.getState();
       const local = slimBlocks(st.blocks) as unknown as WireBlock[];
+      // The push is debounced; stamp local edits before merging an incoming snapshot.
+      if (!firstMerge) {
+        const localStamp = stampOutgoing(
+          baseBlocks,
+          baseMeta,
+          local,
+          curMeta,
+          curDeleted,
+          getActor(),
+        );
+        curMeta = localStamp.meta;
+        curDeleted = localStamp.deleted;
+      }
       // Отсутствие блока в снапшоте само по себе НЕ удаление: сервер может
       // просто не знать локальный блок. Удаление приходит через tombstones.
       const remoteTomb = saneMeta(inDeleted);

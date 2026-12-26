@@ -33,6 +33,8 @@ export interface ChemConfig {
   customFormula: string;
   /** id реакции из каталога. */
   reactionId: string;
+  /** Пользовательское уравнение реакции, автоматически сбалансированное движком. */
+  customReaction: string;
   /** Фильтр семейства частиц. */
   particleGroup: ParticleGroupFilter;
   /** Показывать античастицы в сцене частиц. */
@@ -58,6 +60,7 @@ export const DEFAULT_CHEM_CONFIG: ChemConfig = {
   substanceId: 'water',
   customFormula: '',
   reactionId: 'methane_combustion',
+  customReaction: '',
   particleGroup: 'all',
   showAntiparticles: true,
   activeForces: ['strong', 'electromagnetic', 'weak', 'higgs'],
@@ -98,6 +101,8 @@ export function normalizeChemConfig(raw: unknown): ChemConfig {
     substanceId: cleanId(r.substanceId, DEFAULT_CHEM_CONFIG.substanceId),
     customFormula: typeof r.customFormula === 'string' ? r.customFormula.trim().slice(0, 64) : '',
     reactionId: cleanId(r.reactionId, DEFAULT_CHEM_CONFIG.reactionId),
+    customReaction:
+      typeof r.customReaction === 'string' ? r.customReaction.trim().slice(0, 512) : '',
     particleGroup: oneOf(r.particleGroup, PARTICLE_GROUPS, DEFAULT_CHEM_CONFIG.particleGroup),
     showAntiparticles: bool(r.showAntiparticles, DEFAULT_CHEM_CONFIG.showAntiparticles),
     activeForces: forces,
@@ -117,7 +122,8 @@ export function chemSummary(c: ChemConfig): string {
   if (c.scene === 'particles') {
     return `particles/${c.particleGroup}${c.showAntiparticles ? '/anti' : ''}/${c.activeForces.join(',') || 'none'}`;
   }
-  if (c.scene === 'reaction') return `reaction/${c.reactionId}`;
+  if (c.scene === 'reaction')
+    return `reaction/${c.reactionId}${c.reactionId === 'custom' ? `/${c.customReaction}` : ''}`;
   const sub = c.substanceId === 'custom' ? c.customFormula || '?' : c.substanceId;
   return `substance/${sub}`;
 }

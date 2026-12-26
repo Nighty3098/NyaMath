@@ -88,6 +88,7 @@ const REACTION_TYPE_KEY: Record<ReactionType, StrKey> = {
   electrolysis: 'chem.type.electrolysis',
   biological: 'chem.type.biological',
   reversible: 'chem.type.reversible',
+  custom: 'chem.type.custom',
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -149,6 +150,8 @@ interface BuildCtx {
 
 /* ------------------------------ Спрайты-подписи ------------------------------ */
 
+const LABEL_TEXTURE_SCALE = 2;
+
 interface LabelOpts {
   px?: number;
   weight?: number;
@@ -193,10 +196,11 @@ function makeLabelSprite(
   const w = Math.max(8, Math.ceil(Math.max(mainW, subW) + padX * 2));
   const h = Math.ceil(lineH + subH + padY * 2);
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * LABEL_TEXTURE_SCALE;
+  canvas.height = h * LABEL_TEXTURE_SCALE;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.setTransform(LABEL_TEXTURE_SCALE, 0, 0, LABEL_TEXTURE_SCALE, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const draw = (s: string, f: string, fill: string, y: number, stroke?: string, sw?: number) => {

@@ -26,6 +26,8 @@ import {
   listFormulaSections,
   listMathcadFunctions,
   listMaterials,
+  listMaterialInteractions,
+  listMaterialProperties,
   listSimModels,
   listSnippets,
   listTemplates,
@@ -80,6 +82,25 @@ describe('NyaMath.db integrity', () => {
     expect(findMaterial('???')).toBeNull();
     expect(matPropName('sigma', 'ru')).toContain('См/м');
     expect(matPropName('sigma', 'en')).toContain('S/m');
+  });
+
+  it('material reference data is searchable from constants palette with provenance', () => {
+    const properties = listMaterialProperties();
+    const interactions = listMaterialInteractions();
+    expect(properties.length).toBeGreaterThan(50);
+    expect(properties.find((p) => p.material.includes('Iron'))?.unit).toBe('kg/m³');
+    expect(interactions.length).toBeGreaterThan(20);
+    expect(interactions.some((i) => i.material_a === 'Aluminum' && i.value === 0.61)).toBe(true);
+    expect(listConstSections().map((s) => s.id)).toContain('material-density');
+    expect(listConstSections().map((s) => s.id)).toContain('friction');
+    const densityEntry = listConstEntries('material-density')[0];
+    expect(Number(densityEntry.code)).toBeGreaterThan(0);
+    expect(densityEntry.sources[0]?.url).toMatch(/^https:\/\//);
+    const frictionEntries = listConstEntries('friction');
+    expect(frictionEntries.every((e) => e.sources.length > 0)).toBe(true);
+    const staticEntry = frictionEntries.find((entry) => entry.hint.en.includes('μs ='));
+    expect(staticEntry).toBeDefined();
+    expect(staticEntry?.hint.en).not.toContain('μ μs');
   });
 
   it('formulas: sections, entries, legends merged', () => {

@@ -37,13 +37,16 @@ import {
 } from '../lib/chem/elements';
 import {
   SUBSTANCES,
+  findMoleculeByFormula,
   resolveSubstance,
   type MoleculeCategory,
   type ResolvedSubstance,
 } from '../lib/chem/molecules';
 import {
   REACTIONS,
+  balanceReactionEquation,
   findReaction,
+  type ReactionBalanceError,
   type ReactionEntry,
   type SpeciesState,
 } from '../lib/chem/reactions';
@@ -113,6 +116,28 @@ const STATE_KEY: Record<SpeciesState, StrKey> = {
   l: 'chem.state.l',
   s: 'chem.state.s',
   aq: 'chem.state.aq',
+};
+const REACTION_ERROR_KEY: Record<ReactionBalanceError, StrKey> = {
+  arrow: 'chem.reaction.error.arrow',
+  species: 'chem.reaction.error.species',
+  formula: 'chem.reaction.error.formula',
+  unbalanceable: 'chem.reaction.error.unbalanceable',
+  ambiguous: 'chem.reaction.error.ambiguous',
+  coefficient: 'chem.reaction.error.coefficient',
+};
+const EMPTY_CUSTOM_REACTION: ReactionEntry = {
+  id: 'custom',
+  type: 'custom',
+  titleRu: 'Пользовательская реакция',
+  titleEn: 'Custom reaction',
+  descriptionRu: 'Введите и сбалансируйте уравнение реакции.',
+  descriptionEn: 'Enter and balance a reaction equation.',
+  left: [],
+  right: [],
+  conditionsRu: 'Условия реакции не заданы.',
+  conditionsEn: 'Reaction conditions not specified.',
+  deltaH: null,
+  reversible: false,
 };
 const CAT_KEY: Record<MoleculeCategory, StrKey> = {
   inorganic: 'chem.cat.inorganic',
@@ -463,13 +488,38 @@ function ChemBlockView({ block, scale }: Props) {
     () => resolveSubstance(cfg.substanceId, cfg.customFormula),
     [cfg.substanceId, cfg.customFormula],
   );
-  const reaction = useMemo(() => findReaction(cfg.reactionId), [cfg.reactionId]);
+  const balancedCustomReaction = useMemo(
+    () => (cfg.customReaction ? balanceReactionEquation(cfg.customReaction) : null),
+    [cfg.customReaction],
+  );
+  const reaction = useMemo(() => {
+    if (cfg.reactionId !== 'custom') return findReaction(cfg.reactionId);
+    if (!balancedCustomReaction?.ok) return EMPTY_CUSTOM_REACTION;
+    const withNames = (species: ReactionEntry['left']) =>
+      species.map((sp) => {
+        const molecule = findMoleculeByFormula(sp.formula);
+        return {
+          ...sp,
+          nameRu: molecule?.nameRu ?? sp.formula,
+          nameEn: molecule?.nameEn ?? sp.formula,
+          ...(molecule ? { catalogId: molecule.id } : {}),
+        };
+      });
+    return {
+      ...balancedCustomReaction.reaction,
+      left: withNames(balancedCustomReaction.reaction.left),
+      right: withNames(balancedCustomReaction.reaction.right),
+    };
+  }, [cfg.reactionId, balancedCustomReaction]);
 
   const pw = block.w ?? DEFAULT_W;
   const [chromeH, setChromeH] = useState(176);
   const [scaleDraft, setScaleDraft] = useState<number | null>(null);
   const [formulaDraft, setFormulaDraft] = useState(cfg.customFormula);
   const formulaDraftRef = useRef(formulaDraft);
+  const [reactionDraftOverride, setReactionDraftOverride] = useState<string | null>(null);
+  const reactionDraft = reactionDraftOverride ?? cfg.customReaction;
+  const [reactionError, setReactionError] = useState<ReactionBalanceError | null>(null);
 
   const { onGripDown, onGripMove, onGripUp } = useRegionDrag(block.id, scale, false);
   const { onResizeDown, onResizeMove, onResizeUp } = useRegionResize(block.id, scale, boxRef, {
@@ -549,6 +599,21 @@ function ChemBlockView({ block, scale }: Props) {
       formulaTimerRef.current = null;
     }
     applyFormula(raw ?? formulaDraftRef.current);
+  };
+
+  const applyReaction = () => {
+    const result = balanceReactionEquation(reactionDraft);
+    if (!result.ok) {
+      setReactionError(result.error);
+      return;
+    }
+    patchCfg({
+      reactionId: 'custom',
+      customReaction: result.equation,
+      selectedId: '',
+    });
+    setReactionError(null);
+    setReactionDraftOverride(null);
   };
 
   const handleSelect = useCallback(
@@ -803,9 +868,14 @@ function ChemBlockView({ block, scale }: Props) {
                 <select
                   aria-label={t('chem.reaction')}
                   className={selectCls}
-                  value={reaction.id}
-                  onChange={(e) => patchCfg({ reactionId: e.currentTarget.value, selectedId: '' })}
+                  value={cfg.reactionId === 'custom' ? 'custom' : reaction.id}
+                  onChange={(e) => {
+                    setReactionError(null);
+                    setReactionDraftOverride(null);
+                    patchCfg({ reactionId: e.currentTarget.value, selectedId: '' });
+                  }}
                 >
+                  <option value="custom">{t('chem.reaction.custom')}</option>
                   {REACTIONS.map((r) => (
                     <option key={r.id} value={r.id}>
                       {lang === 'ru' ? r.titleRu : r.titleEn} ({r.reversible ? '⇄' : '→'})
@@ -877,6 +947,47 @@ function ChemBlockView({ block, scale }: Props) {
               </span>
             </label>
           </div>
+
+          {cfg.scene === 'reaction' && cfg.reactionId === 'custom' && (
+            <div className="flex flex-col gap-1 text-[10.5px] text-[var(--ink-soft)]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  className={`${inputCls} w-[min(430px,100%)] font-mono`}
+                  value={reactionDraft}
+                  maxLength={512}
+                  aria-label={t('chem.reaction.custom')}
+                  placeholder={t('chem.reaction.equationPh')}
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(e) => {
+                    setReactionDraftOverride(e.currentTarget.value);
+                    setReactionError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    e.stopPropagation();
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      applyReaction();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className={segBtn(true)}
+                  aria-label={t('chem.reaction.balance')}
+                  onClick={applyReaction}
+                >
+                  {t('chem.reaction.balance')}
+                </button>
+              </div>
+              <div>{t('chem.reaction.help')}</div>
+              {reactionError && (
+                <div className="text-[var(--danger)]" role="alert">
+                  {t(REACTION_ERROR_KEY[reactionError])}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Пользовательские переключатели и фильтры взаимодействий */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

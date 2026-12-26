@@ -48,6 +48,30 @@ CREATE TABLE IF NOT EXISTS mat_prop_names (
   en TEXT NOT NULL
 );
 
+-- Справочные свойства конкретных материалов (значения зависят от состава/условий).
+CREATE TABLE IF NOT EXISTS material_properties (
+  id TEXT PRIMARY KEY,
+  material TEXT NOT NULL,
+  property TEXT NOT NULL,
+  value REAL NOT NULL,
+  unit TEXT NOT NULL,
+  conditions TEXT,
+  source_title TEXT NOT NULL,
+  source_url TEXT NOT NULL
+);
+
+-- Коэффициенты трения относятся к паре поверхностей и состоянию, а не к одному материалу.
+CREATE TABLE IF NOT EXISTS material_interactions (
+  id TEXT PRIMARY KEY,
+  material_a TEXT NOT NULL,
+  material_b TEXT NOT NULL,
+  condition TEXT NOT NULL,
+  coefficient_type TEXT NOT NULL, -- 'static' | 'kinetic'
+  value REAL NOT NULL,
+  source_title TEXT NOT NULL,
+  source_url TEXT NOT NULL
+);
+
 -- Формулы: разделы, записи, источники, легенды переменных.
 CREATE TABLE IF NOT EXISTS formula_sections (
   id TEXT PRIMARY KEY,

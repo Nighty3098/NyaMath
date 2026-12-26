@@ -72,6 +72,7 @@ const REACTION_TYPE: Record<ReactionType, StrKey> = {
   electrolysis: 'chem.type.electrolysis',
   biological: 'chem.type.biological',
   reversible: 'chem.type.reversible',
+  custom: 'chem.type.custom',
 };
 
 function truncate(s: string, n: number): string {
@@ -148,7 +149,7 @@ function Substance2d({ cfg, sub, onSelect, lang }: Props & { lang: 'ru' | 'en' }
   const counts = new Map<string, number>();
   for (const a of sub.atoms) counts.set(a.el, (counts.get(a.el) ?? 0) + 1);
   const legend = [...counts.entries()];
-  const legendH = 34 + legend.length * 20;
+  const legendH = 42 + legend.length * 25;
   const showLegend = cfg.showLegend;
   const area = showLegend ? { x: 198, y: 16, w: 786, h: 590 } : { x: 24, y: 16, w: 952, h: 590 };
 
@@ -173,7 +174,7 @@ function Substance2d({ cfg, sub, onSelect, lang }: Props & { lang: 'ru' | 'en' }
             x={984}
             y={34}
             textAnchor="end"
-            fontSize={15}
+            fontSize={20}
             fontWeight={700}
             fill="var(--ink)"
             style={{ userSelect: 'none' }}
@@ -185,7 +186,7 @@ function Substance2d({ cfg, sub, onSelect, lang }: Props & { lang: 'ru' | 'en' }
             x={984}
             y={52}
             textAnchor="end"
-            fontSize={11}
+            fontSize={18}
             fill="var(--faint)"
             style={{ userSelect: 'none' }}
           >
@@ -205,21 +206,21 @@ function Substance2d({ cfg, sub, onSelect, lang }: Props & { lang: 'ru' | 'en' }
             opacity={0.92}
             stroke="var(--line)"
           />
-          <text x={24} y={606 - legendH + 17} fontSize={10} fontWeight={700} fill="var(--faint)">
+          <text x={24} y={606 - legendH + 21} fontSize={15} fontWeight={700} fill="var(--faint)">
             {t('chem.legend.atoms').toUpperCase()}
           </text>
           {legend.map(([el, n], k) => {
-            const y = 606 - legendH + 34 + k * 20;
+            const y = 606 - legendH + 43 + k * 25;
             return (
               <g key={el}>
                 <circle
                   cx={27}
                   cy={y - 3.5}
-                  r={5.5}
+                  r={7}
                   fill={elementColor(el, cfg.colorScheme)}
                   stroke="rgba(0,0,0,0.3)"
                 />
-                <text x={38} y={y} fontSize={11} fill="var(--ink)">
+                <text x={42} y={y} fontSize={17} fill="var(--ink)">
                   {el} · {truncate(elementName(el), 12)}
                   {n > 1 ? ` ×${n}` : ''}
                 </text>

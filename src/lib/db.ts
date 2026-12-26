@@ -28,6 +28,8 @@ const constants = new Map<string, ConstantRow>();
 const materials: Material[] = [];
 const materialById = new Map<string, Material>();
 const matPropNames = new Map<string, { ru: string; en: string }>();
+const materialProperties: MaterialProperty[] = [];
+const materialInteractions: MaterialInteraction[] = [];
 const formulaSections: FormulaSection[] = [];
 const formulas: Formula[] = [];
 const formulaById = new Map<string, Formula>();
@@ -78,6 +80,28 @@ export interface Material {
   formula: string;
   type: 'metal' | 'dielectric' | 'semiconductor';
   props: Partial<Record<string, number>>;
+}
+
+export interface MaterialProperty {
+  id: string;
+  material: string;
+  property: string;
+  value: number;
+  unit: string;
+  conditions: string | null;
+  source_title: string;
+  source_url: string;
+}
+
+export interface MaterialInteraction {
+  id: string;
+  material_a: string;
+  material_b: string;
+  condition: string;
+  coefficient_type: 'static' | 'kinetic';
+  value: number;
+  source_title: string;
+  source_url: string;
 }
 
 export type MatPropKey =
@@ -230,6 +254,8 @@ function readAllTables(db: Driver): Record<string, Row[]> {
     'constants',
     'materials',
     'mat_prop_names',
+    'material_properties',
+    'material_interactions',
     'formula_sections',
     'formulas',
     'formula_sources',
@@ -296,6 +322,32 @@ function ingest(t: Record<string, Row[]>): void {
   matPropNames.clear();
   for (const r of rows('mat_prop_names')) {
     matPropNames.set(str(r['prop']), { ru: str(r['ru']), en: str(r['en']) });
+  }
+  materialProperties.length = 0;
+  for (const r of rows('material_properties')) {
+    materialProperties.push({
+      id: str(r['id']),
+      material: str(r['material']),
+      property: str(r['property']),
+      value: num(r['value']),
+      unit: str(r['unit']),
+      conditions: nulStr(r['conditions']),
+      source_title: str(r['source_title']),
+      source_url: str(r['source_url']),
+    });
+  }
+  materialInteractions.length = 0;
+  for (const r of rows('material_interactions')) {
+    materialInteractions.push({
+      id: str(r['id']),
+      material_a: str(r['material_a']),
+      material_b: str(r['material_b']),
+      condition: str(r['condition']),
+      coefficient_type: str(r['coefficient_type']) as MaterialInteraction['coefficient_type'],
+      value: num(r['value']),
+      source_title: str(r['source_title']),
+      source_url: str(r['source_url']),
+    });
   }
   formulaSections.length = 0;
   for (const r of q('formula_sections')) {
@@ -589,6 +641,16 @@ export function listMaterials(): Material[] {
   return materials;
 }
 
+export function listMaterialProperties(): MaterialProperty[] {
+  ready();
+  return materialProperties;
+}
+
+export function listMaterialInteractions(): MaterialInteraction[] {
+  ready();
+  return materialInteractions;
+}
+
 export function getMaterial(id: string): Material | null {
   ready();
   return materialById.get(id) ?? null;
@@ -640,12 +702,57 @@ export function formulaVars(formulaId: string): FormulaVar[] {
 
 export function listConstSections(): ConstSection[] {
   ready();
-  return constSections;
+  return [
+    ...constSections,
+    ...(materialProperties.length
+      ? [
+          {
+            id: 'material-density',
+            label: { ru: 'Плотности веществ и материалов', en: 'Substance and material densities' },
+          },
+        ]
+      : []),
+    ...(materialInteractions.length
+      ? [{ id: 'friction', label: { ru: 'Коэффициенты трения', en: 'Friction coefficients' } }]
+      : []),
+  ];
 }
 
 export function listConstEntries(section?: string): ConstEntry[] {
   ready();
-  return section ? constEntries.filter((e) => e.section === section) : constEntries;
+  const generatedProperties: ConstEntry[] = materialProperties.map((p) => ({
+    id: p.id,
+    section: 'material-density',
+    label: { ru: `Плотность · ${p.material}`, en: `Density · ${p.material}` },
+    hint: {
+      ru: `${p.value} ${p.unit}${p.conditions ? ` · ${p.conditions}` : ''}`,
+      en: `${p.value} ${p.unit}${p.conditions ? ` · ${p.conditions}` : ''}`,
+    },
+    code: String(p.value),
+    sources: [{ title: p.source_title, url: p.source_url }],
+  }));
+  const generatedInteractions: ConstEntry[] = materialInteractions.map((i) => {
+    const symbol = i.coefficient_type === 'static' ? 'μs' : 'μk';
+    const typeLabel = i.coefficient_type === 'static' ? 'статического' : 'кинетического';
+    const typeLabelEn = i.coefficient_type === 'static' ? 'static' : 'kinetic';
+    const details = `${symbol} = ${i.value} · ${i.condition}`;
+    return {
+      id: i.id,
+      section: 'friction',
+      label: {
+        ru: `Трение · ${i.material_a} — ${i.material_b} (${typeLabel})`,
+        en: `Friction · ${i.material_a} — ${i.material_b} (${typeLabelEn})`,
+      },
+      hint: {
+        ru: `${details}. Ориентировочное значение; зависит от состояния поверхностей.`,
+        en: `${details}. Reference value; depends on surface condition.`,
+      },
+      code: String(i.value),
+      sources: [{ title: i.source_title, url: i.source_url }],
+    };
+  });
+  const all = [...constEntries, ...generatedProperties, ...generatedInteractions];
+  return section ? all.filter((e) => e.section === section) : all;
 }
 
 export function listSnippets(): Snippet[] {
